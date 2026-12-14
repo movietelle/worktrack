@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
-import { listDepartments, listManagedDepartmentIds } from "@/modules/departments/queries";
 import {
   getMyTodayAttendance,
   listAttendanceForManagement,
@@ -12,7 +11,7 @@ import {
 } from "@/modules/attendance/queries";
 import { formatDuration, workedMinutes } from "@/modules/attendance/calculations";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
-import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
+import { canAccessManagement } from "@/lib/permissions/roles";
 import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +68,6 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
     ? await listAttendanceForManagement({
         from: mFrom,
         to: mTo,
-        departmentId: get("m_department") || undefined,
         employeeId: get("m_employee") || undefined,
         status: get("m_status") || undefined,
         search: get("m_search") || undefined,
@@ -78,29 +76,20 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
       })
     : null;
 
-  const [visibleEmployees, departments, managedIds] = isManagement
-    ? await Promise.all([
-        listEmployeesForCaller(),
-        listDepartments(),
-        isAdmin(actor) ? Promise.resolve<string[]>([]) : listManagedDepartmentIds(),
-      ])
-    : [[], [], []];
+  const visibleEmployees = isManagement ? await listEmployeesForCaller() : [];
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
       e.id,
       [e.first_name, e.last_name].filter(Boolean).join(" ").trim() || e.email,
     ]),
   );
-  const deptOptions = isAdmin(actor)
-    ? departments
-    : departments.filter((d) => managedIds.includes(d.id));
 
   const mgmtQs = (p: number) => {
     const sp = new URLSearchParams();
     sp.set("m_from", mFrom);
     sp.set("m_to", mTo);
     sp.set("m_page", String(p));
-    for (const k of ["m_department", "m_employee", "m_status", "m_search"]) {
+    for (const k of ["m_employee", "m_status", "m_search"]) {
       const v = get(k);
       if (v) sp.set(k, v);
     }
@@ -164,22 +153,13 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
       {isManagement && mgmt ? (
         <Card>
           <CardHeader
-            title={isAdmin(actor) ? "Organization attendance" : "Department attendance"}
-            description="Scoped to the departments you are authorized to view."
+            title="Organization attendance"
+            description="Organization-wide attendance for managers and administrators."
           />
           <form method="get" className="flex flex-wrap items-end gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
             <div>
               <Label htmlFor="m_search">Search</Label>
               <Input id="m_search" name="m_search" type="search" placeholder="Name, email, employee #" defaultValue={get("m_search") ?? ""} />
-            </div>
-            <div>
-              <Label htmlFor="m_department">Department</Label>
-              <Select id="m_department" name="m_department" defaultValue={get("m_department") ?? ""}>
-                <option value="">All authorized</option>
-                {deptOptions.map((d) => (
-                  <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
-                ))}
-              </Select>
             </div>
             <div>
               <Label htmlFor="m_employee">Employee</Label>

@@ -4,8 +4,8 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 
 /**
- * List employees visible to the caller. RLS scopes the rows: admins see
- * everyone, managers see their department, employees see only themselves.
+ * List employees visible to the caller. RLS scopes the rows: admins and
+ * managers (organization-wide) see everyone, employees see only themselves.
  */
 export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
   const current = await getCurrentProfile();

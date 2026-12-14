@@ -18,7 +18,6 @@ export default async function DashboardPage() {
   let orgName = "WorkTrack Organization";
   let timezone = "Asia/Manila";
   let activeEmployees: number | null = null;
-  let activeDepartments: number | null = null;
 
   if (supabase) {
     const { data: org } = await supabase
@@ -32,18 +31,11 @@ export default async function DashboardPage() {
     }
 
     if (canAccessManagement(profile)) {
-      const [{ count: empCount }, { count: deptCount }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .eq("employment_status", "active"),
-        supabase
-          .from("departments")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true),
-      ]);
+      const { count: empCount } = await supabase
+        .from("profiles")
+        .select("*", { count: "exact", head: true })
+        .eq("employment_status", "active");
       activeEmployees = empCount;
-      activeDepartments = deptCount;
     }
   }
 
@@ -70,16 +62,6 @@ export default async function DashboardPage() {
             </CardBody>
           </Card>
         ) : null}
-        {activeDepartments !== null ? (
-          <Card>
-            <CardBody>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Active departments
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-50">{activeDepartments}</p>
-            </CardBody>
-          </Card>
-        ) : null}
         <Card>
           <CardBody>
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -94,12 +76,12 @@ export default async function DashboardPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Manual attendance is live (M2)" description="Authentication, profiles, departments, attendance, and DTR are live." />
+        <CardHeader title="Manual attendance is live (M2)" description="Authentication, profiles, attendance, and DTR are live." />
         <CardBody>
           <p className="text-sm text-slate-600 dark:text-slate-300">
             Manual clock-in/out, breaks, and your Daily Time Record are available under Attendance.
             GitHub activity, AI accomplishment reports, and approvals arrive in later milestones.
-            Your account, department, and role are managed by administrators.
+            Your account and role are managed by administrators.
           </p>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
 import { adminProfileUpdateSchema, setEmploymentStatusSchema } from "@/lib/validation/employees";
-import { assignManagerSchema, departmentCreateSchema } from "@/lib/validation/departments";
 
 describe("loginSchema", () => {
   it("accepts a valid email/password and normalizes email", () => {
@@ -25,7 +24,6 @@ describe("ownProfileUpdateSchema (employee self-service)", () => {
 
   it.each([
     ["role", "admin"],
-    ["department_id", "20000000-0000-4000-8000-000000000001"],
     ["employee_number", "EMP-00001"],
     ["employment_status", "active"],
     ["email", "attacker@example.com"],
@@ -37,12 +35,11 @@ describe("ownProfileUpdateSchema (employee self-service)", () => {
 });
 
 describe("admin schemas", () => {
-  it("adminProfileUpdateSchema validates role/status/department", () => {
+  it("adminProfileUpdateSchema validates role/status", () => {
     const ok = adminProfileUpdateSchema.safeParse({
       profile_id: "10000000-0000-4000-8000-000000000004",
       role: "manager",
       employment_status: "active",
-      department_id: "",
     });
     expect(ok.success).toBe(true);
 
@@ -67,27 +64,5 @@ describe("admin schemas", () => {
         employment_status: "fired",
       }).success,
     ).toBe(false);
-  });
-});
-
-describe("department schemas", () => {
-  it("uppercases department codes", () => {
-    const result = departmentCreateSchema.safeParse({ name: "Engineering", code: "eng" });
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.code).toBe("ENG");
-  });
-
-  it("rejects codes with spaces/symbols", () => {
-    expect(departmentCreateSchema.safeParse({ name: "X", code: "E N G!" }).success).toBe(false);
-  });
-
-  it("assignManagerSchema requires UUIDs", () => {
-    expect(
-      assignManagerSchema.safeParse({
-        department_id: "20000000-0000-4000-8000-000000000001",
-        profile_id: "10000000-0000-4000-8000-000000000003",
-      }).success,
-    ).toBe(true);
-    expect(assignManagerSchema.safeParse({ department_id: "nope", profile_id: "nope" }).success).toBe(false);
   });
 });

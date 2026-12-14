@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
-import { listDepartments } from "@/modules/departments/queries";
 import { canAdministrateProfile, canAccessManagement, employmentStatusLabel, isAdmin, roleLabel } from "@/lib/permissions/roles";
 import { PageHeader, EmptyState } from "@/components/shared/states";
 import { Card } from "@/components/ui/card";
@@ -20,11 +19,7 @@ export default async function EmployeesPage() {
     redirect("/dashboard");
   }
 
-  const [employees, departments] = await Promise.all([
-    listEmployeesForCaller(),
-    listDepartments(),
-  ]);
-  const departmentName = new Map(departments.map((d) => [d.id, `${d.name} (${d.code})`]));
+  const employees = await listEmployeesForCaller();
   const actorIsAdmin = isAdmin(actor);
 
   return (
@@ -33,8 +28,8 @@ export default async function EmployeesPage() {
         title="Employees"
         description={
           actorIsAdmin
-            ? "Manage roles, departments, and employment status. Changes are audited."
-            : "Employees in departments you manage. Role and status changes require an administrator."
+            ? "Manage roles and employment status. Changes are audited."
+            : "Organization-wide employee directory. Role and status changes require an administrator."
         }
       />
 
@@ -59,9 +54,6 @@ export default async function EmployeesPage() {
                         {employee.employee_number} · {employee.email}
                         {employee.job_title ? ` · ${employee.job_title}` : ""}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        {employee.department_id ? departmentName.get(employee.department_id) ?? "Unknown department" : "No department assigned"}
-                      </p>
                     </div>
                     <div className="flex gap-2">
                       <RoleBadge role={employee.role} label={roleLabel(employee.role)} />
@@ -72,12 +64,11 @@ export default async function EmployeesPage() {
                   {editable ? (
                     <details className="mt-3">
                       <summary className="cursor-pointer text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200">
-                        Edit role, department &amp; status
+                        Edit role &amp; status
                       </summary>
                       <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
                         <EmployeeAdminForm
                           employee={employee}
-                          departments={departments}
                           actorIsSuperAdmin={actor.role === "super_admin"}
                         />
                       </div>

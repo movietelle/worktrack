@@ -18,7 +18,7 @@ async function requireAdminActor(): Promise<ProfileRow | null> {
   return current.profile;
 }
 
-/** Admin-controlled role/department/status changes. RLS + trigger re-enforce. */
+/** Admin-controlled role/status changes. RLS + trigger re-enforce. */
 export async function updateEmployeeAction(
   _prev: EmployeeAdminState,
   formData: FormData,
@@ -30,7 +30,6 @@ export async function updateEmployeeAction(
     profile_id: formData.get("profile_id"),
     role: formData.get("role"),
     employment_status: formData.get("employment_status"),
-    department_id: formData.get("department_id") ?? "",
     job_title: formData.get("job_title") ?? "",
   });
   if (!parsed.success) {
@@ -57,14 +56,12 @@ export async function updateEmployeeAction(
     .update({
       role: v.role,
       employment_status: v.employment_status,
-      department_id: v.department_id ? v.department_id : null,
       job_title: v.job_title?.trim() ? v.job_title.trim() : null,
     })
     .eq("id", v.profile_id);
 
   if (error) return { error: "Could not update this employee." };
   revalidatePath("/employees");
-  revalidatePath("/departments");
   revalidatePath("/", "layout");
   return { success: "Employee updated." };
 }

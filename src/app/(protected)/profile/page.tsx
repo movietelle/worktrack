@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { listDepartments } from "@/modules/departments/queries";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
 import { PageHeader } from "@/components/shared/states";
@@ -15,13 +14,9 @@ export default async function ProfilePage() {
   if (!current.profile) return null;
   const profile = current.profile;
 
-  const departments = await listDepartments();
-  const departmentName = departments.find((d) => d.id === profile.department_id)?.name ?? "Not assigned";
-
   const rows: Array<[string, string]> = [
     ["Employee number", profile.employee_number],
     ["Email", profile.email],
-    ["Department", departmentName],
     ["Member since", formatDateTimeInTimezone(profile.created_at, "Asia/Manila", { hour: undefined, minute: undefined })],
   ];
 

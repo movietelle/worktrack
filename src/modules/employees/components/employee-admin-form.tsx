@@ -9,7 +9,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
-import type { AppRole, DepartmentRow, EmploymentStatus, ProfileRow } from "@/types/database";
+import type { AppRole, EmploymentStatus, ProfileRow } from "@/types/database";
 
 const initialState: EmployeeAdminState = {};
 
@@ -28,11 +28,9 @@ const STATUSES: Array<{ value: EmploymentStatus; label: string }> = [
 
 export function EmployeeAdminForm({
   employee,
-  departments,
   actorIsSuperAdmin,
 }: {
   employee: ProfileRow;
-  departments: DepartmentRow[];
   actorIsSuperAdmin: boolean;
 }) {
   const [state, updateAction, updating] = useActionState(updateEmployeeAction, initialState);
@@ -53,17 +51,6 @@ export function EmployeeAdminForm({
               <option key={r.value} value={r.value} disabled={r.value === "super_admin" && !actorIsSuperAdmin}>
                 {r.label}
                 {r.value === "super_admin" && !actorIsSuperAdmin ? " (super admin only)" : ""}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor={`dept-${employee.id}`}>Department</Label>
-          <Select id={`dept-${employee.id}`} name="department_id" defaultValue={employee.department_id ?? ""}>
-            <option value="">Not assigned</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} ({d.code})
               </option>
             ))}
           </Select>
