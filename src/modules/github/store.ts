@@ -372,15 +372,32 @@ export class SupabaseGitHubStore implements GitHubStore {
     const cutoff = new Date(
       Date.now() - retentionDays * 24 * 60 * 60 * 1000,
     ).toISOString();
+    // Select candidates first (jsonb emptiness is checked in JS, avoiding
+    // fragile PostgREST jsonb comparison filters), then blank by ID.
     const { data, error } = await this.db
       .from("github_webhook_deliveries")
-      .update({ payload: {} })
+      .select("id, payload")
       .in("status", ["processed", "ignored"])
       .lt("received_at", cutoff)
-      .neq("payload", {})
-      .select("id");
+      .limit(500);
     if (error) throw new Error(error.message);
-    return data?.length ?? 0;
+    const ids = (data ?? [])
+      .filter((row) => {
+        const payload = (row as Record<string, unknown>).payload;
+        return (
+          payload !== null &&
+          payload !== undefined &&
+          !(typeof payload === "object" && Object.keys(payload).length === 0)
+        );
+      })
+      .map((row) => String((row as Record<string, unknown>).id));
+    if (ids.length === 0) return 0;
+    const { error: updateError } = await this.db
+      .from("github_webhook_deliveries")
+      .update({ payload: {} })
+      .in("id", ids);
+    if (updateError) throw new Error(updateError.message);
+    return ids.length;
   }
 
   async consumeInstallState(stateHash: string): Promise<string | null> {

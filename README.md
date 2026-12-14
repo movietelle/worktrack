@@ -5,15 +5,17 @@ employee management, GitHub development activity, AI-generated accomplishment re
 and progress analytics. The organization has no departments: a single flat employee list with
 organization-wide manager attendance oversight.
 
-**Current milestone: M2 — Manual attendance and Daily Time Record (DTR).** Manual clock-in/out,
-break tracking, worked-duration calculations, organization-wide attendance monitoring, and an
-audited correction-request workflow are live. QR attendance, GitHub integration, AI reports, and
-approvals remain planned for later milestones (see `src/modules/README.md`).
+**Current milestone: M3 — GitHub App integration and activity synchronization.** Manual
+attendance/DTR (M2) remains live, and M3 adds GitHub App installation, repository sync, secure
+webhook ingestion with normalized activity, admin-controlled employee↔GitHub identity mapping,
+and scheduled reconciliation (see `docs/github.md`). AI reports and approvals remain planned
+for later milestones. Real-GitHub verification against an actual installation is still pending
+after deployment with real credentials; automated tests mock all GitHub responses.
 
 ## Stack
 
 - Next.js 16 (App Router) + React 19 + TypeScript (strict)
-- Supabase (PostgreSQL, Auth, Row Level Security, Edge Functions later)
+- Supabase (PostgreSQL, Auth, Row Level Security, Cron) + Next.js route handlers for privileged GitHub operations
 - Tailwind CSS 4 (custom components — no shadcn/ui)
 - Zod validation, Vitest + Playwright tests
 - Deployment: Vercel (frontend) + Supabase (backend/database)
@@ -101,11 +103,38 @@ and `/attendance/adjustments` (correction requests + review queue).
   Inactive/suspended accounts cannot read or mutate attendance data. Clock-in, clock-out, break
   start/end, and adjustment submission/approval/rejection are written to `audit_logs`.
 
+## GitHub integration (M3)
+
+Routes: `/admin/github` (integration overview, repository sync toggles, webhook delivery
+monitoring/retry, identity mapping — admins; managers get read-only monitoring) and
+`/github/activity` (employees see their own attributed activity; managers/admins see all).
+
+- **GitHub App only.** App JWTs (RS256) and short-lived installation tokens are minted
+  server-side (`src/modules/github/`); no PATs, no GitHub OAuth, no secrets in the browser.
+  Credentials live in server env vars (`GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`,
+  `GITHUB_WEBHOOK_SECRET`, … — see `.env.example` and `docs/github.md`).
+- **Webhooks.** `/api/github/webhook` verifies `X-Hub-Signature-256` (HMAC-SHA256,
+  timing-safe, over the raw body), persists deliveries deduplicated by GitHub delivery ID,
+  acks fast, and processes asynchronously. Failed deliveries are recorded and retryable
+  from the admin page; raw payloads are admin-only and retention-purged.
+- **Normalized activity.** Commits, pull requests, reviews, issues, comments, and releases
+  land in `github_activities` with stable dedupe keys — no frontend dependence on raw
+  payloads. Repositories are keyed by stable GitHub ID (renames update in place; removals
+  are marked, never deleted).
+- **Attribution.** Administrators link employees to GitHub identities by immutable GitHub
+  user ID (one-to-one, audited; never by email). Unattributed activity is preserved and
+  visible to admins/managers; linking backfills attribution.
+- **Reconciliation.** `/api/github/cron/reconcile` (shared-secret protected, scheduled by
+  Supabase Cron/pg_net — SQL in `docs/github.md`) drains deliveries, purges old payloads,
+  refreshes repositories, and backfills recent commits within a bounded window.
+
 ## Database & security model (M1)
 
 Tables: `organization_settings` (exactly one row, default timezone `Asia/Manila`),
-`profiles`, `audit_logs`, plus the M2 attendance tables. There is no `tenant_id` and there are
-no departments — WorkTrack serves one flat organization.
+`profiles`, `audit_logs`, plus the M2 attendance tables and the M3 `github_*` tables
+(installations, repositories, identities/mappings, webhook deliveries, activities, sync
+runs, install states). There is no `tenant_id` and there are no departments — WorkTrack
+serves one flat organization.
 
 - RLS is enabled on every table with explicit grants/policies; `anon` has no access.
 - Authorization helpers live in the private schema (`private.is_admin()`, `private.is_super_admin()`,
@@ -139,24 +168,27 @@ no departments — WorkTrack serves one flat organization.
 ```
 src/
   app/            routes: /login, /dashboard, /employees, /profile,
-                  /attendance, /attendance/history, /attendance/dtr, /attendance/adjustments
+                  /attendance (+ history/dtr/adjustments), /github/activity,
+                  /admin/github, /api/github/{webhook,callback,cron/reconcile}
   components/     ui/ (primitives), layout/ (shells), shared/ (states)
-  modules/        auth, employees, attendance (+ planned modules)
+  modules/        auth, employees, attendance, github
   lib/            supabase/, permissions/, validation/, dates/, utils/
   types/          database.ts
 supabase/         migrations/, seed.sql, tests/ (pgTAP)
 tests/            unit/, integration/, e2e/
+docs/github.md    GitHub App setup, operations, troubleshooting, secret rotation
 ```
 
 ## Testing
 
-- `tests/unit/` — role predicates, Zod schemas (incl. rejection of privileged self-updates), timezone helpers, attendance duration/break/DTR calculations, correction validation.
-- `tests/integration/` — session route resolution, redirect safety, profile activity gates.
+- `tests/unit/` — role predicates, Zod schemas (incl. rejection of privileged self-updates), timezone helpers, attendance duration/break/DTR calculations, correction validation; GitHub JWT/client (pagination, rate limits, 401 token refresh), webhook signature/handler security, normalization, idempotent processing (out-of-order, failure+retry, installation removal, repo rename), repository sync, reconciliation dedupe/partial failure, installation callback (replay/wrong-org), attribution rules.
+- `tests/integration/` — session route resolution, redirect safety, profile activity gates, GitHub authorization predicates and webhook/cron session-bypass paths.
 - `tests/e2e/` — login and attendance pages: unauthenticated redirects run anywhere; signed-in
   clock-in/out, break, DTR, and correction-review flows are `test.fixme` until a seeded local
   Supabase stack is wired into CI.
 - `supabase/tests/rls_policies.sql` — direct database RLS tests (employee isolation, privilege
   escalation, manager organization-wide access, admin powers, inactive restrictions, anon deny).
+- `supabase/tests/github_rls.sql` — M3 database tests: employee/manager/admin/inactive visibility for installations, deliveries, repositories, activities, and mappings; identity link duplicate rejection and attribution backfill via RPCs.
 - `supabase/tests/attendance_rls.sql` — M2 database tests: employee clock workflow, duplicate and
   active-break rejection, break visibility, correction submit/approve/reject authorization,
   admin-read audit trail, inactive denial. Run both with `npm run db:test` against the local stack
@@ -171,6 +203,6 @@ See `.env.example`. The service-role key is a secret: server-only, never exposed
 - **M2** Attendance: DTR + manual check-in/out, breaks, corrections — implemented. Deferred
   without design commitments yet: QR attendance, per-employee shift schedules (required before
   any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
-- **M3** GitHub App organization activity sync
+- **M3** GitHub App organization activity sync — implemented (mocked tests; real-installation verification pending deployment).
 - **M4** AI accomplishments/reports + manager approvals
 - **M5** Projects & analytics

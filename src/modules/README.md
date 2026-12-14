@@ -8,7 +8,7 @@ database operations, validation, authorization, and business logic stay separate
 | `auth`           | M1 implemented | Sign-in/out, session + profile resolution, protected layouts |
 | `employees`      | M1 implemented | Employee listing, admin role/status administration |
 | `attendance`     | M2 implemented | Manual clock-in/out, breaks, Daily Time Records, correction workflow (QR attendance is not implemented and has no tables/components) |
-| `github`         | Planned (M3)  | GitHub App organization activity sync |
+| `github`         | M3 implemented | GitHub App installation, repository sync, webhook activity ingestion, identity attribution, reconciliation (see `docs/github.md`) |
 | `accomplishments`| Planned (M4)  | Daily/weekly accomplishment drafts |
 | `reports`        | Planned (M4)  | AI-generated report review flow |
 | `approvals`      | Planned (M4)  | Manager approval workflows |
