@@ -58,9 +58,7 @@ export function RetryDeliveryForm({ deliveryUuid }: { deliveryUuid: string }) {
         </span>
       ) : null}
       {state.success ? (
-        <span role="status" className="text-xs text-emerald-600">
-          {state.success}
-        </span>
+        <output className="text-xs text-emerald-600">{state.success}</output>
       ) : null}
     </form>
   );

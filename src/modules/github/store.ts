@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normalizeRepository } from "./client";
 import type { GitHubSyncStatus } from "@/types/database";
+import { normalizeRepository } from "./client";
 import type {
   ActivityDraft,
   InstallationRef,

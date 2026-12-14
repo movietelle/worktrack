@@ -1,11 +1,11 @@
+import { createServiceClient } from "@/lib/supabase/service";
 import { GitHubClient } from "./client";
 import {
+  type GitHubConfig,
   getGitHubConfig,
   isGitHubAppConfigured,
-  type GitHubConfig,
 } from "./config";
-import { SupabaseGitHubStore, type GitHubStore } from "./store";
-import { createServiceClient } from "@/lib/supabase/service";
+import { type GitHubStore, SupabaseGitHubStore } from "./store";
 
 /**
  * Server-only assembly of GitHub dependencies. The service-role client

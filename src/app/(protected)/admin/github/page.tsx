@@ -7,10 +7,11 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { getCurrentProfile } from "@/modules/auth/queries";
 import {
-  canConfigureGitHub,
-  canMonitorGitHub,
-} from "@/modules/github/permissions";
+  initiateGitHubInstallAction,
+  syncGitHubRepositoriesAction,
+} from "@/modules/github/actions";
 import { ActivityList } from "@/modules/github/components/activity-list";
 import {
   LinkIdentityForm,
@@ -20,6 +21,11 @@ import {
 } from "@/modules/github/components/github-forms";
 import { formatManilaDateTime } from "@/modules/github/format";
 import {
+  canConfigureGitHub,
+  canMonitorGitHub,
+} from "@/modules/github/permissions";
+import {
+  getGitHubOverview,
   listEmployeeGitHubLinks,
   listGitHubIdentityLabels,
   listGitHubRepositories,
@@ -27,13 +33,7 @@ import {
   listRecentGitHubActivities,
   listRecentGitHubDeliveries,
   listUnmappedGitHubActors,
-  getGitHubOverview,
 } from "@/modules/github/queries";
-import {
-  initiateGitHubInstallAction,
-  syncGitHubRepositoriesAction,
-} from "@/modules/github/actions";
-import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "GitHub integration · WorkTrack" };
 
@@ -407,12 +407,12 @@ async function GitHubAdminPageInner(props: {
                     Unmapped GitHub activity
                   </h3>
                   <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-200">
-                    {unmappedActors.map((actor) => (
-                      <li key={actor.githubUserId}>
-                        @{actor.githubUsername} (ID {actor.githubUserId}) —{" "}
-                        {actor.activityCount} unattributed activit
-                        {actor.activityCount === 1 ? "y" : "ies"}, latest{" "}
-                        {formatManilaDateTime(actor.lastSeenAt)}
+                    {unmappedActors.map((unmapped) => (
+                      <li key={unmapped.githubUserId}>
+                        @{unmapped.githubUsername} (ID {unmapped.githubUserId})
+                        — {unmapped.activityCount} unattributed activit
+                        {unmapped.activityCount === 1 ? "y" : "ies"}, latest{" "}
+                        {formatManilaDateTime(unmapped.lastSeenAt)}
                       </li>
                     ))}
                   </ul>

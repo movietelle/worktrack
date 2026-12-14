@@ -1,5 +1,3 @@
-import { getGitHubConfig, isGitHubAppConfigured } from "./config";
-import { canMonitorGitHub } from "./permissions";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveProfile } from "@/modules/auth/queries";
 import type {
@@ -11,6 +9,8 @@ import type {
   GitHubSyncRunRow,
   GitHubWebhookDeliveryRow,
 } from "@/types/database";
+import { getGitHubConfig, isGitHubAppConfigured } from "./config";
+import { canMonitorGitHub } from "./permissions";
 
 /**
  * RLS-scoped reads for the GitHub pages. The signed-in user's client is

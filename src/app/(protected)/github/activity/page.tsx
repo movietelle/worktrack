@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { getCurrentProfile } from "@/modules/auth/queries";
 import { ActivityList } from "@/modules/github/components/activity-list";
 import { canMonitorGitHub } from "@/modules/github/permissions";
 import {
@@ -11,7 +12,6 @@ import {
   listGitHubIdentityLabels,
   listRecentGitHubActivities,
 } from "@/modules/github/queries";
-import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "GitHub activity · WorkTrack" };
 

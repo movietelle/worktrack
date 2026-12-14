@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import type { ProfileRow } from "@/types/database";
 import { buildInstallationUrl } from "./config";
 import { generateInstallState } from "./install";
 import { canConfigureGitHub } from "./permissions";
@@ -14,10 +18,6 @@ import {
   retryDeliverySchema,
   unlinkGitHubIdentitySchema,
 } from "./validations/github";
-import { createClient } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
-import { getCurrentProfile } from "@/modules/auth/queries";
-import type { ProfileRow } from "@/types/database";
 
 export interface GitHubActionState {
   error?: string;

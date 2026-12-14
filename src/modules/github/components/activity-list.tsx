@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
-import { activityTypeLabel, formatManilaDateTime } from "../format";
 import type { GitHubActivityRow } from "@/types/database";
+import { activityTypeLabel, formatManilaDateTime } from "../format";
 
 export function ActivityList({
   activities,

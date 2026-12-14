@@ -1,5 +1,5 @@
-import type { ActivityDraft, GitHubActorRef } from "./types";
 import type { RawCommit } from "./client";
+import type { ActivityDraft, GitHubActorRef } from "./types";
 
 /**
  * Pure normalization from raw GitHub payloads to activity drafts.
