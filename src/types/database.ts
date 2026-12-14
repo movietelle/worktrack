@@ -19,17 +19,6 @@ export interface OrganizationSettingsRow {
   updated_at: string;
 }
 
-export interface DepartmentRow {
-  id: string;
-  name: string;
-  code: string;
-  description: string | null;
-  is_active: boolean;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface ProfileRow {
   id: string;
   employee_number: string;
@@ -40,19 +29,9 @@ export interface ProfileRow {
   phone: string | null;
   job_title: string | null;
   avatar_url: string | null;
-  department_id: string | null;
   role: AppRole;
   employment_status: EmploymentStatus;
   hired_on: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface DepartmentManagerRow {
-  id: string;
-  department_id: string;
-  profile_id: string;
-  assigned_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -119,16 +98,6 @@ export interface Database {
         Update: Partial<OrganizationSettingsRow>;
         Relationships: [];
       };
-      departments: {
-        Row: DepartmentRow;
-        Insert: Omit<DepartmentRow, "id" | "created_at" | "updated_at"> & {
-          id?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<DepartmentRow>;
-        Relationships: [];
-      };
       profiles: {
         Row: ProfileRow;
         Insert: Omit<ProfileRow, "created_at" | "updated_at"> & {
@@ -136,16 +105,6 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<ProfileRow>;
-        Relationships: [];
-      };
-      department_managers: {
-        Row: DepartmentManagerRow;
-        Insert: Omit<DepartmentManagerRow, "id" | "created_at" | "updated_at"> & {
-          id?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<DepartmentManagerRow>;
         Relationships: [];
       };
       audit_logs: {

@@ -13,7 +13,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 /**
  * Fields an employee may edit on their own profile. Deliberately excludes
- * role, department, employee_number, email, and employment_status —
+ * role, employee_number, email, and employment_status —
  * `.strict()` rejects any attempt to smuggle them in, and RLS + the database
  * trigger enforce the same rule if this validation is ever bypassed.
  */

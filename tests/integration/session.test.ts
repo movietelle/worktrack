@@ -45,7 +45,6 @@ describe("profile resolution states", () => {
     phone: null,
     job_title: null,
     avatar_url: null,
-    department_id: null,
     role: "employee",
     employment_status: "active",
     hired_on: null,

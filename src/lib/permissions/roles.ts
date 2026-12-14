@@ -12,7 +12,7 @@ export const ROLE_RANK: Record<AppRole, number> = {
   super_admin: 3,
 };
 
-export type ProfileSummary = Pick<ProfileRow, "id" | "role" | "employment_status" | "department_id">;
+export type ProfileSummary = Pick<ProfileRow, "id" | "role" | "employment_status">;
 
 export function hasRoleAtLeast(profile: ProfileSummary | null | undefined, minimum: AppRole): boolean {
   if (!profile) return false;
@@ -32,7 +32,7 @@ export function isManager(profile: ProfileSummary | null | undefined): boolean {
   return profile?.role === "manager";
 }
 
-/** Management surfaces (employees/departments) are visible to managers and above. */
+/** Management surfaces (employees, organization-wide attendance) are visible to managers and above. Managers get no administrative privileges from this alone. */
 export function canAccessManagement(profile: ProfileSummary | null | undefined): boolean {
   return hasRoleAtLeast(profile, "manager");
 }
@@ -42,10 +42,6 @@ export function isActive(profile: ProfileSummary | null | undefined): boolean {
 }
 
 export function canActivate(profile: ProfileSummary | null | undefined): boolean {
-  return isAdmin(profile) && isActive(profile);
-}
-
-export function canManageDepartments(profile: ProfileSummary | null | undefined): boolean {
   return isAdmin(profile) && isActive(profile);
 }
 
@@ -74,7 +70,7 @@ export function roleLabel(role: AppRole): string {
 }
 
 /**
- * Whether `actor` may change `target`'s role/department/status.
+ * Whether `actor` may change `target`'s role/status.
  * Mirrors the database trigger: only admins, never a lower-privileged
  * actor touching a super_admin, and super_admin role grants are super-only.
  */

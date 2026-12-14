@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   canAccessManagement,
+  canActivate,
   canAdministrateProfile,
-  canManageDepartments,
   hasRoleAtLeast,
   isActive,
   isAdmin,
@@ -12,7 +12,7 @@ import type { ProfileSummary } from "@/lib/permissions/roles";
 import type { AppRole } from "@/types/database";
 
 function profile(role: AppRole, status: "active" | "inactive" | "suspended" = "active", id = "user-1"): ProfileSummary {
-  return { id, role, employment_status: status, department_id: null };
+  return { id, role, employment_status: status };
 }
 
 describe("role hierarchy", () => {
@@ -45,9 +45,10 @@ describe("activity and administration guards", () => {
     expect(isActive(null)).toBe(false);
   });
 
-  it("inactive admins cannot manage departments", () => {
-    expect(canManageDepartments(profile("admin", "inactive"))).toBe(false);
-    expect(canManageDepartments(profile("admin"))).toBe(true);
+  it("inactive admins cannot administer", () => {
+    expect(canActivate(profile("admin", "inactive"))).toBe(false);
+    expect(canActivate(profile("admin"))).toBe(true);
+    expect(canActivate(profile("manager"))).toBe(false);
   });
 
   it("admins cannot administer super_admin profiles", () => {

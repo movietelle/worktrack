@@ -45,7 +45,7 @@ export function ProfileForm({ profile }: { profile: ProfileRow }) {
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Email, employee number, department, role, and employment status are managed by an administrator
+        Email, employee number, role, and employment status are managed by an administrator
         and cannot be changed here.
       </p>
 
