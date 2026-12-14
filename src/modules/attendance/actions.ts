@@ -56,3 +56,42 @@ export async function clockOutAction(
   revalidateAttendance();
   return { success: "Clocked out." };
 }
+
+const breakTypeSchema = ["break", "lunch", "personal"] as const;
+
+export async function startBreakAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  const rawType = formData.get("break_type");
+  const breakType = (breakTypeSchema as readonly string[]).includes(String(rawType))
+    ? (rawType as string)
+    : "break";
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const { error } = await supabase.rpc("start_break", { p_break_type: breakType });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Break started." };
+}
+
+export async function endBreakAction(
+  _prev: AttendanceActionState,
+  _formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  void _formData;
+  const actor = await requireActiveActor();
+  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const { error } = await supabase.rpc("end_break");
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Break ended." };
+}

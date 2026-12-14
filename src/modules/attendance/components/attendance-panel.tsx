@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import {
   clockInAction,
   clockOutAction,
+  endBreakAction,
+  startBreakAction,
   type AttendanceActionState,
 } from "@/modules/attendance/actions";
 import {
@@ -40,6 +42,8 @@ export function AttendancePanel({
 }) {
   const [inState, inAction, inPending] = useActionState(clockInAction, initialState);
   const [outState, outAction, outPending] = useActionState(clockOutAction, initialState);
+  const [breakStartState, breakStartAction, breakStartPending] = useActionState(startBreakAction, initialState);
+  const [breakEndState, breakEndAction, breakEndPending] = useActionState(endBreakAction, initialState);
 
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
@@ -49,8 +53,9 @@ export function AttendancePanel({
     ? totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at)
     : 0;
 
-  const error = inState.error ?? outState.error;
-  const success = inState.success ?? outState.success;
+  const error = inState.error ?? outState.error ?? breakStartState.error ?? breakEndState.error;
+  const success =
+    inState.success ?? outState.success ?? breakStartState.success ?? breakEndState.success;
 
   const rows: Array<[string, string]> = record
     ? [
@@ -103,7 +108,50 @@ export function AttendancePanel({
             {outPending ? "Clocking out…" : "Clock out"}
           </Button>
         </form>
+        <form action={breakStartAction} className="flex items-center gap-2">
+          <label htmlFor="break-type" className="sr-only">Break type</label>
+          <select
+            id="break-type"
+            name="break_type"
+            defaultValue="break"
+            className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-600 dark:bg-slate-900"
+          >
+            <option value="break">Break</option>
+            <option value="lunch">Lunch</option>
+            <option value="personal">Personal</option>
+          </select>
+          <Button type="submit" variant="secondary" disabled={breakStartPending || phase !== "in_progress"}>
+            {breakStartPending ? "Starting…" : "Start break"}
+          </Button>
+        </form>
+        <form action={breakEndAction}>
+          <Button type="submit" variant="secondary" disabled={breakEndPending || phase !== "on_break"}>
+            {breakEndPending ? "Ending…" : "End break"}
+          </Button>
+        </form>
       </div>
+
+      {breaks.length > 0 ? (
+        <div>
+          <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Breaks today
+          </h3>
+          <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-200">
+            {breaks.map((b) => (
+              <li key={b.id} className="flex flex-wrap gap-2">
+                <span className="capitalize">{b.break_type}</span>
+                <span>
+                  {formatDateTimeInTimezone(b.break_start_at, timezone, { hour: "numeric", minute: "2-digit" })}
+                  {" → "}
+                  {b.break_end_at
+                    ? formatDateTimeInTimezone(b.break_end_at, timezone, { hour: "numeric", minute: "2-digit" })
+                    : "active"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {phase === "on_break" ? (
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Clock-out is unavailable while a break is active. End the break first.
