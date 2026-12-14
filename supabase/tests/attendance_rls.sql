@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(31);
+select plan(35);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -15,7 +15,8 @@ values
   ('10000000-0000-0000-0000-000000000003', 'manager@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000004', 'employee@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000005', 'other@worktrack.test', '', now(), '{}'::jsonb),
-  ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb)
+  ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000007', 'suspended@worktrack.test', '', now(), '{}'::jsonb)
 on conflict (id) do nothing;
 
 insert into public.profiles (id, employee_number, email, first_name, last_name, role, employment_status)
@@ -25,7 +26,8 @@ values
   ('10000000-0000-0000-0000-000000000003', 'EMP-91003', 'manager@worktrack.test', 'Mel', 'Mgr', 'manager', 'active'),
   ('10000000-0000-0000-0000-000000000004', 'EMP-91004', 'employee@worktrack.test', 'Eve', 'Emp', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000005', 'EMP-91005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
-  ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive')
+  ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive'),
+  ('10000000-0000-0000-0000-000000000007', 'EMP-91007', 'suspended@worktrack.test', 'Sus', 'Pended', 'employee', 'suspended')
 on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
 
 insert into public.organization_settings (id, name, timezone)
@@ -148,6 +150,21 @@ select throws_ok($$ select public.clock_in() $$, '42501', null, 'inactive employ
 select results_eq(
   $$ select count(*)::int from public.attendance_records $$,
   $$ values (0) $$, 'inactive employee cannot read attendance');
+select throws_ok(
+  $$ select public.request_attendance_adjustment(
+       gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
+  '42501', null, 'inactive employee cannot request attendance correction');
+
+-- ------------------------------------------------------------- suspended
+select pg_temp.act_as('10000000-0000-0000-0000-000000000007');
+select throws_ok($$ select public.clock_in() $$, '42501', null, 'suspended employee cannot clock in');
+select results_eq(
+  $$ select count(*)::int from public.attendance_records $$,
+  $$ values (0) $$, 'suspended employee cannot read attendance');
+select throws_ok(
+  $$ select public.request_attendance_adjustment(
+       gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
+  '42501', null, 'suspended employee cannot request attendance correction');
 
 select * from finish();
 rollback;

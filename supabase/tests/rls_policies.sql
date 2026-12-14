@@ -6,7 +6,7 @@
 -- PostgREST does, then asserts what the policy layer allows.
 
 begin;
-select plan(28);
+select plan(36);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -16,7 +16,8 @@ values
   ('10000000-0000-0000-0000-000000000003', 'manager@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000004', 'employee@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000005', 'other@worktrack.test', '', now(), '{}'::jsonb),
-  ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb)
+  ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000007', 'suspended@worktrack.test', '', now(), '{}'::jsonb)
 on conflict (id) do nothing;
 
 -- NOTE: the on_auth_user_created trigger creates profiles with role 'employee';
@@ -29,7 +30,8 @@ values
   ('10000000-0000-0000-0000-000000000003', 'EMP-90003', 'manager@worktrack.test', 'Mel', 'Mgr', 'manager', 'active'),
   ('10000000-0000-0000-0000-000000000004', 'EMP-90004', 'employee@worktrack.test', 'Eve', 'Emp', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000005', 'EMP-90005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
-  ('10000000-0000-0000-0000-000000000006', 'EMP-90006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive')
+  ('10000000-0000-0000-0000-000000000006', 'EMP-90006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive'),
+  ('10000000-0000-0000-0000-000000000007', 'EMP-90007', 'suspended@worktrack.test', 'Sus', 'Pended', 'employee', 'suspended')
 on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
 
 insert into public.organization_settings (id, name, timezone)
@@ -113,7 +115,10 @@ select throws_ok(
 select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
 select results_eq(
   $$ select count(*)::int from public.profiles $$,
-  $$ values (6) $$, 'admin can read all profiles');
+  $$ values (7) $$, 'admin can read all profiles');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory $$,
+  $$ values (7) $$, 'admin can read organization-wide employee directory');
 select lives_ok(
   $$ update public.profiles set employment_status = 'inactive' where id = '10000000-0000-0000-0000-000000000005' $$,
   'admin can deactivate an employee');
@@ -142,8 +147,26 @@ select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values (0) $$, 'inactive employee cannot read other profiles');
 select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000006' $$,
+  $$ values (0) $$, 'inactive employee cannot read own directory row');
+select results_eq(
   $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values (0) $$, 'inactive employee cannot see others in directory view');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory $$,
+  $$ values (0) $$, 'inactive employee has no directory access');
+
+-- ------------------------------------------------------------- suspended
+select pg_temp.act_as('10000000-0000-0000-0000-000000000007');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000007' $$,
+  $$ values (0) $$, 'suspended employee cannot read own directory row');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory $$,
+  $$ values (0) $$, 'suspended employee cannot read organization-wide directory');
+select results_eq(
+  $$ select count(*)::int from public.organization_settings $$,
+  $$ values (0) $$, 'suspended employee cannot read organization settings');
 
 -- ------------------------------------------------------------------ anon
 select set_config('role', 'anon', true);
@@ -152,6 +175,15 @@ select set_config('request.jwt.claims', '', true);
 select throws_ok(
   $$ select count(*)::int from public.profiles $$,
   '42501', null, 'anon cannot read profiles');
+select throws_ok(
+  $$ select count(*)::int from public.employee_directory $$,
+  '42501', null, 'anon cannot read employee directory');
+
+-- ----------------------------------------------------------- super_admin directory
+select pg_temp.act_as('10000000-0000-0000-0000-000000000001');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory $$,
+  $$ values (7) $$, 'super_admin can read organization-wide employee directory');
 
 select * from finish();
 rollback;
