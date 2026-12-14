@@ -35,11 +35,16 @@ export function AttendancePanel({
   record,
   timezone,
   todayWorkDate,
+  asOf,
 }: {
   record: AttendanceWithBreaks | null;
   timezone: string;
   todayWorkDate: string;
+  /** Server-computed request time (ISO string). Passed in so this Client
+   * Component never reads the clock itself during SSR/prerender. */
+  asOf: string;
 }) {
+  const asOfDate = new Date(asOf);
   const [inState, inAction, inPending] = useActionState(clockInAction, initialState);
   const [outState, outAction, outPending] = useActionState(clockOutAction, initialState);
   const [breakStartState, breakStartAction, breakStartPending] = useActionState(startBreakAction, initialState);
@@ -48,9 +53,9 @@ export function AttendancePanel({
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
   const currentBreak = activeBreak(breaks);
-  const worked = record ? workedMinutes(record, breaks) : null;
+  const worked = record ? workedMinutes(record, breaks, asOfDate) : null;
   const breakTotal = record
-    ? totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at)
+    ? totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at, asOfDate)
     : 0;
 
   const error = inState.error ?? outState.error ?? breakStartState.error ?? breakEndState.error;

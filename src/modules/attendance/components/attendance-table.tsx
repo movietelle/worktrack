@@ -13,11 +13,15 @@ function timeOrDash(iso: string | null, timezone: string): string {
 export function AttendanceTable({
   rows,
   timezone,
+  asOf,
   showEmployee = false,
   employeeNames,
 }: {
   rows: Array<AttendanceWithBreaks & { hasApprovedAdjustment?: boolean; hasPendingAdjustment?: boolean }>;
   timezone: string;
+  /** Request time supplied by the parent Server Component (after `await io()`)
+   * so duration math never reads the clock in the prerendered shell. */
+  asOf: Date;
   showEmployee?: boolean;
   employeeNames?: Map<string, string>;
 }) {
@@ -47,10 +51,10 @@ export function AttendanceTable({
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">{timeOrDash(r.clock_in_at, timezone)}</td>
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">{timeOrDash(r.clock_out_at, timezone)}</td>
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {formatDuration(totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at))}
+                {formatDuration(totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at, asOf))}
               </td>
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {formatDuration(workedMinutes(r, r.breaks))}
+                {formatDuration(workedMinutes(r, r.breaks, asOf))}
               </td>
               <td className="px-4 py-2.5">
                 <span className="flex flex-wrap gap-1">

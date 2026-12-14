@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import {
   getOrganizationTimezone,
   listMyAttendancePage,
 } from "@/modules/attendance/queries";
 import { todayInTimezone } from "@/lib/dates/timezone";
-import { PageHeader, EmptyState } from "@/components/shared/states";
+import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
@@ -21,11 +23,21 @@ function shiftDate(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export default async function AttendanceHistoryPage({
-  searchParams,
-}: {
+type AttendanceHistoryPageProps = {
   searchParams: Promise<{ from?: string; to?: string; page?: string }>;
-}) {
+};
+
+export default function AttendanceHistoryPage(props: AttendanceHistoryPageProps) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <AttendanceHistoryPageInner {...props} />
+    </Suspense>
+  );
+}
+
+async function AttendanceHistoryPageInner({ searchParams }: AttendanceHistoryPageProps) {
+  await io();
+  const now = new Date();
   const params = await searchParams;
   const timezone = await getOrganizationTimezone();
   const today = todayInTimezone(timezone);
@@ -64,7 +76,7 @@ export default async function AttendanceHistoryPage({
           <EmptyState title="No records in this range" description="Try a wider date range. Missing days are shown honestly — no entries are fabricated." />
         ) : (
           <>
-            <AttendanceTable rows={result.items} timezone={timezone} />
+            <AttendanceTable rows={result.items} timezone={timezone} asOf={now} />
             <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
               <span>
                 Page {page} of {totalPages} · {result.total} record(s)

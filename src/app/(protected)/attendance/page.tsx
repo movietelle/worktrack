@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import { listDepartments, listManagedDepartmentIds } from "@/modules/departments/queries";
@@ -11,7 +13,7 @@ import {
 import { formatDuration, workedMinutes } from "@/modules/attendance/calculations";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState } from "@/components/shared/states";
+import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,11 +25,24 @@ export const metadata: Metadata = { title: "Attendance · WorkTrack" };
 
 const MGMT_PAGE_SIZE = 20;
 
-export default async function AttendancePage({
-  searchParams,
-}: {
+type AttendancePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+};
+
+export default function AttendancePage(props: AttendancePageProps) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <AttendancePageInner {...props} />
+    </Suspense>
+  );
+}
+
+async function AttendancePageInner({ searchParams }: AttendancePageProps) {
+  // Cache Components: gate every clock read below (today's work date and
+  // in-progress duration math) behind io() inside this Suspense boundary so
+  // prerendering defers them to request time instead of baking in build time.
+  await io();
+  const now = new Date();
   const params = await searchParams;
   const get = (k: string) => {
     const v = params[k];
@@ -114,7 +129,7 @@ export default async function AttendancePage({
       <Card>
         <CardHeader title="Today" description="Manual attendance for the current workday." />
         <CardBody>
-          <AttendancePanel record={record} timezone={timezone} todayWorkDate={todayWorkDate} />
+          <AttendancePanel record={record} timezone={timezone} todayWorkDate={todayWorkDate} asOf={now.toISOString()} />
         </CardBody>
       </Card>
 
@@ -138,7 +153,7 @@ export default async function AttendancePage({
                   </span>
                 </div>
                 <span className="text-slate-600 dark:text-slate-300">
-                  Worked {formatDuration(workedMinutes(r, r.breaks))}
+                  Worked {formatDuration(workedMinutes(r, r.breaks, now))}
                 </span>
               </li>
             ))}
@@ -202,7 +217,7 @@ export default async function AttendancePage({
             <EmptyState title="No attendance matches" description="No records in your authorized scope match these filters." />
           ) : (
             <>
-              <AttendanceTable rows={mgmt.items} timezone={timezone} showEmployee employeeNames={employeeNames} />
+              <AttendanceTable rows={mgmt.items} timezone={timezone} asOf={now} showEmployee employeeNames={employeeNames} />
               <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
                 <span>Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total} record(s)</span>
                 <span className="flex gap-2">

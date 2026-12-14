@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import {
   getOrganizationTimezone,
@@ -10,7 +12,7 @@ import {
 import { todayInTimezone } from "@/lib/dates/timezone";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState } from "@/components/shared/states";
+import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CorrectionRequestForm } from "@/modules/attendance/components/correction-request-form";
@@ -72,7 +74,16 @@ function AdjustmentRow({
   );
 }
 
-export default async function AttendanceAdjustmentsPage() {
+export default function AttendanceAdjustmentsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <AttendanceAdjustmentsPageInner />
+    </Suspense>
+  );
+}
+
+async function AttendanceAdjustmentsPageInner() {
+  await io();
   const current = await getCurrentProfile();
   if (!current.profile) return null;
   const actor = current.profile;

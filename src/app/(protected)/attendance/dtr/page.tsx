@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
 import { formatDuration, summarizeRecords } from "@/modules/attendance/calculations";
 import { todayInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState } from "@/components/shared/states";
+import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -19,11 +21,21 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-export default async function DtrPage({
-  searchParams,
-}: {
+type DtrPageProps = {
   searchParams: Promise<{ year?: string; month?: string; employee_id?: string }>;
-}) {
+};
+
+export default function DtrPage(props: DtrPageProps) {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <DtrPageInner {...props} />
+    </Suspense>
+  );
+}
+
+async function DtrPageInner({ searchParams }: DtrPageProps) {
+  await io();
+  const now = new Date();
   const params = await searchParams;
   const current = await getCurrentProfile();
   if (!current.profile) return null;
@@ -47,7 +59,7 @@ export default async function DtrPage({
   const navQs = (d: Date) =>
     `/attendance/dtr?year=${d.getUTCFullYear()}&month=${d.getUTCMonth() + 1}${isManagement ? `&employee_id=${employeeId}` : ""}`;
 
-  const summary = dtr ? summarizeRecords(dtr.rows) : null;
+  const summary = dtr ? summarizeRecords(dtr.rows, now) : null;
   const daysWithout = dtr ? dtr.daysInMonth - dtr.rows.length : 0;
 
   return (
@@ -127,7 +139,7 @@ export default async function DtrPage({
             {dtr.rows.length === 0 ? (
               <EmptyState title="No attendance this month" description="Recorded days will appear here once attendance exists." />
             ) : (
-              <AttendanceTable rows={dtr.rows} timezone={timezone} />
+              <AttendanceTable rows={dtr.rows} timezone={timezone} asOf={now} />
             )}
           </Card>
         </>
