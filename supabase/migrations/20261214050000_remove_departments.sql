@@ -3,12 +3,33 @@
 -- review; employees remain restricted to their own records. Existing
 -- employees, attendance history, correction history, and audit logs are
 -- preserved. Department rows/assignments are dropped with the tables.
+--
+-- Dependency ordering (corrected): every policy/function that depends on the
+-- department helpers must be dropped or replaced BEFORE the helpers are
+-- dropped, and profiles.department_id must go before the departments table.
+--   * profiles_select_scoped + attendance_adjustments_select_scoped used
+--     same_department_as_current -> dropped in section 1, recreated in 5.
+--   * can_view_employee (SQL) referenced same_department_as_current ->
+--     replaced in section 2.
+--   * approve/reject_attendance_adjustment (plpgsql) referenced it ->
+--     replaced in section 3.
+--   * department_managers_select_scoped used manages_department -> dropped
+--     in section 1 (this was missing originally and made this migration fail
+--     deterministically at the drop-function step, so it never applied).
+--   * prevent_profile_privilege_escalation / audit_change / handle_new_user
+--     referenced department_id/department tables -> replaced in section 4.
+-- No CASCADE is used; each dependency is removed explicitly above.
 
 -- ---------------------------------------------------------------------------
 -- 1. Drop policies that depend on department-scoped helpers (recreated below)
 -- ---------------------------------------------------------------------------
 drop policy if exists "profiles_select_scoped" on public.profiles;
 drop policy if exists "attendance_adjustments_select_scoped" on public.attendance_adjustments;
+-- Depends on private.manages_department(uuid); must be dropped before it.
+drop policy if exists "department_managers_select_scoped" on public.department_managers;
+drop policy if exists "department_managers_insert_admin" on public.department_managers;
+drop policy if exists "department_managers_update_admin" on public.department_managers;
+drop policy if exists "department_managers_delete_admin" on public.department_managers;
 
 -- ---------------------------------------------------------------------------
 -- 2. Organization-wide manager authorization helper
