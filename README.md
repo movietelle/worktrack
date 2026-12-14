@@ -116,8 +116,8 @@ no departments — WorkTrack serves one flat organization.
   demoted or deactivated.
 - **Manager profile visibility.** Managers cannot read other employees' `profiles` rows (RLS:
   self or admin only), so they never receive email/phone/avatar or other personal contact
-  details. For attendance identity display they read the `employee_directory` view
-  (security-barrier view filtered in-database to self/managers/admins) exposing only `id`,
+  details.   For attendance identity display they read the `employee_directory` view
+  (security-barrier view filtered in-database to active self/managers/admins) exposing only `id`,
   `employee_number`, `first_name`, `last_name`, `display_name`, `job_title`, `role`, and
   `employment_status`. Attendance, DTR, correction, directory, and dashboard-count queries for
   managers go through that view; admins keep full profile access.
@@ -128,7 +128,8 @@ no departments — WorkTrack serves one flat organization.
   normal workflow (`supabase db reset` locally, `supabase db push` for the linked project);
   employee/attendance/audit data is preserved.
 - Administrative changes to profiles/settings are written to `audit_logs` by database triggers.
-- Inactive/suspended employees lose access to application tables via RLS and are shown a
+- Inactive/suspended employees lose access to application tables via RLS (including
+  `employee_directory`; inactive users cannot read even their own directory row) and are shown a
   restricted-access screen in the app.
 
 ## Project structure

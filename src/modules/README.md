@@ -23,6 +23,7 @@ Rules for every module:
   only ever see their own records (enforced by RLS), and managers gain no admin privileges.
 - Managers must not read other employees' `profiles` rows; identity display for attendance
   goes through the restricted `employee_directory` view (no email/phone/contact columns).
+  Only **active** employees receive a self row from that view; inactive/suspended users get none.
 - Privileged operations use `src/lib/supabase/service.ts` only after an explicit server-side check.
 - Validate all input with Zod schemas in `src/lib/validation/` (module-local schemas live in
   the module's `validations/`).
