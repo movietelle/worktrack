@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import {
+  getOrganizationTimezone,
+  listMyAdjustments,
+  listMyAttendancePage,
+  listReviewableAdjustments,
+  type AdjustmentListItem,
+} from "@/modules/attendance/queries";
+import { todayInTimezone } from "@/lib/dates/timezone";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import { canAccessManagement } from "@/lib/permissions/roles";
+import { PageHeader, EmptyState } from "@/components/shared/states";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CorrectionRequestForm } from "@/modules/attendance/components/correction-request-form";
+import { AdjustmentReviewForm } from "@/modules/attendance/components/adjustment-review-form";
+
+export const metadata: Metadata = { title: "Attendance Corrections · WorkTrack" };
+
+function shiftDate(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function AdjustmentRow({
+  item,
+  timezone,
+  currentUserId,
+  showReview,
+}: {
+  item: AdjustmentListItem;
+  timezone: string;
+  currentUserId: string;
+  showReview: boolean;
+}) {
+  const a = item.adjustment;
+  const fmt = (iso: string | null) =>
+    iso ? formatDateTimeInTimezone(iso, timezone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "unchanged";
+  const isOwn = a.requested_by === currentUserId;
+  return (
+    <li className="flex flex-col gap-2 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+          {item.workDate ?? "Unknown day"}
+          {item.employeeName ? <span className="font-normal text-slate-500 dark:text-slate-400"> · {item.employeeName}</span> : null}
+        </p>
+        <Badge>{a.status.replace("_", " ")}</Badge>
+      </div>
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        <span className="text-slate-500 dark:text-slate-400">Clock-in: </span>{fmt(a.requested_clock_in)}
+        {"  ·  "}
+        <span className="text-slate-500 dark:text-slate-400">Clock-out: </span>{fmt(a.requested_clock_out)}
+      </p>
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        <span className="text-slate-500 dark:text-slate-400">Reason: </span>{a.reason}
+      </p>
+      {a.reviewer_comments ? (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          <span className="text-slate-500 dark:text-slate-400">Reviewer: </span>{a.reviewer_comments}
+        </p>
+      ) : null}
+      {showReview && a.status === "pending" ? (
+        isOwn ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">You submitted this request — a manager or administrator must review it.</p>
+        ) : (
+          <AdjustmentReviewForm adjustmentId={a.id} />
+        )
+      ) : null}
+    </li>
+  );
+}
+
+export default async function AttendanceAdjustmentsPage() {
+  const current = await getCurrentProfile();
+  if (!current.profile) return null;
+  const actor = current.profile;
+  const timezone = await getOrganizationTimezone();
+  const isManagement = canAccessManagement(actor);
+
+  const today = todayInTimezone(timezone);
+  const [mine, reviewable, recentRecords] = await Promise.all([
+    listMyAdjustments(),
+    isManagement ? listReviewableAdjustments() : Promise.resolve([]),
+    listMyAttendancePage({ from: shiftDate(today, -90), to: today, page: 1, pageSize: 30 }),
+  ]);
+
+  const pendingReview = reviewable.filter((i) => i.adjustment.status === "pending");
+  const reviewedHistory = reviewable.filter((i) => i.adjustment.status !== "pending");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Attendance corrections"
+        description="Request a fix for incorrect timestamps, or review pending requests in your scope."
+      />
+
+      <Card>
+        <CardHeader title="Request a correction" description="Original values stay in the audit history when a correction is approved." />
+        <CardBody>
+          {recentRecords.items.length === 0 ? (
+            <EmptyState title="No attendance records yet" description="Corrections become available once you have clock records." />
+          ) : (
+            <CorrectionRequestForm records={recentRecords.items} />
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="My correction requests" />
+        {mine.length === 0 ? (
+          <EmptyState title="No requests yet" description="Submitted requests and their review status will appear here." />
+        ) : (
+          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+            {mine.map((item) => (
+              <AdjustmentRow key={item.adjustment.id} item={item} timezone={timezone} currentUserId={actor.id} showReview={false} />
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {isManagement ? (
+        <>
+          <Card>
+            <CardHeader title="Pending review" description="Only requests from your authorized departments are shown." />
+            {pendingReview.length === 0 ? (
+              <EmptyState title="Nothing pending" description="No correction requests are waiting for review in your scope." />
+            ) : (
+              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                {pendingReview.map((item) => (
+                  <AdjustmentRow key={item.adjustment.id} item={item} timezone={timezone} currentUserId={actor.id} showReview />
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Reviewed" />
+            {reviewedHistory.length === 0 ? (
+              <EmptyState title="No reviewed requests" description="Approved and rejected requests will appear here." />
+            ) : (
+              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                {reviewedHistory.map((item) => (
+                  <AdjustmentRow key={item.adjustment.id} item={item} timezone={timezone} currentUserId={actor.id} showReview={false} />
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      ) : null}
+    </div>
+  );
+}

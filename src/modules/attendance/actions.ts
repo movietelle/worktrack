@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
+import { zonedWallTimeToInstant } from "@/lib/dates/timezone";
+import { getOrganizationTimezone } from "./queries";
+import { correctionRequestSchema, reviewAdjustmentSchema } from "./validations/attendance";
 import { attendanceErrorMessage } from "./errors";
 
 export interface AttendanceActionState {
@@ -94,4 +97,103 @@ export async function endBreakAction(
   if (error) return { error: attendanceErrorMessage(error) };
   revalidateAttendance();
   return { success: "Break ended." };
+}
+
+export async function requestAdjustmentAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor) return { error: "Your session is not active. Please sign in again." };
+
+  const parsed = correctionRequestSchema.safeParse({
+    attendance_id: formData.get("attendance_id"),
+    clock_in_date: formData.get("clock_in_date") ?? "",
+    clock_in_time: formData.get("clock_in_time") ?? "",
+    clock_out_date: formData.get("clock_out_date") ?? "",
+    clock_out_time: formData.get("clock_out_time") ?? "",
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid correction request." };
+  }
+  const v = parsed.data;
+
+  const timezone = await getOrganizationTimezone();
+  const requestedIn =
+    v.clock_in_date && v.clock_in_time
+      ? zonedWallTimeToInstant(v.clock_in_date, v.clock_in_time, timezone)
+      : null;
+  const requestedOut =
+    v.clock_out_date && v.clock_out_time
+      ? zonedWallTimeToInstant(v.clock_out_date, v.clock_out_time, timezone)
+      : null;
+  if ((v.clock_in_date && !requestedIn) || (v.clock_out_date && !requestedOut)) {
+    return { error: "The entered date/time could not be understood in the organization timezone." };
+  }
+  if (requestedIn && requestedOut && requestedOut < requestedIn) {
+    return { error: "Corrected clock-out is before corrected clock-in." };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const { error } = await supabase.rpc("request_attendance_adjustment", {
+    p_attendance_id: v.attendance_id,
+    p_requested_clock_in: requestedIn?.toISOString() ?? null,
+    p_requested_clock_out: requestedOut?.toISOString() ?? null,
+    p_reason: v.reason,
+  });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Correction request submitted for review." };
+}
+
+export async function approveAdjustmentAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  const parsed = reviewAdjustmentSchema.safeParse({
+    adjustment_id: formData.get("adjustment_id"),
+    reviewer_comments: formData.get("reviewer_comments") ?? "",
+  });
+  if (!parsed.success) return { error: "Invalid correction request." };
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+  const { error } = await supabase.rpc("approve_attendance_adjustment", {
+    p_adjustment_id: parsed.data.adjustment_id,
+    p_reviewer_comments: parsed.data.reviewer_comments?.trim() ? parsed.data.reviewer_comments.trim() : null,
+  });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Correction approved and applied." };
+}
+
+export async function rejectAdjustmentAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  const parsed = reviewAdjustmentSchema.safeParse({
+    adjustment_id: formData.get("adjustment_id"),
+    reviewer_comments: formData.get("reviewer_comments") ?? "",
+  });
+  if (!parsed.success) return { error: "Invalid correction request." };
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+  const { error } = await supabase.rpc("reject_attendance_adjustment", {
+    p_adjustment_id: parsed.data.adjustment_id,
+    p_reviewer_comments: parsed.data.reviewer_comments?.trim() ? parsed.data.reviewer_comments.trim() : null,
+  });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Correction rejected. The record was not changed." };
 }

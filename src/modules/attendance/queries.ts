@@ -264,6 +264,80 @@ export async function listAttendanceForManagement(
   };
 }
 
+export interface AdjustmentListItem {
+  adjustment: import("./types").AttendanceAdjustmentRow;
+  workDate: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+}
+
+async function loadAdjustmentItems(adjustments: import("./types").AttendanceAdjustmentRow[]): Promise<AdjustmentListItem[]> {
+  if (adjustments.length === 0) return [];
+  const supabase = await createClient();
+  if (!supabase) return adjustments.map((a) => ({ adjustment: a, workDate: null, employeeId: null, employeeName: null }));
+
+  const recordIds = [...new Set(adjustments.map((a) => a.attendance_id))];
+  const { data: records } = await supabase
+    .from("attendance_records")
+    .select("id, work_date, employee_id")
+    .in("id", recordIds);
+  const recordById = new Map((records ?? []).map((r) => [r.id, r]));
+
+  const employeeIds = [...new Set((records ?? []).map((r) => r.employee_id))];
+  const nameById = new Map<string, string>();
+  if (employeeIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email")
+      .in("id", employeeIds);
+    for (const p of profiles ?? []) {
+      nameById.set(p.id, [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || p.email);
+    }
+  }
+
+  return adjustments.map((a) => {
+    const rec = recordById.get(a.attendance_id);
+    return {
+      adjustment: a,
+      workDate: rec?.work_date ?? null,
+      employeeId: rec?.employee_id ?? null,
+      employeeName: rec ? nameById.get(rec.employee_id) ?? null : null,
+    };
+  });
+}
+
+/** Correction requests submitted by the signed-in employee. */
+export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return [];
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("attendance_adjustments")
+    .select("*")
+    .eq("requested_by", current.profile.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error || !data) return [];
+  return loadAdjustmentItems(data);
+}
+
+/** Correction requests visible for review (RLS-scoped to the actor's departments/admin). */
+export async function listReviewableAdjustments(): Promise<AdjustmentListItem[]> {
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return [];
+  if (!["manager", "admin", "super_admin"].includes(current.profile.role)) return [];
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("attendance_adjustments")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error || !data) return [];
+  return loadAdjustmentItems(data);
+}
+
 /** Most recent records for the signed-in employee (newest work date first). */
 export async function listMyRecentAttendance(limit = 7): Promise<AttendanceWithBreaks[]> {
   const current = await getCurrentProfile();

@@ -55,6 +55,53 @@ export function todayInTimezone(timezone?: string | null, now: Date = new Date()
   return workDateInTimezone(now, timezone);
 }
 
+/** Offset (ms) of `timezone` from UTC at the given instant (negative west of UTC). */
+function timezoneOffsetMs(timezone: string, instant: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUTC = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+  return asUTC - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * Convert a wall-clock date+time in `timezone` (e.g. from form inputs) to the
+ * corresponding UTC instant. Handles DST by iterating the offset once.
+ * Returns null for invalid input.
+ */
+export function zonedWallTimeToInstant(
+  date: string,
+  time: string,
+  timezone?: string | null,
+): Date | null {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const tm = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time);
+  if (!dm || !tm) return null;
+  const tz = normalizeTimezone(timezone);
+  const wallAsUTC = Date.UTC(
+    Number(dm[1]),
+    Number(dm[2]) - 1,
+    Number(dm[3]),
+    Number(tm[1]),
+    Number(tm[2]),
+    Number(tm[3] ?? 0),
+  );
+  if (Number.isNaN(wallAsUTC)) return null;
+  let utc = wallAsUTC - timezoneOffsetMs(tz, new Date(wallAsUTC));
+  const refined = wallAsUTC - timezoneOffsetMs(tz, new Date(utc));
+  if (refined !== utc) utc = refined;
+  const result = new Date(utc);
+  return Number.isNaN(result.getTime()) ? null : result;
+}
+
 export function formatDate(value: string | Date, timezone?: string | null): string {
   return formatDateTimeInTimezone(value, timezone, {
     hour: undefined,
