@@ -1,7 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { todayInTimezone, normalizeTimezone } from "@/lib/dates/timezone";
-import type { AttendanceBreakRow, AttendanceWithBreaks } from "./types";
+import type {
+  AttendanceBreakRow,
+  AttendanceFilters,
+  AttendanceWithBreaks,
+  PaginatedResult,
+} from "./types";
 import { monthBounds } from "./calculations";
 
 /** Organization timezone from organization_settings (Asia/Manila default). */
@@ -190,6 +195,72 @@ export async function getDTR(employeeId: string, year: number, month: number): P
       hasApprovedAdjustment: approvedIds.has(r.id),
       hasPendingAdjustment: pendingIds.has(r.id),
     })),
+  };
+}
+
+/**
+ * Management attendance listing. RLS scopes rows to the actor's authorized
+ * scope (own department for managers, organization-wide for admins), so
+ * unauthorized departments never appear even if filters request them.
+ */
+export async function listAttendanceForManagement(
+  filters: AttendanceFilters,
+): Promise<PaginatedResult<AttendanceWithBreaks>> {
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+  const empty: PaginatedResult<AttendanceWithBreaks> = { items: [], page, pageSize, total: 0, totalPages: 1 };
+
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return empty;
+  if (!["manager", "admin", "super_admin"].includes(current.profile.role)) return empty;
+  const supabase = await createClient();
+  if (!supabase) return empty;
+
+  let employeeIds: string[] | null = filters.employeeId ? [filters.employeeId] : null;
+
+  if (filters.departmentId) {
+    const { data: deptProfiles } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("department_id", filters.departmentId);
+    const ids = (deptProfiles ?? []).map((p) => p.id);
+    employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
+  }
+
+  if (filters.search?.trim()) {
+    const q = filters.search.trim();
+    const { data: matches } = await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email, employee_number")
+      .or(
+        `email.ilike.%${q}%,employee_number.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`,
+      );
+    const ids = (matches ?? []).map((p) => p.id);
+    employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
+  }
+
+  if (employeeIds && employeeIds.length === 0) return empty;
+
+  let query = supabase
+    .from("attendance_records")
+    .select("*", { count: "exact" })
+    .order("work_date", { ascending: false })
+    .order("clock_in_at", { ascending: false });
+  if (filters.from) query = query.gte("work_date", filters.from);
+  if (filters.to) query = query.lte("work_date", filters.to);
+  if (filters.status) query = query.eq("status", filters.status as never);
+  if (employeeIds) query = query.in("employee_id", employeeIds);
+
+  const start = (page - 1) * pageSize;
+  const { data, count, error } = await query.range(start, start + pageSize - 1);
+  if (error || !data) return empty;
+
+  return {
+    items: await attachBreaks(data.map((r) => ({ ...r, breaks: [] }))),
+    page,
+    pageSize,
+    total: count ?? data.length,
+    totalPages: Math.max(1, Math.ceil((count ?? data.length) / pageSize)),
   };
 }
 
