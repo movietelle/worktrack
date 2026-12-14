@@ -1,0 +1,78 @@
+import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import { logoutAction } from "@/modules/auth/actions";
+import { canAccessManagement } from "@/lib/permissions/roles";
+import { ManagementLayout } from "@/components/layout/management-layout";
+import { EmployeeLayout } from "@/components/layout/employee-layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody } from "@/components/ui/card";
+
+/**
+ * Protected layout: resolves the employee profile server-side.
+ * - No session -> proxy already redirects to /login; belt-and-braces redirect here.
+ * - Session but no profile row -> provisioning problem screen.
+ * - Inactive/suspended -> access restricted screen (no app data is rendered).
+ * - Managers/admins get the management shell; employees get the employee shell.
+ */
+export default async function ProtectedLayout({ children }: { children: ReactNode }) {
+  const result = await getCurrentProfile();
+
+  if (result.status === "configured" || result.status === "unauthenticated") {
+    redirect("/login");
+  }
+
+  if (result.status === "missing_profile" || !result.profile) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+        <Card className="w-full max-w-md">
+          <CardBody className="flex flex-col gap-3">
+            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+              Profile not provisioned
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Your sign-in account exists, but no employee profile is linked to it yet. Ask an
+              administrator to provision your profile, then sign in again.
+            </p>
+            <form action={logoutAction}>
+              <Button type="submit" variant="secondary">
+                Sign out
+              </Button>
+            </form>
+          </CardBody>
+        </Card>
+      </main>
+    );
+  }
+
+  if (result.status === "inactive") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+        <Card className="w-full max-w-md">
+          <CardBody className="flex flex-col gap-3">
+            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+              Account access restricted
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Your employment status is{" "}
+              <strong>{result.profile.employment_status}</strong>, so WorkTrack access is disabled.
+              Contact your administrator if you believe this is a mistake.
+            </p>
+            <form action={logoutAction}>
+              <Button type="submit" variant="secondary">
+                Sign out
+              </Button>
+            </form>
+          </CardBody>
+        </Card>
+      </main>
+    );
+  }
+
+  const profile = result.profile;
+  return canAccessManagement(profile) ? (
+    <ManagementLayout profile={profile}>{children}</ManagementLayout>
+  ) : (
+    <EmployeeLayout profile={profile}>{children}</EmployeeLayout>
+  );
+}

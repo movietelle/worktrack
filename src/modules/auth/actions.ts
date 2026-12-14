@@ -1,0 +1,100 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/supabase/middleware";
+import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
+import { getCurrentProfile } from "./queries";
+
+export interface LoginState {
+  error?: string;
+  email?: string;
+}
+
+export async function loginAction(
+  _prevState: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) {
+    return { error: "Enter a valid email address and password." };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return { error: "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example)." };
+  }
+
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    // Generic message: never reveal whether the email or password was wrong.
+    return { error: "Invalid email or password.", email: parsed.data.email };
+  }
+
+  const nextRaw = formData.get("next");
+  const next = safeNextPath(typeof nextRaw === "string" ? nextRaw : null);
+  redirect(next);
+}
+
+export async function logoutAction(): Promise<void> {
+  const supabase = await createClient();
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
+  revalidatePath("/", "layout");
+  redirect("/login");
+}
+
+export interface ProfileState {
+  error?: string;
+  success?: string;
+}
+
+/** Self-service profile update. Privileged fields are rejected by zod (.strict) and by RLS/trigger. */
+export async function updateOwnProfileAction(
+  _prevState: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const parsed = ownProfileUpdateSchema.safeParse({
+    first_name: formData.get("first_name"),
+    last_name: formData.get("last_name"),
+    display_name: formData.get("display_name") ?? "",
+    phone: formData.get("phone") ?? "",
+    job_title: formData.get("job_title") ?? "",
+  });
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return { error: first ? `${first.path.join(".")}: ${first.message}` : "Invalid profile details." };
+  }
+
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") {
+    return { error: "Your session is not active. Please sign in again." };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const v = parsed.data;
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      first_name: v.first_name,
+      last_name: v.last_name,
+      display_name: v.display_name?.trim() ? v.display_name.trim() : null,
+      phone: v.phone?.trim() ? v.phone.trim() : null,
+      job_title: v.job_title?.trim() ? v.job_title.trim() : null,
+    })
+    .eq("id", current.profile.id);
+
+  if (error) {
+    return { error: "Could not save your profile. Some fields may not be editable." };
+  }
+  revalidatePath("/profile");
+  revalidatePath("/", "layout");
+  return { success: "Profile updated." };
+}
