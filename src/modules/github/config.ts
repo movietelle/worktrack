@@ -80,12 +80,13 @@ export function buildInstallationUrl(
       : `${config.installUrlTemplate}${config.installUrlTemplate.includes("?") ? "&" : "?"}${suffix}`;
     return url;
   }
-  if (config.expectedOrgLogin) {
-    // Org members land on the app's install page within their org context.
-    return `https://github.com/organizations/${encodeURIComponent(config.expectedOrgLogin)}/settings/installations/new?${suffix}`;
-  }
   if (config.appSlug) {
+    // GitHub's documented install URL format for an app slug. This is the
+    // reliable path: the org-settings URL can 404 for the install flow.
     return `https://github.com/apps/${encodeURIComponent(config.appSlug)}/installations/new?${suffix}`;
+  }
+  if (config.expectedOrgLogin) {
+    return `https://github.com/organizations/${encodeURIComponent(config.expectedOrgLogin)}/settings/installations/new?${suffix}`;
   }
   return null;
 }

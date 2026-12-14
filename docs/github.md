@@ -137,7 +137,7 @@ See `.env.example`. Required for real operation (all server-side):
 | `GITHUB_WEBHOOK_SECRET` | Shared secret for webhook HMAC verification |
 | `GITHUB_CRON_SECRET` | Bearer secret for `/api/github/cron/reconcile` |
 | `GITHUB_ORG_LOGIN` | Expected installation owner; callbacks for other orgs are rejected |
-| `GITHUB_APP_SLUG` / `GITHUB_APP_INSTALL_URL` | Install URL construction (`{state}` placeholder supported) |
+| `GITHUB_APP_SLUG` / `GITHUB_APP_INSTALL_URL` | Install URL construction (`{state}` placeholder supported). The slug URL (`/apps/<slug>/installations/new`) is preferred — the org-settings fallback URL can 404 for the install flow, so set the slug (visible in your app's settings URL) |
 | `GITHUB_PAYLOAD_RETENTION_DAYS` | Raw payload retention (default 30) |
 | `GITHUB_RECONCILIATION_WINDOW_DAYS` | Reconciliation look-back (default 7) |
 
