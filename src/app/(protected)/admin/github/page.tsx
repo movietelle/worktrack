@@ -448,9 +448,11 @@ async function GitHubAdminPageInner(props: {
                           </Badge>
                         )}
                       </div>
-                      <div className="mt-2">
-                        <LinkIdentityForm employeeId={link.employeeId} />
-                      </div>
+                      {!link.mapping ? (
+                        <div className="mt-2">
+                          <LinkIdentityForm employeeId={link.employeeId} />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
