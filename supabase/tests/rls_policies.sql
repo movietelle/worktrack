@@ -6,7 +6,7 @@
 -- PostgREST does, then asserts what the policy layer allows.
 
 begin;
-select plan(22);
+select plan(20);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -32,20 +32,6 @@ values
   ('10000000-0000-0000-0000-000000000006', 'EMP-90006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive')
 on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
 
-insert into public.departments (id, code, name) values
-  ('20000000-0000-0000-0000-000000000001', 'OPS', 'Operations'),
-  ('20000000-0000-0000-0000-000000000002', 'ENG', 'Engineering')
-on conflict (id) do nothing;
-
-update public.profiles set department_id = '20000000-0000-0000-0000-000000000001'
-where id in ('10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004');
-update public.profiles set department_id = '20000000-0000-0000-0000-000000000002'
-where id = '10000000-0000-0000-0000-000000000005';
-
-insert into public.department_managers (department_id, profile_id)
-values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003')
-on conflict do nothing;
-
 insert into public.organization_settings (id, name, timezone)
 values (1, 'WorkTrack Test Org', 'Asia/Manila')
 on conflict (id) do nothing;
@@ -67,22 +53,16 @@ select results_eq(
   $$ values (1) $$, 'employee can read own profile');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000005' $$,
-  $$ values (0) $$, 'employee cannot read another department profile');
+  $$ values (0) $$, 'employee cannot read another employee profile');
 select throws_ok(
   $$ update public.profiles set role = 'admin' where id = '10000000-0000-0000-0000-000000000004' $$,
   '42501', null, 'employee cannot escalate own role');
-select throws_ok(
-  $$ update public.profiles set department_id = '20000000-0000-0000-0000-000000000002' where id = '10000000-0000-0000-0000-000000000004' $$,
-  '42501', null, 'employee cannot change own department');
 select throws_ok(
   $$ update public.profiles set employee_number = 'HACKED' where id = '10000000-0000-0000-0000-000000000004' $$,
   '42501', null, 'employee cannot change own employee_number');
 select throws_ok(
   $$ update public.profiles set employment_status = 'active' where id = '10000000-0000-0000-0000-000000000004' $$,
   '42501', null, 'employee cannot change own employment status');
-select throws_ok(
-  $$ insert into public.departments (code, name) values ('XXX', 'Nope') $$,
-  '42501', null, 'employee cannot create departments');
 -- An UPDATE filtered out by RLS is a silent no-op (0 rows), not an error.
 select lives_ok(
   $$ update public.organization_settings set name = 'Pwned' where id = 1 $$,
@@ -100,10 +80,10 @@ select lives_ok(
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
-  $$ values (1) $$, 'manager can read a profile in their department');
+  $$ values (1) $$, 'manager can read an employee profile organization-wide');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000005' $$,
-  $$ values (0) $$, 'manager cannot read profiles outside their department');
+  $$ values (1) $$, 'manager can read all profiles organization-wide');
 select throws_ok(
   $$ update public.profiles set role = 'admin' where id = '10000000-0000-0000-0000-000000000003' $$,
   '42501', null, 'manager cannot escalate own role');
@@ -138,8 +118,8 @@ select results_eq(
   $$ select count(*)::int from public.organization_settings $$,
   $$ values (0) $$, 'inactive employee cannot read organization settings');
 select results_eq(
-  $$ select count(*)::int from public.departments $$,
-  $$ values (0) $$, 'inactive employee cannot read departments');
+  $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (0) $$, 'inactive employee cannot read other profiles');
 
 -- ------------------------------------------------------------------ anon
 select set_config('role', 'anon', true);

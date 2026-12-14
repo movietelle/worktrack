@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(30);
+select plan(31);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -27,20 +27,6 @@ values
   ('10000000-0000-0000-0000-000000000005', 'EMP-91005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive')
 on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
-
-insert into public.departments (id, code, name) values
-  ('20000000-0000-0000-0000-000000000001', 'OPS', 'Operations'),
-  ('20000000-0000-0000-0000-000000000002', 'ENG', 'Engineering')
-on conflict (id) do nothing;
-
-update public.profiles set department_id = '20000000-0000-0000-0000-000000000001'
-where id in ('10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004');
-update public.profiles set department_id = '20000000-0000-0000-0000-000000000002'
-where id = '10000000-0000-0000-0000-000000000005';
-
-insert into public.department_managers (department_id, profile_id)
-values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003')
-on conflict do nothing;
 
 insert into public.organization_settings (id, name, timezone)
 values (1, 'WorkTrack Test Org', 'Asia/Manila')
@@ -103,15 +89,15 @@ select throws_ok(
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
-  $$ values (1) $$, 'manager can read assigned-department attendance');
+  $$ values (1) $$, 'manager can read organization-wide attendance');
 select lives_ok(
   $$ select public.approve_attendance_adjustment(
        (select id from public.attendance_adjustments where status = 'pending'), 'Verified') $$,
-  'manager can approve a correction in their department');
+  'manager can approve a correction organization-wide');
 select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values ('corrected') $$, 'approved correction marks the record corrected');
--- --------------------------------------- other employee + outsider manager
+-- --------------------------------------- other employee + manager org-wide
 select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
 select results_eq(
   $$ select count(*)::int from public.attendance_breaks b
@@ -127,16 +113,24 @@ select lives_ok(
   'second employee can request their own correction');
 
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
-select throws_ok(
+select lives_ok(
   $$ select public.approve_attendance_adjustment(
        (select id from public.attendance_adjustments where requested_by = '10000000-0000-0000-0000-000000000005'), 'x') $$,
-  '42501', null, 'manager cannot approve corrections outside their department');
+  'manager can approve corrections organization-wide');
+
+-- Second employee submits a fresh correction for the admin rejection flow.
+select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
+select lives_ok(
+  $$ select public.request_attendance_adjustment(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005'),
+       pg_catalog.now() - interval '15 minutes', null, 'Second correction request') $$,
+  'second employee can request another correction after approval');
 
 select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
 -- audit_logs are admin-readable only, so verify the approval audit trail here.
 select results_eq(
   $$ select count(*)::int from public.audit_logs where action = 'attendance.adjustment_approved' $$,
-  $$ values (1) $$, 'approval is preserved in audit history');
+  $$ values (2) $$, 'approvals are preserved in audit history');
 select results_eq(
   $$ select count(*)::int from public.attendance_records $$,
   $$ values (2) $$, 'admin can read organization-wide attendance');
@@ -146,7 +140,7 @@ select lives_ok(
   'admin can reject a correction');
 select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
-  $$ values ('completed') $$, 'rejected correction leaves the record unchanged');
+  $$ values ('corrected') $$, 'rejected correction leaves the record unchanged');
 
 -- ------------------------------------------------------------------ inactive
 select pg_temp.act_as('10000000-0000-0000-0000-000000000006');

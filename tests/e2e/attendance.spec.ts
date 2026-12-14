@@ -27,7 +27,7 @@ test.fixme("employee can submit a correction request from history", async () => 
   // Requires a signed-in employee with an existing attendance record.
 });
 
-test.fixme("manager can review a pending correction in their department", async () => {
+test.fixme("manager can review a pending correction organization-wide", async () => {
   // Requires manager + employee accounts and a pending adjustment fixture.
 });
 
