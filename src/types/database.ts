@@ -4,6 +4,9 @@
  */
 export type AppRole = "super_admin" | "admin" | "manager" | "employee";
 export type EmploymentStatus = "active" | "inactive" | "suspended";
+export type AttendanceMethod = "manual";
+export type AttendanceStatus = "in_progress" | "completed" | "incomplete" | "corrected";
+export type AttendanceAdjustmentStatus = "pending" | "approved" | "rejected";
 
 export interface OrganizationSettingsRow {
   id: number;
@@ -50,6 +53,46 @@ export interface DepartmentManagerRow {
   department_id: string;
   profile_id: string;
   assigned_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceRecordRow {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  clock_in_at: string;
+  clock_out_at: string | null;
+  clock_in_method: AttendanceMethod;
+  clock_out_method: AttendanceMethod | null;
+  status: AttendanceStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceBreakRow {
+  id: string;
+  attendance_id: string;
+  break_type: string;
+  break_start_at: string;
+  break_end_at: string | null;
+  created_at: string;
+}
+
+export interface AttendanceAdjustmentRow {
+  id: string;
+  attendance_id: string;
+  requested_by: string;
+  reviewed_by: string | null;
+  requested_clock_in: string | null;
+  requested_clock_out: string | null;
+  original_clock_in: string | null;
+  original_clock_out: string | null;
+  reason: string;
+  status: AttendanceAdjustmentStatus;
+  reviewer_comments: string | null;
+  reviewed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -111,12 +154,41 @@ export interface Database {
         Update: Partial<AuditLogRow>;
         Relationships: [];
       };
+      attendance_records: {
+        Row: AttendanceRecordRow;
+        Insert: Omit<AttendanceRecordRow, "id" | "created_at" | "updated_at"> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<AttendanceRecordRow>;
+        Relationships: [];
+      };
+      attendance_breaks: {
+        Row: AttendanceBreakRow;
+        Insert: Omit<AttendanceBreakRow, "id" | "created_at"> & { id?: string; created_at?: string };
+        Update: Partial<AttendanceBreakRow>;
+        Relationships: [];
+      };
+      attendance_adjustments: {
+        Row: AttendanceAdjustmentRow;
+        Insert: Omit<AttendanceAdjustmentRow, "id" | "created_at" | "updated_at"> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<AttendanceAdjustmentRow>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
     Enums: {
       app_role: AppRole;
       employment_status: EmploymentStatus;
+      attendance_method: AttendanceMethod;
+      attendance_status: AttendanceStatus;
+      attendance_adjustment_status: AttendanceAdjustmentStatus;
     };
     CompositeTypes: Record<string, never>;
   };
