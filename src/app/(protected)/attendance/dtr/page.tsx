@@ -68,7 +68,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
         title="Daily Time Record"
         description={
           dtr
-            ? `${dtr.employeeName} · ${dtr.employeeNumber} · ${dtr.departmentName ?? "No department"} · ${MONTHS[month - 1]} ${year} (${timezone})`
+            ? `${dtr.employeeName} · ${dtr.employeeNumber} · ${MONTHS[month - 1]} ${year} (${timezone})`
             : "Daily Time Record"
         }
       >

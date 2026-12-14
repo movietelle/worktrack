@@ -12,7 +12,6 @@ export interface AttendanceWithBreaks extends AttendanceRecordRow {
 
 export interface AttendanceFilters {
   employeeId?: string;
-  departmentId?: string;
   status?: string;
   from?: string; // YYYY-MM-DD inclusive (work_date)
   to?: string; // YYYY-MM-DD inclusive (work_date)

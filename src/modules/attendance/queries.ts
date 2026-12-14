@@ -123,7 +123,6 @@ export interface DtrData {
   employeeId: string;
   employeeName: string;
   employeeNumber: string;
-  departmentName: string | null;
   timezone: string;
   year: number;
   month: number;
@@ -139,20 +138,10 @@ export async function getDTR(employeeId: string, year: number, month: number): P
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, employee_number, first_name, last_name, email, department_id")
+    .select("id, employee_number, first_name, last_name, email")
     .eq("id", employeeId)
     .maybeSingle();
   if (!profile) return null;
-
-  let departmentName: string | null = null;
-  if (profile.department_id) {
-    const { data: dept } = await supabase
-      .from("departments")
-      .select("name")
-      .eq("id", profile.department_id)
-      .maybeSingle();
-    departmentName = dept?.name ?? null;
-  }
 
   const { from, to, daysInMonth } = monthBounds(year, month);
 
@@ -185,7 +174,6 @@ export async function getDTR(employeeId: string, year: number, month: number): P
     employeeName:
       [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || profile.email,
     employeeNumber: profile.employee_number,
-    departmentName,
     timezone,
     year,
     month,
@@ -199,9 +187,8 @@ export async function getDTR(employeeId: string, year: number, month: number): P
 }
 
 /**
- * Management attendance listing. RLS scopes rows to the actor's authorized
- * scope (own department for managers, organization-wide for admins), so
- * unauthorized departments never appear even if filters request them.
+ * Management attendance listing. RLS scopes rows organization-wide for
+ * managers and admins; employees never reach this query.
  */
 export async function listAttendanceForManagement(
   filters: AttendanceFilters,
@@ -217,15 +204,6 @@ export async function listAttendanceForManagement(
   if (!supabase) return empty;
 
   let employeeIds: string[] | null = filters.employeeId ? [filters.employeeId] : null;
-
-  if (filters.departmentId) {
-    const { data: deptProfiles } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("department_id", filters.departmentId);
-    const ids = (deptProfiles ?? []).map((p) => p.id);
-    employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
-  }
 
   // Strip PostgREST filter-syntax and LIKE-wildcard characters so the search
   // term can never break out of the ilike patterns below or widen the match.
@@ -325,7 +303,7 @@ export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
   return loadAdjustmentItems(data);
 }
 
-/** Correction requests visible for review (RLS-scoped to the actor's departments/admin). */
+/** Correction requests visible for review (RLS: organization-wide managers/admins). */
 export async function listReviewableAdjustments(): Promise<AdjustmentListItem[]> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];

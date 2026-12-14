@@ -134,7 +134,7 @@ async function AttendanceAdjustmentsPageInner() {
       {isManagement ? (
         <>
           <Card>
-            <CardHeader title="Pending review" description="Only requests from your authorized departments are shown." />
+            <CardHeader title="Pending review" description="Organization-wide requests awaiting review by a manager or administrator." />
             {pendingReview.length === 0 ? (
               <EmptyState title="Nothing pending" description="No correction requests are waiting for review in your scope." />
             ) : (
