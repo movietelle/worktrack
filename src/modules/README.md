@@ -6,8 +6,7 @@ database operations, validation, authorization, and business logic stay separate
 | Module           | Status        | Responsibility |
 |------------------|---------------|----------------|
 | `auth`           | M1 implemented | Sign-in/out, session + profile resolution, protected layouts |
-| `employees`      | M1 implemented | Employee listing, admin role/department/status administration |
-| `departments`    | M1 implemented | Departments CRUD, department-manager assignments |
+| `employees`      | M1 implemented | Employee listing, admin role/status administration |
 | `attendance`     | M2 implemented | Manual clock-in/out, breaks, Daily Time Records, correction workflow (QR attendance is not implemented and has no tables/components) |
 | `github`         | Planned (M3)  | GitHub App organization activity sync |
 | `accomplishments`| Planned (M4)  | Daily/weekly accomplishment drafts |
@@ -19,7 +18,9 @@ database operations, validation, authorization, and business logic stay separate
 Rules for every module:
 
 - Server Actions re-check authorization on the server; RLS enforces it in the database.
-- Never trust role/department/status from the client — reads come from `profiles`.
+- Never trust role/status from the client — reads come from `profiles`.
+- There are no departments: managers have organization-wide attendance oversight, employees
+  only ever see their own records (enforced by RLS), and managers gain no admin privileges.
 - Privileged operations use `src/lib/supabase/service.ts` only after an explicit server-side check.
 - Validate all input with Zod schemas in `src/lib/validation/` (module-local schemas live in
   the module's `validations/`).

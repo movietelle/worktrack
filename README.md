@@ -1,11 +1,12 @@
 # WorkTrack
 
 WorkTrack is a private, single-organization web application for attendance (Daily Time Records),
-employee/department management, GitHub development activity, AI-generated accomplishment reports,
-and progress analytics.
+employee management, GitHub development activity, AI-generated accomplishment reports,
+and progress analytics. The organization has no departments: a single flat employee list with
+organization-wide manager attendance oversight.
 
 **Current milestone: M2 — Manual attendance and Daily Time Record (DTR).** Manual clock-in/out,
-break tracking, worked-duration calculations, department-scoped attendance monitoring, and an
+break tracking, worked-duration calculations, organization-wide attendance monitoring, and an
 audited correction-request workflow are live. QR attendance, GitHub integration, AI reports, and
 approvals remain planned for later milestones (see `src/modules/README.md`).
 
@@ -49,9 +50,8 @@ set role = 'super_admin'
 where email = 'you@example.com';
 ```
 
-Administrators then manage roles, departments, employment status, and department-manager
-assignments from the Employees/Departments pages. Employees can only edit their own
-name/display name/phone/job title — role, department, employee number, email, and employment
+Administrators then manage roles and employment status from the Employees page. Employees can
+only edit their own name/display name/phone/job title — role, employee number, email, and employment
 status are enforced by RLS + a database trigger.
 
 ## Scripts
@@ -70,7 +70,7 @@ status are enforced by RLS + a database trigger.
 
 ## Attendance & DTR (M2)
 
-Routes: `/attendance` (today + recent; managers/admins also get a scoped monitoring panel),
+Routes: `/attendance` (today + recent; managers/admins also get an organization-wide monitoring panel),
 `/attendance/history` (date-range + pagination), `/attendance/dtr` (monthly Daily Time Record),
 and `/attendance/adjustments` (correction requests + review queue).
 
@@ -90,30 +90,31 @@ and `/attendance/adjustments` (correction requests + review queue).
   implemented in `src/modules/attendance/calculations.ts`. Late/undertime/overtime are **not**
   calculated: there are no per-employee work schedules yet, and none are assumed. The DTR shows
   only recorded days (missing days are counted, never fabricated).
-- **Corrections.** Employees request timestamp fixes for their own records; department managers
-  review their departments, admins/super admins review organization-wide. Nobody approves their
+- **Corrections.** Employees request timestamp fixes for their own records; managers and
+  admins/super admins review organization-wide. Nobody approves their
   own request, managers never edit records directly, rejections never change the record, and
   approvals apply atomically with the original values preserved in the snapshot + `audit_logs`.
 - **Security.** RLS is enabled on all three tables with SELECT-only grants for authenticated
-  users; every write is an RPC that re-checks the active actor, ownership, and department scope.
+  users; every write is an RPC that re-checks the active actor, ownership, and reviewer role.
   Inactive/suspended accounts cannot read or mutate attendance data. Clock-in, clock-out, break
   start/end, and adjustment submission/approval/rejection are written to `audit_logs`.
 
 ## Database & security model (M1)
 
 Tables: `organization_settings` (exactly one row, default timezone `Asia/Manila`),
-`departments`, `profiles`, `department_managers`, `audit_logs`. There is no `tenant_id` —
-WorkTrack serves one organization.
+`profiles`, `audit_logs`, plus the M2 attendance tables. There is no `tenant_id` and there are
+no departments — WorkTrack serves one flat organization.
 
 - RLS is enabled on every table with explicit grants/policies; `anon` has no access.
 - Authorization helpers live in the private schema (`private.is_admin()`, `private.is_super_admin()`,
-  `private.manages_department(uuid)`, …) as `SECURITY DEFINER` functions with pinned `search_path`,
+  `private.is_manager()`, …) as `SECURITY DEFINER` functions with pinned `search_path`,
   schema-qualified objects, and restricted `EXECUTE` grants.
-- Roles: `super_admin`, `admin`, `manager`, `employee`. Managers are scoped to departments via
-  `department_managers`. Only a super admin can grant/revoke `super_admin`; the last active
-  super admin cannot be demoted or deactivated.
-- Administrative changes to profiles/departments/settings/manager assignments are written to
-  `audit_logs` by database triggers.
+- Roles: `super_admin` (full administration), `admin` (organization-wide employee and attendance
+  administration), `manager` (organization-wide attendance monitoring and correction review —
+  no administrative privileges), `employee` (own profile/attendance/DTR/corrections only).
+  Only a super admin can grant/revoke `super_admin`; the last active super admin cannot be
+  demoted or deactivated.
+- Administrative changes to profiles/settings are written to `audit_logs` by database triggers.
 - Inactive/suspended employees lose access to application tables via RLS and are shown a
   restricted-access screen in the app.
 
@@ -121,10 +122,10 @@ WorkTrack serves one organization.
 
 ```
 src/
-  app/            routes: /login, /dashboard, /employees, /departments, /profile,
+  app/            routes: /login, /dashboard, /employees, /profile,
                   /attendance, /attendance/history, /attendance/dtr, /attendance/adjustments
   components/     ui/ (primitives), layout/ (shells), shared/ (states)
-  modules/        auth, employees, departments, attendance (+ planned modules)
+  modules/        auth, employees, attendance (+ planned modules)
   lib/            supabase/, permissions/, validation/, dates/, utils/
   types/          database.ts
 supabase/         migrations/, seed.sql, tests/ (pgTAP)
@@ -139,7 +140,7 @@ tests/            unit/, integration/, e2e/
   clock-in/out, break, DTR, and correction-review flows are `test.fixme` until a seeded local
   Supabase stack is wired into CI.
 - `supabase/tests/rls_policies.sql` — direct database RLS tests (employee isolation, privilege
-  escalation, manager department scope, admin powers, inactive restrictions, anon deny).
+  escalation, manager organization-wide access, admin powers, inactive restrictions, anon deny).
 - `supabase/tests/attendance_rls.sql` — M2 database tests: employee clock workflow, duplicate and
   active-break rejection, break visibility, correction submit/approve/reject authorization,
   admin-read audit trail, inactive denial. Run both with `npm run db:test` against the local stack
