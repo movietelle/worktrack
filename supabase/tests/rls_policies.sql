@@ -6,7 +6,7 @@
 -- PostgREST does, then asserts what the policy layer allows.
 
 begin;
-select plan(20);
+select plan(28);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -75,15 +75,36 @@ select is(
 select lives_ok(
   $$ update public.profiles set first_name = 'Evelyn' where id = '10000000-0000-0000-0000-000000000004' $$,
   'employee can update own first_name');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (1) $$, 'employee sees own row in directory view');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000005' $$,
+  $$ values (0) $$, 'employee cannot see others in directory view');
 
 -- -------------------------------------------------------------- manager
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
-  $$ values (1) $$, 'manager can read an employee profile organization-wide');
+  $$ values (0) $$, 'manager cannot read other profiles table rows');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000005' $$,
-  $$ values (1) $$, 'manager can read all profiles organization-wide');
+  $$ values (0) $$, 'manager cannot read any other profile organization-wide');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (1) $$, 'manager can read employee identity in directory view');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000005' $$,
+  $$ values (1) $$, 'manager can read all identities in directory view');
+select throws_ok(
+  $$ select email from public.employee_directory $$,
+  '42703', null, 'directory view exposes no email column to managers');
+select throws_ok(
+  $$ select phone from public.employee_directory $$,
+  '42703', null, 'directory view exposes no phone column to managers');
+select lives_ok(
+  $$ update public.profiles set employment_status = 'inactive' where id = '10000000-0000-0000-0000-000000000004' $$,
+  'manager update of another profile matches no rows');
 select throws_ok(
   $$ update public.profiles set role = 'admin' where id = '10000000-0000-0000-0000-000000000003' $$,
   '42501', null, 'manager cannot escalate own role');
@@ -120,6 +141,9 @@ select results_eq(
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values (0) $$, 'inactive employee cannot read other profiles');
+select results_eq(
+  $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (0) $$, 'inactive employee cannot see others in directory view');
 
 -- ------------------------------------------------------------------ anon
 select set_config('role', 'anon', true);
