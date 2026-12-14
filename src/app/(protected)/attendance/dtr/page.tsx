@@ -87,7 +87,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
               <Select id="employee_id" name="employee_id" defaultValue={employeeId}>
                 {visibleEmployees.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.email} ({e.employee_number})
+                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.employee_number}
                   </option>
                 ))}
               </Select>

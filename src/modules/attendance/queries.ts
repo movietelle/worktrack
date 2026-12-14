@@ -130,15 +130,17 @@ export interface DtrData {
   rows: Array<AttendanceWithBreaks & { hasApprovedAdjustment: boolean; hasPendingAdjustment: boolean }>;
 }
 
-/** DTR for one employee/month. RLS scopes visibility (self, dept manager, admin). */
+/** DTR for one employee/month. Identity comes from the restricted
+ * employee_directory view (self, manager, or admin); attendance rows are
+ * RLS-scoped independently. */
 export async function getDTR(employeeId: string, year: number, month: number): Promise<DtrData | null> {
   const supabase = await createClient();
   if (!supabase) return null;
   const timezone = await getOrganizationTimezone();
 
   const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, employee_number, first_name, last_name, email")
+    .from("employee_directory")
+    .select("id, employee_number, first_name, last_name, display_name")
     .eq("id", employeeId)
     .maybeSingle();
   if (!profile) return null;
@@ -172,7 +174,9 @@ export async function getDTR(employeeId: string, year: number, month: number): P
   return {
     employeeId,
     employeeName:
-      [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || profile.email,
+      profile.display_name?.trim() ||
+      [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
+      profile.employee_number,
     employeeNumber: profile.employee_number,
     timezone,
     year,
@@ -210,11 +214,13 @@ export async function listAttendanceForManagement(
   const sanitizedSearch = filters.search?.replace(/[%_,()"\\]/g, " ").trim().slice(0, 100);
   if (sanitizedSearch) {
     const q = sanitizedSearch;
+    // Search via the restricted directory view (no email column): name or
+    // employee number only, for managers and admins alike.
     const { data: matches } = await supabase
-      .from("profiles")
-      .select("id, first_name, last_name, email, employee_number")
+      .from("employee_directory")
+      .select("id, first_name, last_name, employee_number")
       .or(
-        `email.ilike.%${q}%,employee_number.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`,
+        `employee_number.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`,
       );
     const ids = (matches ?? []).map((p) => p.id);
     employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
@@ -268,11 +274,16 @@ async function loadAdjustmentItems(adjustments: import("./types").AttendanceAdju
   const nameById = new Map<string, string>();
   if (employeeIds.length > 0) {
     const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, first_name, last_name, email")
+      .from("employee_directory")
+      .select("id, first_name, last_name, display_name, employee_number")
       .in("id", employeeIds);
     for (const p of profiles ?? []) {
-      nameById.set(p.id, [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || p.email);
+      nameById.set(
+        p.id,
+        p.display_name?.trim() ||
+          [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
+          p.employee_number,
+      );
     }
   }
 

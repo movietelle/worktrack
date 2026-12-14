@@ -1,11 +1,15 @@
-import type { ProfileRow } from "@/types/database";
+import type { ProfileRow, EmployeeDirectoryRow } from "@/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 
 /**
- * List employees visible to the caller. RLS scopes the rows: admins and
- * managers (organization-wide) see everyone, employees see only themselves.
+ * List employees visible to the caller.
+ * - Admins read full profiles organization-wide (RLS: is_admin).
+ * - Managers read the restricted employee_directory view organization-wide
+ *   (identity fields only — no email/phone/contact details); rows are mapped
+ *   onto ProfileRow with empty contact fields so shared UI keeps one shape.
+ * - Employees see only themselves.
  */
 export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
   const current = await getCurrentProfile();
@@ -15,13 +19,31 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
   const supabase = await createClient();
   if (!supabase) return [];
 
+  if (isAdmin(current.profile)) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .order("last_name", { ascending: true })
+      .order("first_name", { ascending: true });
+    if (error || !data) return [];
+    return data;
+  }
+
   const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
+    .from("employee_directory")
+    .select("id, employee_number, first_name, last_name, display_name, job_title, role, employment_status")
     .order("last_name", { ascending: true })
     .order("first_name", { ascending: true });
   if (error || !data) return [];
-  return data;
+  return (data as EmployeeDirectoryRow[]).map((r) => ({
+    ...r,
+    email: "",
+    phone: null,
+    avatar_url: null,
+    hired_on: null,
+    created_at: "",
+    updated_at: "",
+  }));
 }
 
 export async function canCallerAdminister(): Promise<boolean> {

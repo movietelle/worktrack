@@ -80,7 +80,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
       e.id,
-      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() || e.email,
+      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() || e.employee_number,
     ]),
   );
 
@@ -159,7 +159,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
           <form method="get" className="flex flex-wrap items-end gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
             <div>
               <Label htmlFor="m_search">Search</Label>
-              <Input id="m_search" name="m_search" type="search" placeholder="Name, email, employee #" defaultValue={get("m_search") ?? ""} />
+              <Input id="m_search" name="m_search" type="search" placeholder="Name or employee #" defaultValue={get("m_search") ?? ""} />
             </div>
             <div>
               <Label htmlFor="m_employee">Employee</Label>
@@ -167,7 +167,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 <option value="">All employees</option>
                 {visibleEmployees.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.email}
+                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.employee_number}
                   </option>
                 ))}
               </Select>

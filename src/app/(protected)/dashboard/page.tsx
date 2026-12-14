@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
-import { canAccessManagement, roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
+import { canAccessManagement, isAdmin, roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
 import { PageHeader, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, RoleBadge, StatusBadge } from "@/components/ui/badge";
@@ -45,8 +45,11 @@ async function DashboardPageInner() {
     }
 
     if (canAccessManagement(profile)) {
+      // Managers cannot read the profiles table organization-wide; count
+      // active staff through the restricted directory view instead.
+      const source = isAdmin(profile) ? "profiles" : "employee_directory";
       const { count: empCount } = await supabase
-        .from("profiles")
+        .from(source)
         .select("*", { count: "exact", head: true })
         .eq("employment_status", "active");
       activeEmployees = empCount;

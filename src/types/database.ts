@@ -36,6 +36,18 @@ export interface ProfileRow {
   updated_at: string;
 }
 
+/** Restricted identity view for managers (no email/phone/avatar/contact fields). */
+export interface EmployeeDirectoryRow {
+  id: string;
+  employee_number: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+  job_title: string | null;
+  role: AppRole;
+  employment_status: EmploymentStatus;
+}
+
 export interface AttendanceRecordRow {
   id: string;
   employee_id: string;
@@ -140,7 +152,12 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      employee_directory: {
+        Row: EmployeeDirectoryRow;
+        Relationships: [];
+      };
+    };
     Functions: Record<string, never>;
     Enums: {
       app_role: AppRole;

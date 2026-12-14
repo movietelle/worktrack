@@ -54,7 +54,7 @@ async function EmployeesPageInner() {
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {employees.map((employee) => {
               const fullName =
-                [employee.first_name, employee.last_name].filter(Boolean).join(" ").trim() || employee.email;
+                [employee.first_name, employee.last_name].filter(Boolean).join(" ").trim() || employee.employee_number;
               const editable = actorIsAdmin && canAdministrateProfile(actor, employee, employee.role);
               return (
                 <li key={employee.id} className="px-5 py-4">
@@ -62,7 +62,8 @@ async function EmployeesPageInner() {
                     <div>
                       <p className="text-sm font-medium text-slate-900 dark:text-slate-50">{fullName}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {employee.employee_number} · {employee.email}
+                        {employee.employee_number}
+                        {employee.email ? ` · ${employee.email}` : ""}
                         {employee.job_title ? ` · ${employee.job_title}` : ""}
                       </p>
                     </div>
