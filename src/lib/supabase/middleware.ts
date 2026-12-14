@@ -6,6 +6,24 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 export const PUBLIC_PATHS = ["/login"] as const;
 
+/**
+ * Machine endpoints that must never be redirected to /login: GitHub
+ * webhooks carry no user session and authenticate by HMAC signature;
+ * the cron endpoint authenticates with a shared secret. Both verify
+ * their own credentials server-side. Note the installation callback is
+ * deliberately absent — it requires a signed-in administrator.
+ */
+export const SESSION_BYPASS_PREFIXES = [
+  "/api/github/webhook",
+  "/api/github/cron",
+] as const;
+
+export function isSessionBypassPath(pathname: string): boolean {
+  return SESSION_BYPASS_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
@@ -59,6 +77,10 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
+
+  if (isSessionBypassPath(pathname)) {
+    return response;
+  }
 
   if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();

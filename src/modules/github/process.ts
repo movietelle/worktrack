@@ -1,0 +1,139 @@
+import { normalizeWebhookEvent, SUPPORTED_WEBHOOK_EVENTS } from "./normalize";
+import type { ActivityInsertRow, GitHubStore } from "./store";
+import type { PendingDelivery } from "./types";
+
+export interface ProcessOutcome {
+  status: "processed" | "ignored" | "failed";
+  activities: number;
+  error?: string;
+}
+
+const EPOCH = "1970-01-01T00:00:00.000Z";
+
+function errorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw.length > 1000 ? `${raw.slice(0, 999)}…` : raw;
+}
+
+/**
+ * Process one persisted webhook delivery. Idempotent: activities are
+ * upserted by dedupe_key and non-activity events apply state transitions
+ * that are safe to replay (installation suspend/remove, repo rename...).
+ * Failures are recorded on the delivery for the retry path, never thrown.
+ */
+export async function processDelivery(
+  delivery: PendingDelivery,
+  store: GitHubStore,
+): Promise<ProcessOutcome> {
+  const attempts = delivery.attempts + 1;
+  try {
+    await store.markDelivery(delivery.id, "processing", { attempts });
+
+    if (delivery.eventType === "installation") {
+      await store.applyInstallationEvent(delivery.payload);
+      await store.markDelivery(delivery.id, "processed", { attempts });
+      return { status: "processed", activities: 0 };
+    }
+    if (delivery.eventType === "installation_repositories") {
+      await store.applyInstallationRepositoriesEvent(delivery.payload);
+      await store.markDelivery(delivery.id, "processed", { attempts });
+      return { status: "processed", activities: 0 };
+    }
+    if (delivery.eventType === "repository") {
+      await store.applyRepositoryEvent(delivery.payload);
+      await store.markDelivery(delivery.id, "processed", { attempts });
+      return { status: "processed", activities: 0 };
+    }
+    if (!SUPPORTED_WEBHOOK_EVENTS.has(delivery.eventType)) {
+      await store.markDelivery(delivery.id, "ignored", { attempts });
+      return { status: "ignored", activities: 0 };
+    }
+
+    const drafts = normalizeWebhookEvent(delivery.eventType, delivery.payload);
+    const repoUuidCache = new Map<number | null, string | null>();
+    const employeeCache = new Map<number, string | null>();
+    const seenActors = new Set<number>();
+    const rows: ActivityInsertRow[] = [];
+
+    for (const draft of drafts) {
+      if (!repoUuidCache.has(draft.githubRepositoryId)) {
+        repoUuidCache.set(
+          draft.githubRepositoryId,
+          await store.resolveRepositoryUuid(draft.githubRepositoryId),
+        );
+      }
+      const hasActor =
+        draft.githubActorId !== null && Boolean(draft.githubUsername);
+      let employeeId: string | null = null;
+      if (hasActor && draft.githubActorId !== null) {
+        const actorId = draft.githubActorId;
+        const username = draft.githubUsername as string;
+        if (!seenActors.has(actorId)) {
+          seenActors.add(actorId);
+          await store.upsertIdentity(actorId, username);
+        }
+        if (!employeeCache.has(actorId)) {
+          employeeCache.set(
+            actorId,
+            await store.findEmployeeIdByGitHubId(actorId),
+          );
+        }
+        employeeId = employeeCache.get(actorId) ?? null;
+      }
+      rows.push({
+        dedupe_key: draft.dedupeKey,
+        activity_type: draft.activityType,
+        action: draft.action,
+        repository_id: repoUuidCache.get(draft.githubRepositoryId) ?? null,
+        github_repository_id: draft.githubRepositoryId,
+        github_installation_id: draft.githubInstallationId,
+        github_actor_id: hasActor ? draft.githubActorId : null,
+        github_username: hasActor ? draft.githubUsername : null,
+        employee_id: employeeId,
+        external_ref_type: draft.externalRefType,
+        external_ref_id: draft.externalRefId,
+        external_ref_number: draft.externalRefNumber,
+        external_ref_url: draft.externalRefUrl,
+        title: draft.title,
+        occurred_at:
+          draft.occurredAt === EPOCH ? delivery.receivedAt : draft.occurredAt,
+        source: draft.source,
+        webhook_delivery_id: delivery.id,
+        metadata: draft.metadata,
+      });
+    }
+
+    const created = await store.upsertActivities(rows);
+    await store.markDelivery(delivery.id, "processed", { attempts });
+    return { status: "processed", activities: created };
+  } catch (error) {
+    const message = errorMessage(error);
+    try {
+      await store.markDelivery(delivery.id, "failed", {
+        attempts,
+        error: message,
+      });
+    } catch {
+      // The original failure is the one worth reporting.
+    }
+    return { status: "failed", activities: 0, error: message };
+  }
+}
+
+/** Drain a bounded batch of pending deliveries (used by the cron endpoint). */
+export async function processPendingDeliveries(
+  store: GitHubStore,
+  limit = 50,
+): Promise<{ processed: number; ignored: number; failed: number }> {
+  const pending = await store.getPendingDeliveries(limit);
+  let processed = 0;
+  let ignored = 0;
+  let failed = 0;
+  for (const delivery of pending) {
+    const outcome = await processDelivery(delivery, store);
+    if (outcome.status === "processed") processed += 1;
+    else if (outcome.status === "ignored") ignored += 1;
+    else failed += 1;
+  }
+  return { processed, ignored, failed };
+}

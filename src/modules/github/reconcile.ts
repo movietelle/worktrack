@@ -1,0 +1,168 @@
+import type { GitHubClient } from "./client";
+import { normalizeApiCommit } from "./normalize";
+import type { ActivityInsertRow, GitHubStore } from "./store";
+import { syncInstallationRepositories } from "./sync";
+import type { InstallationRef } from "./types";
+
+export interface ReconcileOutcome {
+  ok: boolean;
+  status: "succeeded" | "partial" | "failed";
+  repositories: number;
+  activities: number;
+  errors: string[];
+  runId: string | null;
+}
+
+export interface ReconcileOptions {
+  /** Look-back window in days (default 7). */
+  windowDays?: number;
+  /** Hard cap on commits fetched per repository (default 300). */
+  maxCommitsPerRepo?: number;
+  actorId?: string | null;
+  now?: Date;
+}
+
+function errorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return raw.length > 500 ? `${raw.slice(0, 499)}…` : raw;
+}
+
+/**
+ * Reconciliation: refresh repository metadata, then backfill recent
+ * commits for sync-enabled repositories within a bounded window. Commit
+ * activities use the same dedupe keys as push webhooks, so anything a
+ * webhook already delivered is not duplicated. Per-repository failures
+ * are collected (partial status) instead of aborting the whole run.
+ */
+export async function reconcileInstallation(
+  client: GitHubClient,
+  store: GitHubStore,
+  installation: InstallationRef,
+  opts: ReconcileOptions = {},
+): Promise<ReconcileOutcome> {
+  const runId = await store.createSyncRun({
+    installationUuid: installation.uuid,
+    kind: "reconciliation",
+    status: "running",
+    actorId: opts.actorId ?? null,
+  });
+
+  const errors: string[] = [];
+  let activities = 0;
+  let repoCount = 0;
+
+  const sync = await syncInstallationRepositories(client, store, installation, {
+    kind: "repositories",
+    actorId: opts.actorId ?? null,
+  });
+  if (!sync.ok && sync.error) {
+    errors.push(`Repository sync failed: ${sync.error}`);
+  }
+
+  const windowDays = opts.windowDays ?? 7;
+  const maxCommits = opts.maxCommitsPerRepo ?? 300;
+  const now = opts.now ?? new Date();
+  const sinceIso = new Date(
+    now.getTime() - windowDays * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  let repos: Awaited<ReturnType<GitHubStore["listEnabledRepositories"]>> = [];
+  try {
+    repos = await store.listEnabledRepositories(installation.uuid);
+  } catch (error) {
+    errors.push(`Listing repositories failed: ${errorMessage(error)}`);
+  }
+  repoCount = repos.length;
+
+  let succeededRepos = 0;
+  for (const repo of repos) {
+    try {
+      const commits = await client.listRecentCommits(
+        installation.githubInstallationId,
+        repo.ownerLogin,
+        repo.name,
+        { sinceIso, maxCommits },
+      );
+      const employeeCache = new Map<number, string | null>();
+      const seenActors = new Set<number>();
+      const rows: ActivityInsertRow[] = [];
+      for (const commit of commits) {
+        const draft = normalizeApiCommit(
+          commit,
+          repo.githubRepositoryId,
+          installation.githubInstallationId,
+        );
+        const hasActor =
+          draft.githubActorId !== null && Boolean(draft.githubUsername);
+        let employeeId: string | null = null;
+        if (hasActor && draft.githubActorId !== null) {
+          const actorId = draft.githubActorId;
+          if (!seenActors.has(actorId)) {
+            seenActors.add(actorId);
+            await store.upsertIdentity(actorId, draft.githubUsername as string);
+          }
+          if (!employeeCache.has(actorId)) {
+            employeeCache.set(
+              actorId,
+              await store.findEmployeeIdByGitHubId(actorId),
+            );
+          }
+          employeeId = employeeCache.get(actorId) ?? null;
+        }
+        rows.push({
+          dedupe_key: draft.dedupeKey,
+          activity_type: draft.activityType,
+          action: draft.action,
+          repository_id: repo.id,
+          github_repository_id: draft.githubRepositoryId,
+          github_installation_id: draft.githubInstallationId,
+          github_actor_id: hasActor ? draft.githubActorId : null,
+          github_username: hasActor ? draft.githubUsername : null,
+          employee_id: employeeId,
+          external_ref_type: draft.externalRefType,
+          external_ref_id: draft.externalRefId,
+          external_ref_number: draft.externalRefNumber,
+          external_ref_url: draft.externalRefUrl,
+          title: draft.title,
+          occurred_at: draft.occurredAt,
+          source: draft.source,
+          webhook_delivery_id: null,
+          metadata: draft.metadata,
+        });
+      }
+      activities += await store.upsertActivities(rows);
+      succeededRepos += 1;
+    } catch (error) {
+      errors.push(`${repo.fullName}: ${errorMessage(error)}`);
+    }
+  }
+
+  const status: ReconcileOutcome["status"] =
+    errors.length === 0
+      ? "succeeded"
+      : succeededRepos > 0
+        ? "partial"
+        : "failed";
+  const stats = {
+    repositories: repoCount,
+    activities,
+    errors: errors.length,
+    windowDays,
+  };
+  await store
+    .finishSyncRun(
+      runId,
+      status,
+      errors.length > 0 ? errors.join("; ").slice(0, 1000) : null,
+      stats,
+    )
+    .catch(() => undefined);
+  return {
+    ok: status === "succeeded",
+    status,
+    repositories: repoCount,
+    activities,
+    errors,
+    runId,
+  };
+}
