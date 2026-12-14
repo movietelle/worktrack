@@ -1,28 +1,45 @@
-import Link from "next/link";
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import { getCurrentProfile } from "@/modules/auth/queries";
-import { listEmployeesForCaller } from "@/modules/employees/queries";
-import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
-import { formatDuration, summarizeRecords } from "@/modules/attendance/calculations";
+import Link from "next/link";
+import { Suspense } from "react";
+import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Input, Label, Select } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Label, Select } from "@/components/ui/field";
+import {
+  formatDuration,
+  summarizeRecords,
+} from "@/modules/attendance/calculations";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
+import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Daily Time Record · WorkTrack" };
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 type DtrPageProps = {
-  searchParams: Promise<{ year?: string; month?: string; employee_id?: string }>;
+  searchParams: Promise<{
+    year?: string;
+    month?: string;
+    employee_id?: string;
+  }>;
 };
 
 export default function DtrPage(props: DtrPageProps) {
@@ -45,12 +62,21 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   const today = todayInTimezone(timezone);
   const nowYear = Number(today.slice(0, 4));
   const nowMonth = Number(today.slice(5, 7));
-  const year = Math.min(2100, Math.max(2000, Number.parseInt(params.year ?? "", 10) || nowYear));
-  const month = Math.min(12, Math.max(1, Number.parseInt(params.month ?? "", 10) || nowMonth));
+  const year = Math.min(
+    2100,
+    Math.max(2000, Number.parseInt(params.year ?? "", 10) || nowYear),
+  );
+  const month = Math.min(
+    12,
+    Math.max(1, Number.parseInt(params.month ?? "", 10) || nowMonth),
+  );
 
   const isManagement = canAccessManagement(actor);
-  const visibleEmployees = isManagement ? await listEmployeesForCaller() : [actor];
-  const employeeId = isManagement && params.employee_id ? params.employee_id : actor.id;
+  const visibleEmployees = isManagement
+    ? await listEmployeesForCaller()
+    : [actor];
+  const employeeId =
+    isManagement && params.employee_id ? params.employee_id : actor.id;
 
   const dtr = await getDTR(employeeId, year, month);
 
@@ -73,9 +99,24 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
         }
       >
         <div className="flex items-center gap-2 text-sm">
-          <Link href={navQs(prev)} className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">← Previous</Link>
-          <Link href={navQs(next)} className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">Next →</Link>
-          <Link href="/attendance" className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">Today</Link>
+          <Link
+            href={navQs(prev)}
+            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+          >
+            ← Previous
+          </Link>
+          <Link
+            href={navQs(next)}
+            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+          >
+            Next →
+          </Link>
+          <Link
+            href="/attendance"
+            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+          >
+            Today
+          </Link>
         </div>
       </PageHeader>
 
@@ -84,10 +125,15 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
           {isManagement ? (
             <div>
               <Label htmlFor="employee_id">Employee</Label>
-              <Select id="employee_id" name="employee_id" defaultValue={employeeId}>
+              <Select
+                id="employee_id"
+                name="employee_id"
+                defaultValue={employeeId}
+              >
                 {visibleEmployees.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.employee_number}
+                    {[e.first_name, e.last_name].filter(Boolean).join(" ") ||
+                      e.employee_number}
                   </option>
                 ))}
               </Select>
@@ -97,21 +143,37 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
             <Label htmlFor="month">Month</Label>
             <Select id="month" name="month" defaultValue={String(month)}>
               {MONTHS.map((name, i) => (
-                <option key={name} value={i + 1}>{name}</option>
+                <option key={name} value={i + 1}>
+                  {name}
+                </option>
               ))}
             </Select>
           </div>
           <div>
             <Label htmlFor="year">Year</Label>
-            <Input id="year" name="year" type="number" min={2000} max={2100} defaultValue={year} required className="w-28" />
+            <Input
+              id="year"
+              name="year"
+              type="number"
+              min={2000}
+              max={2100}
+              defaultValue={year}
+              required
+              className="w-28"
+            />
           </div>
-          <Button type="submit" variant="secondary">View month</Button>
+          <Button type="submit" variant="secondary">
+            View month
+          </Button>
         </form>
       </Card>
 
       {!dtr ? (
         <Card>
-          <EmptyState title="Employee not visible" description="This employee is outside your authorized scope." />
+          <EmptyState
+            title="Employee not visible"
+            description="This employee is outside your authorized scope."
+          />
         </Card>
       ) : (
         <>
@@ -119,13 +181,23 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
             {[
               ["Days with records", String(summary?.daysPresent ?? 0)],
               ["Days without records", String(daysWithout)],
-              ["Completed / incomplete days", `${summary?.completedDays ?? 0} / ${summary?.incompleteDays ?? 0}`],
-              ["Total worked", formatDuration(summary?.totalWorkedMinutes ?? 0)],
+              [
+                "Completed / incomplete days",
+                `${summary?.completedDays ?? 0} / ${summary?.incompleteDays ?? 0}`,
+              ],
+              [
+                "Total worked",
+                formatDuration(summary?.totalWorkedMinutes ?? 0),
+              ],
             ].map(([label, value]) => (
               <Card key={label}>
                 <CardBody>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
-                  <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-50">{value}</p>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    {label}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-50">
+                    {value}
+                  </p>
                 </CardBody>
               </Card>
             ))}
@@ -137,7 +209,10 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
               description={`Total break time: ${formatDuration(summary?.totalBreakMinutesAll ?? 0)}. Days without a record are counted above, not fabricated as entries.`}
             />
             {dtr.rows.length === 0 ? (
-              <EmptyState title="No attendance this month" description="Recorded days will appear here once attendance exists." />
+              <EmptyState
+                title="No attendance this month"
+                description="Recorded days will appear here once attendance exists."
+              />
             ) : (
               <AttendanceTable rows={dtr.rows} timezone={timezone} asOf={now} />
             )}

@@ -56,17 +56,19 @@ status are enforced by RLS + a database trigger.
 
 ## Scripts
 
-| Command            | Description |
-|--------------------|-------------|
-| `npm run dev`      | Development server |
-| `npm run build`    | Production build |
-| `npm run lint`     | ESLint |
-| `npm run typecheck`| TypeScript (strict, no emit) |
-| `npm test`         | Vitest unit + integration tests |
-| `npm run test:e2e` | Playwright end-to-end tests |
-| `npm run db:start` / `db:stop` / `db:reset` | Local Supabase |
-| `npm run db:test`  | pgTAP RLS tests (`supabase/tests/`) |
-| `npm run db:types` | Regenerate DB types into `src/types/database.ts` |
+| Command                                     | Description                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                               | Development server                                                 |
+| `npm run build`                             | Production build                                                   |
+| `npm run lint`                              | oxlint (`.oxlintrc.json`; `lint:fix` to autofix)                   |
+| `npm run format`                            | Biome format + import organization (`format:check` to verify only) |
+| `npm run check`                             | Biome check (format/imports) + oxlint                              |
+| `npm run typecheck`                         | TypeScript (strict, no emit)                                       |
+| `npm test`                                  | Vitest unit + integration tests                                    |
+| `npm run test:e2e`                          | Playwright end-to-end tests                                        |
+| `npm run db:start` / `db:stop` / `db:reset` | Local Supabase                                                     |
+| `npm run db:test`                           | pgTAP RLS tests (`supabase/tests/`)                                |
+| `npm run db:types`                          | Regenerate DB types into `src/types/database.ts`                   |
 
 ## Attendance & DTR (M2)
 
@@ -116,7 +118,7 @@ no departments — WorkTrack serves one flat organization.
   demoted or deactivated.
 - **Manager profile visibility.** Managers cannot read other employees' `profiles` rows (RLS:
   self or admin only), so they never receive email/phone/avatar or other personal contact
-  details.   For attendance identity display they read the `employee_directory` view
+  details. For attendance identity display they read the `employee_directory` view
   (security-barrier view filtered in-database to active self/managers/admins) exposing only `id`,
   `employee_number`, `first_name`, `last_name`, `display_name`, `job_title`, `role`, and
   `employment_status`. Attendance, DTR, correction, directory, and dashboard-count queries for

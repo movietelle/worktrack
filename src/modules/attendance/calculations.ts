@@ -1,11 +1,7 @@
 import type { AttendanceBreakRow, AttendanceRecordRow } from "./types";
 
 export type AttendancePhase =
-  | "not_started"
-  | "in_progress"
-  | "on_break"
-  | "completed"
-  | "incomplete";
+  "not_started" | "in_progress" | "on_break" | "completed" | "incomplete";
 
 export interface BreakLike {
   break_start_at: string;
@@ -14,13 +10,20 @@ export interface BreakLike {
 
 const MINUTE_MS = 60_000;
 
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
 function toTime(value: string | Date): number {
   const t = value instanceof Date ? value.getTime() : new Date(value).getTime();
   return t;
 }
 
 /** Whole minutes between two instants; null when either is invalid or end < start. */
-export function durationMinutes(start: string | Date, end: string | Date): number | null {
+export function durationMinutes(
+  start: string | Date,
+  end: string | Date,
+): number | null {
   const s = toTime(start);
   const e = toTime(end);
   if (Number.isNaN(s) || Number.isNaN(e) || e < s) return null;
@@ -81,10 +84,17 @@ export function workedMinutes(
 ): number | null {
   const start = toTime(record.clock_in_at);
   if (Number.isNaN(start)) return null;
-  const end = record.clock_out_at ? toTime(record.clock_out_at) : asOf.getTime();
+  const end = record.clock_out_at
+    ? toTime(record.clock_out_at)
+    : asOf.getTime();
   if (Number.isNaN(end) || end < start) return null;
   const gross = Math.floor((end - start) / MINUTE_MS);
-  const breaksTotal = totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at, asOf);
+  const breaksTotal = totalBreakMinutes(
+    breaks,
+    record.clock_in_at,
+    record.clock_out_at,
+    asOf,
+  );
   const net = gross - breaksTotal;
   return net >= 0 ? net : null;
 }
@@ -144,7 +154,11 @@ export function summarizeRecords(
     if (w !== null) worked += w;
     breaks += totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at, asOf);
     if (r.status === "completed") completed += 1;
-    else if (r.status === "incomplete" || (r.status === "in_progress" && !r.clock_out_at)) incomplete += 1;
+    else if (
+      r.status === "incomplete" ||
+      (r.status === "in_progress" && !r.clock_out_at)
+    )
+      incomplete += 1;
     else if (r.status === "corrected") corrected += 1;
   }
   return {
@@ -158,9 +172,11 @@ export function summarizeRecords(
 }
 
 /** First/last calendar dates (YYYY-MM-DD) for a month. */
-export function monthBounds(year: number, month: number): { from: string; to: string; daysInMonth: number } {
+export function monthBounds(
+  year: number,
+  month: number,
+): { from: string; to: string; daysInMonth: number } {
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const pad = (n: number) => String(n).padStart(2, "0");
   return {
     from: `${year}-${pad(month)}-01`,
     to: `${year}-${pad(month)}-${pad(daysInMonth)}`,
@@ -168,6 +184,8 @@ export function monthBounds(year: number, month: number): { from: string; to: st
   };
 }
 
-export function activeBreak(breaks: AttendanceBreakRow[]): AttendanceBreakRow | null {
+export function activeBreak(
+  breaks: AttendanceBreakRow[],
+): AttendanceBreakRow | null {
   return breaks.find((b) => b.break_end_at === null) ?? null;
 }

@@ -1,11 +1,18 @@
-import { formatDuration, totalBreakMinutes, workedMinutes } from "@/modules/attendance/calculations";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import {
+  formatDuration,
+  totalBreakMinutes,
+  workedMinutes,
+} from "@/modules/attendance/calculations";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 
 function timeOrDash(iso: string | null, timezone: string): string {
   return iso
-    ? formatDateTimeInTimezone(iso, timezone, { hour: "numeric", minute: "2-digit" })
+    ? formatDateTimeInTimezone(iso, timezone, {
+        hour: "numeric",
+        minute: "2-digit",
+      })
     : "—";
 }
 
@@ -17,7 +24,12 @@ export function AttendanceTable({
   showEmployee = false,
   employeeNames,
 }: {
-  rows: Array<AttendanceWithBreaks & { hasApprovedAdjustment?: boolean; hasPendingAdjustment?: boolean }>;
+  rows: Array<
+    AttendanceWithBreaks & {
+      hasApprovedAdjustment?: boolean;
+      hasPendingAdjustment?: boolean;
+    }
+  >;
   timezone: string;
   /** Request time supplied by the parent Server Component (after `await io()`)
    * so duration math never reads the clock in the prerendered shell. */
@@ -30,28 +42,60 @@ export function AttendanceTable({
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
-            <th scope="col" className="px-4 py-2 font-medium">Work date</th>
-            {showEmployee ? <th scope="col" className="px-4 py-2 font-medium">Employee</th> : null}
-            <th scope="col" className="px-4 py-2 font-medium">Clock in</th>
-            <th scope="col" className="px-4 py-2 font-medium">Clock out</th>
-            <th scope="col" className="px-4 py-2 font-medium">Break</th>
-            <th scope="col" className="px-4 py-2 font-medium">Worked</th>
-            <th scope="col" className="px-4 py-2 font-medium">Status</th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Work date
+            </th>
+            {showEmployee ? (
+              <th scope="col" className="px-4 py-2 font-medium">
+                Employee
+              </th>
+            ) : null}
+            <th scope="col" className="px-4 py-2 font-medium">
+              Clock in
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Clock out
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Break
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Worked
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Status
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-b border-slate-100 dark:border-slate-800">
-              <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-50">{r.work_date}</td>
+            <tr
+              key={r.id}
+              className="border-b border-slate-100 dark:border-slate-800"
+            >
+              <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-50">
+                {r.work_date}
+              </td>
               {showEmployee ? (
                 <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
                   {employeeNames?.get(r.employee_id) ?? r.employee_id}
                 </td>
               ) : null}
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">{timeOrDash(r.clock_in_at, timezone)}</td>
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">{timeOrDash(r.clock_out_at, timezone)}</td>
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {formatDuration(totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at, asOf))}
+                {timeOrDash(r.clock_in_at, timezone)}
+              </td>
+              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                {timeOrDash(r.clock_out_at, timezone)}
+              </td>
+              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                {formatDuration(
+                  totalBreakMinutes(
+                    r.breaks,
+                    r.clock_in_at,
+                    r.clock_out_at,
+                    asOf,
+                  ),
+                )}
               </td>
               <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
                 {formatDuration(workedMinutes(r, r.breaks, asOf))}
@@ -60,7 +104,9 @@ export function AttendanceTable({
                 <span className="flex flex-wrap gap-1">
                   <Badge>{r.status.replace("_", " ")}</Badge>
                   {r.hasApprovedAdjustment ? <Badge>Corrected</Badge> : null}
-                  {r.hasPendingAdjustment ? <Badge>Correction pending</Badge> : null}
+                  {r.hasPendingAdjustment ? (
+                    <Badge>Correction pending</Badge>
+                  ) : null}
                 </span>
               </td>
             </tr>

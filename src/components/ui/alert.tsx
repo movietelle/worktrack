@@ -23,7 +23,11 @@ export function Alert({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("rounded-md border px-3 py-2.5 text-sm", toneClasses[tone], className)}
+      className={cn(
+        "rounded-md border px-3 py-2.5 text-sm",
+        toneClasses[tone],
+        className,
+      )}
     >
       {children}
     </div>

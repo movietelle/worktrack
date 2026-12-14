@@ -1,17 +1,17 @@
-import Link from "next/link";
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
+import { Suspense } from "react";
+import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input, Label } from "@/components/ui/field";
+import { todayInTimezone } from "@/lib/dates/timezone";
+import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   getOrganizationTimezone,
   listMyAttendancePage,
 } from "@/modules/attendance/queries";
-import { todayInTimezone } from "@/lib/dates/timezone";
-import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/field";
-import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 
 export const metadata: Metadata = { title: "Attendance History · WorkTrack" };
 
@@ -27,7 +27,9 @@ type AttendanceHistoryPageProps = {
   searchParams: Promise<{ from?: string; to?: string; page?: string }>;
 };
 
-export default function AttendanceHistoryPage(props: AttendanceHistoryPageProps) {
+export default function AttendanceHistoryPage(
+  props: AttendanceHistoryPageProps,
+) {
   return (
     <Suspense fallback={<Skeleton className="h-64 w-full" />}>
       <AttendanceHistoryPageInner {...props} />
@@ -35,7 +37,9 @@ export default function AttendanceHistoryPage(props: AttendanceHistoryPageProps)
   );
 }
 
-async function AttendanceHistoryPageInner({ searchParams }: AttendanceHistoryPageProps) {
+async function AttendanceHistoryPageInner({
+  searchParams,
+}: AttendanceHistoryPageProps) {
   await io();
   const now = new Date();
   const params = await searchParams;
@@ -45,14 +49,26 @@ async function AttendanceHistoryPageInner({ searchParams }: AttendanceHistoryPag
   const from = params.from ?? shiftDate(today, -29);
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
-  const result = await listMyAttendancePage({ from, to, page, pageSize: PAGE_SIZE });
+  const result = await listMyAttendancePage({
+    from,
+    to,
+    page,
+    pageSize: PAGE_SIZE,
+  });
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
-  const qs = (p: number) => `/attendance/history?from=${from}&to=${to}&page=${p}`;
+  const qs = (p: number) =>
+    `/attendance/history?from=${from}&to=${to}&page=${p}`;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Attendance history" description={`Your records from ${from} to ${to} (${timezone}).`}>
-        <Link href="/attendance" className="text-sm font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">
+      <PageHeader
+        title="Attendance history"
+        description={`Your records from ${from} to ${to} (${timezone}).`}
+      >
+        <Link
+          href="/attendance"
+          className="text-sm font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+        >
           Back to today
         </Link>
       </PageHeader>
@@ -61,32 +77,57 @@ async function AttendanceHistoryPageInner({ searchParams }: AttendanceHistoryPag
         <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
           <div>
             <Label htmlFor="from">From</Label>
-            <Input id="from" name="from" type="date" defaultValue={from} required />
+            <Input
+              id="from"
+              name="from"
+              type="date"
+              defaultValue={from}
+              required
+            />
           </div>
           <div>
             <Label htmlFor="to">To</Label>
             <Input id="to" name="to" type="date" defaultValue={to} required />
           </div>
-          <Button type="submit" variant="secondary">Filter</Button>
+          <Button type="submit" variant="secondary">
+            Filter
+          </Button>
         </form>
       </Card>
 
       <Card>
         {result.items.length === 0 ? (
-          <EmptyState title="No records in this range" description="Try a wider date range. Missing days are shown honestly — no entries are fabricated." />
+          <EmptyState
+            title="No records in this range"
+            description="Try a wider date range. Missing days are shown honestly — no entries are fabricated."
+          />
         ) : (
           <>
-            <AttendanceTable rows={result.items} timezone={timezone} asOf={now} />
+            <AttendanceTable
+              rows={result.items}
+              timezone={timezone}
+              asOf={now}
+            />
             <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
               <span>
                 Page {page} of {totalPages} · {result.total} record(s)
               </span>
               <span className="flex gap-2">
                 {page > 1 ? (
-                  <Link href={qs(page - 1)} className="font-medium underline-offset-4 hover:underline">Previous</Link>
+                  <Link
+                    href={qs(page - 1)}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    Previous
+                  </Link>
                 ) : null}
                 {page < totalPages ? (
-                  <Link href={qs(page + 1)} className="font-medium underline-offset-4 hover:underline">Next</Link>
+                  <Link
+                    href={qs(page + 1)}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    Next
+                  </Link>
                 ) : null}
               </span>
             </div>

@@ -2,24 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { logoutAction } from "@/modules/auth/actions";
+import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { roleLabel } from "@/lib/permissions/roles";
 import { initials } from "@/lib/utils/cn";
+import { logoutAction } from "@/modules/auth/actions";
 import type { ProfileRow } from "@/types/database";
-import { Button } from "@/components/ui/button";
 
 export interface NavItem {
   href: string;
   label: string;
 }
 
-function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+function NavList({
+  items,
+  onNavigate,
+}: {
+  items: NavItem[];
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Primary" className="flex flex-col gap-1">
       {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active =
+          pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
@@ -65,7 +72,9 @@ export function AppShell({
           {initials(profile.first_name, profile.last_name)}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{displayName}</p>
+          <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">
+            {displayName}
+          </p>
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {roleLabel(profile.role)} · {profile.employee_number}
           </p>
@@ -84,8 +93,12 @@ export function AppShell({
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex dark:border-slate-700 dark:bg-slate-900">
         <div className="px-5 py-5">
-          <p className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50">WorkTrack</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Attendance &amp; progress</p>
+          <p className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+            WorkTrack
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Attendance &amp; progress
+          </p>
         </div>
         <div className="flex-1 px-3">
           <NavList items={navItems} />
@@ -96,7 +109,9 @@ export function AppShell({
       {/* Mobile top bar */}
       <div className="flex-1">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">WorkTrack</p>
+          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">
+            WorkTrack
+          </p>
           <button
             type="button"
             aria-expanded={menuOpen}
@@ -108,12 +123,17 @@ export function AppShell({
           </button>
         </header>
         {menuOpen ? (
-          <div id="mobile-nav" className="border-b border-slate-200 bg-white px-3 py-3 md:hidden dark:border-slate-700 dark:bg-slate-900">
+          <div
+            id="mobile-nav"
+            className="border-b border-slate-200 bg-white px-3 py-3 md:hidden dark:border-slate-700 dark:bg-slate-900"
+          >
             <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
             {userBlock}
           </div>
         ) : null}
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+          {children}
+        </main>
       </div>
     </div>
   );

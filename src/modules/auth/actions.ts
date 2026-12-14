@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/supabase/middleware";
+import { createClient } from "@/lib/supabase/server";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
 import { getCurrentProfile } from "./queries";
 
@@ -26,7 +26,10 @@ export async function loginAction(
 
   const supabase = await createClient();
   if (!supabase) {
-    return { error: "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example)." };
+    return {
+      error:
+        "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example).",
+    };
   }
 
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -68,7 +71,11 @@ export async function updateOwnProfileAction(
   });
   if (!parsed.success) {
     const first = parsed.error.issues[0];
-    return { error: first ? `${first.path.join(".")}: ${first.message}` : "Invalid profile details." };
+    return {
+      error: first
+        ? `${first.path.join(".")}: ${first.message}`
+        : "Invalid profile details.",
+    };
   }
 
   const current = await getCurrentProfile();
@@ -92,7 +99,9 @@ export async function updateOwnProfileAction(
     .eq("id", current.profile.id);
 
   if (error) {
-    return { error: "Could not save your profile. Some fields may not be editable." };
+    return {
+      error: "Could not save your profile. Some fields may not be editable.",
+    };
   }
   revalidatePath("/profile");
   revalidatePath("/", "layout");

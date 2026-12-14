@@ -1,10 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  canAdministrateProfile,
+  isActive,
+  isAdmin,
+} from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
-import { adminProfileUpdateSchema, setEmploymentStatusSchema } from "@/lib/validation/employees";
+import {
+  adminProfileUpdateSchema,
+  setEmploymentStatusSchema,
+} from "@/lib/validation/employees";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { canAdministrateProfile, isActive, isAdmin } from "@/lib/permissions/roles";
 import type { ProfileRow } from "@/types/database";
 
 export interface EmployeeAdminState {
@@ -14,7 +21,12 @@ export interface EmployeeAdminState {
 
 async function requireAdminActor(): Promise<ProfileRow | null> {
   const current = await getCurrentProfile();
-  if (!current.profile || current.status !== "active" || !isAdmin(current.profile)) return null;
+  if (
+    !current.profile ||
+    current.status !== "active" ||
+    !isAdmin(current.profile)
+  )
+    return null;
   return current.profile;
 }
 
@@ -33,7 +45,9 @@ export async function updateEmployeeAction(
     job_title: formData.get("job_title") ?? "",
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid employee details." };
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid employee details.",
+    };
   }
   const v = parsed.data;
 
@@ -72,7 +86,8 @@ export async function setEmploymentStatusAction(
   formData: FormData,
 ): Promise<EmployeeAdminState> {
   const actor = await requireAdminActor();
-  if (!actor) return { error: "Only administrators can change employment status." };
+  if (!actor)
+    return { error: "Only administrators can change employment status." };
 
   const parsed = setEmploymentStatusSchema.safeParse({
     profile_id: formData.get("profile_id"),
@@ -80,7 +95,11 @@ export async function setEmploymentStatusAction(
   });
   if (!parsed.success) return { error: "Invalid request." };
 
-  if (parsed.data.profile_id === actor.id && parsed.data.employment_status !== "active" && !isActive(actor)) {
+  if (
+    parsed.data.profile_id === actor.id &&
+    parsed.data.employment_status !== "active" &&
+    !isActive(actor)
+  ) {
     return { error: "Invalid request." };
   }
 

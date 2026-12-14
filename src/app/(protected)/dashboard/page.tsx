@@ -1,13 +1,18 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import { getCurrentProfile } from "@/modules/auth/queries";
-import { createClient } from "@/lib/supabase/server";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
-import { canAccessManagement, isAdmin, roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
+import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/shared/states";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, RoleBadge, StatusBadge } from "@/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import {
+  canAccessManagement,
+  employmentStatusLabel,
+  isAdmin,
+  roleLabel,
+} from "@/lib/permissions/roles";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "Dashboard · WorkTrack" };
 
@@ -75,7 +80,9 @@ async function DashboardPageInner() {
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Active employees
               </p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-50">{activeEmployees}</p>
+              <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+                {activeEmployees}
+              </p>
             </CardBody>
           </Card>
         ) : null}
@@ -86,29 +93,45 @@ async function DashboardPageInner() {
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <RoleBadge role={profile.role} label={roleLabel(profile.role)} />
-              <StatusBadge status={profile.employment_status} label={employmentStatusLabel(profile.employment_status)} />
+              <StatusBadge
+                status={profile.employment_status}
+                label={employmentStatusLabel(profile.employment_status)}
+              />
             </div>
           </CardBody>
         </Card>
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Manual attendance is live (M2)" description="Authentication, profiles, attendance, and DTR are live." />
+        <CardHeader
+          title="Manual attendance is live (M2)"
+          description="Authentication, profiles, attendance, and DTR are live."
+        />
         <CardBody>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Manual clock-in/out, breaks, and your Daily Time Record are available under Attendance.
-            GitHub activity, AI accomplishment reports, and approvals arrive in later milestones.
-            Your account and role are managed by administrators.
+            Manual clock-in/out, breaks, and your Daily Time Record are
+            available under Attendance. GitHub activity, AI accomplishment
+            reports, and approvals arrive in later milestones. Your account and
+            role are managed by administrators.
           </p>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-slate-500 dark:text-slate-400">Employee number</dt>
-              <dd className="font-medium text-slate-900 dark:text-slate-50">{profile.employee_number}</dd>
+              <dt className="text-slate-500 dark:text-slate-400">
+                Employee number
+              </dt>
+              <dd className="font-medium text-slate-900 dark:text-slate-50">
+                {profile.employee_number}
+              </dd>
             </div>
             <div>
-              <dt className="text-slate-500 dark:text-slate-400">Member since</dt>
+              <dt className="text-slate-500 dark:text-slate-400">
+                Member since
+              </dt>
               <dd className="font-medium text-slate-900 dark:text-slate-50">
-                {formatDateTimeInTimezone(profile.created_at, timezone, { hour: undefined, minute: undefined })}
+                {formatDateTimeInTimezone(profile.created_at, timezone, {
+                  hour: undefined,
+                  minute: undefined,
+                })}
               </dd>
             </div>
           </dl>

@@ -1,7 +1,7 @@
-import type { ProfileRow, EmployeeDirectoryRow } from "@/types/database";
+import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
+import type { EmployeeDirectoryRow, ProfileRow } from "@/types/database";
 
 /**
  * List employees visible to the caller.
@@ -31,7 +31,9 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
 
   const { data, error } = await supabase
     .from("employee_directory")
-    .select("id, employee_number, first_name, last_name, display_name, job_title, role, employment_status")
+    .select(
+      "id, employee_number, first_name, last_name, display_name, job_title, role, employment_status",
+    )
     .order("last_name", { ascending: true })
     .order("first_name", { ascending: true });
   if (error || !data) return [];
@@ -48,5 +50,7 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
 
 export async function canCallerAdminister(): Promise<boolean> {
   const current = await getCurrentProfile();
-  return Boolean(current.profile && current.status === "active" && isAdmin(current.profile));
+  return Boolean(
+    current.profile && current.status === "active" && isAdmin(current.profile),
+  );
 }

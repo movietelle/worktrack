@@ -10,7 +10,9 @@ import {
 import { attendanceErrorMessage } from "@/modules/attendance/errors";
 import type { AttendanceRecordRow } from "@/modules/attendance/types";
 
-const record = (over: Partial<AttendanceRecordRow> = {}): AttendanceRecordRow => ({
+const record = (
+  over: Partial<AttendanceRecordRow> = {},
+): AttendanceRecordRow => ({
   id: "rec-1",
   employee_id: "emp-1",
   work_date: "2026-01-05",
@@ -40,7 +42,9 @@ describe("workedMinutes", () => {
   });
 
   it("subtracts a single break", () => {
-    const breaks = [brk("2026-01-05T12:00:00.000Z", "2026-01-05T13:00:00.000Z")];
+    const breaks = [
+      brk("2026-01-05T12:00:00.000Z", "2026-01-05T13:00:00.000Z"),
+    ];
     expect(workedMinutes(record(), breaks)).toBe(480);
   });
 
@@ -54,7 +58,11 @@ describe("workedMinutes", () => {
   });
 
   it("counts an open break up to asOf for in-progress records", () => {
-    const open = record({ clock_out_at: null, clock_out_method: null, status: "in_progress" });
+    const open = record({
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "in_progress",
+    });
     const breaks = [brk("2026-01-05T12:00:00.000Z", null)];
     const asOf = new Date("2026-01-05T12:30:00.000Z");
     expect(workedMinutes(open, breaks, asOf)).toBe(240); // 08:00-12:30 minus 30m break
@@ -70,8 +78,14 @@ describe("workedMinutes", () => {
   it("does not double-count overlapping breaks", () => {
     const breaks = totalBreakMinutes(
       [
-        { break_start_at: "2026-01-05T12:00:00.000Z", break_end_at: "2026-01-05T13:00:00.000Z" },
-        { break_start_at: "2026-01-05T12:30:00.000Z", break_end_at: "2026-01-05T13:30:00.000Z" },
+        {
+          break_start_at: "2026-01-05T12:00:00.000Z",
+          break_end_at: "2026-01-05T13:00:00.000Z",
+        },
+        {
+          break_start_at: "2026-01-05T12:30:00.000Z",
+          break_end_at: "2026-01-05T13:30:00.000Z",
+        },
       ],
       "2026-01-05T08:00:00.000Z",
       "2026-01-05T17:00:00.000Z",
@@ -96,18 +110,33 @@ describe("getAttendancePhase (transition states)", () => {
     expect(getAttendancePhase(null, [], today)).toBe("not_started");
   });
   it("in_progress for an open record today", () => {
-    const r = record({ clock_out_at: null, clock_out_method: null, status: "in_progress" });
+    const r = record({
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "in_progress",
+    });
     expect(getAttendancePhase(r, [], today)).toBe("in_progress");
   });
   it("on_break when a break is active (clock-out invalid in this phase)", () => {
-    const r = record({ clock_out_at: null, clock_out_method: null, status: "in_progress" });
-    expect(getAttendancePhase(r, [brk("2026-01-05T12:00:00.000Z", null)], today)).toBe("on_break");
+    const r = record({
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "in_progress",
+    });
+    expect(
+      getAttendancePhase(r, [brk("2026-01-05T12:00:00.000Z", null)], today),
+    ).toBe("on_break");
   });
   it("completed after clock-out (further clock-in/out invalid)", () => {
     expect(getAttendancePhase(record(), [], today)).toBe("completed");
   });
   it("incomplete for a forgotten clock-out from an earlier work date", () => {
-    const r = record({ work_date: "2026-01-02", clock_out_at: null, clock_out_method: null, status: "in_progress" });
+    const r = record({
+      work_date: "2026-01-02",
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "in_progress",
+    });
     expect(getAttendancePhase(r, [], today)).toBe("incomplete");
   });
 });
@@ -115,7 +144,10 @@ describe("getAttendancePhase (transition states)", () => {
 describe("summarizeRecords / monthBounds", () => {
   it("aggregates monthly totals consistently", () => {
     const rows = [
-      { ...record(), breaks: [brk("2026-01-05T12:00:00.000Z", "2026-01-05T13:00:00.000Z")] },
+      {
+        ...record(),
+        breaks: [brk("2026-01-05T12:00:00.000Z", "2026-01-05T13:00:00.000Z")],
+      },
       {
         ...record({
           id: "rec-2",
@@ -136,15 +168,29 @@ describe("summarizeRecords / monthBounds", () => {
   });
 
   it("computes month bounds including leap February", () => {
-    expect(monthBounds(2024, 2)).toEqual({ from: "2024-02-01", to: "2024-02-29", daysInMonth: 29 });
+    expect(monthBounds(2024, 2)).toEqual({
+      from: "2024-02-01",
+      to: "2024-02-29",
+      daysInMonth: 29,
+    });
     expect(monthBounds(2026, 1).to).toBe("2026-01-31");
   });
 });
 
 describe("attendanceErrorMessage", () => {
   it("maps duplicate clock-in and active-break errors to safe messages", () => {
-    expect(attendanceErrorMessage({ message: "An unfinished attendance record already exists" })).toMatch(/unfinished/);
-    expect(attendanceErrorMessage({ message: "Cannot clock out while a break is active" })).toMatch(/end your break/);
-    expect(attendanceErrorMessage({ message: "some raw internal detail" })).toBe("The operation could not be completed. Please try again.");
+    expect(
+      attendanceErrorMessage({
+        message: "An unfinished attendance record already exists",
+      }),
+    ).toMatch(/unfinished/);
+    expect(
+      attendanceErrorMessage({
+        message: "Cannot clock out while a break is active",
+      }),
+    ).toMatch(/end your break/);
+    expect(
+      attendanceErrorMessage({ message: "some raw internal detail" }),
+    ).toBe("The operation could not be completed. Please try again.");
   });
 });

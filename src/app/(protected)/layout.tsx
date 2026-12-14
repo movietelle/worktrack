@@ -1,14 +1,14 @@
-import { Suspense, type ReactNode } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/modules/auth/queries";
-import { logoutAction } from "@/modules/auth/actions";
-import { canAccessManagement } from "@/lib/permissions/roles";
-import { ManagementLayout } from "@/components/layout/management-layout";
+import { type ReactNode, Suspense } from "react";
 import { EmployeeLayout } from "@/components/layout/employee-layout";
+import { ManagementLayout } from "@/components/layout/management-layout";
+import { Skeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
-import { Skeleton } from "@/components/shared/states";
+import { canAccessManagement } from "@/lib/permissions/roles";
+import { logoutAction } from "@/modules/auth/actions";
+import { getCurrentProfile } from "@/modules/auth/queries";
 
 /**
  * Protected layout: resolves the employee profile server-side.
@@ -41,8 +41,9 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
               Profile not provisioned
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Your sign-in account exists, but no employee profile is linked to it yet. Ask an
-              administrator to provision your profile, then sign in again.
+              Your sign-in account exists, but no employee profile is linked to
+              it yet. Ask an administrator to provision your profile, then sign
+              in again.
             </p>
             <form action={logoutAction}>
               <Button type="submit" variant="secondary">
@@ -65,8 +66,9 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               Your employment status is{" "}
-              <strong>{result.profile.employment_status}</strong>, so WorkTrack access is disabled.
-              Contact your administrator if you believe this is a mistake.
+              <strong>{result.profile.employment_status}</strong>, so WorkTrack
+              access is disabled. Contact your administrator if you believe this
+              is a mistake.
             </p>
             <form action={logoutAction}>
               <Button type="submit" variant="secondary">

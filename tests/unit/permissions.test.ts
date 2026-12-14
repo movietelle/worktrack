@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ProfileSummary } from "@/lib/permissions/roles";
 import {
   canAccessManagement,
   canActivate,
@@ -8,10 +9,13 @@ import {
   isAdmin,
   isSuperAdmin,
 } from "@/lib/permissions/roles";
-import type { ProfileSummary } from "@/lib/permissions/roles";
 import type { AppRole } from "@/types/database";
 
-function profile(role: AppRole, status: "active" | "inactive" | "suspended" = "active", id = "user-1"): ProfileSummary {
+function profile(
+  role: AppRole,
+  status: "active" | "inactive" | "suspended" = "active",
+  id = "user-1",
+): ProfileSummary {
   return { id, role, employment_status: status };
 }
 
@@ -59,15 +63,23 @@ describe("activity and administration guards", () => {
 
   it("only super_admins can grant the super_admin role", () => {
     const target = profile("employee", "active", "new-hire");
-    expect(canAdministrateProfile(profile("admin"), target, "super_admin")).toBe(false);
-    expect(canAdministrateProfile(profile("super_admin"), target, "super_admin")).toBe(true);
-    expect(canAdministrateProfile(profile("admin"), target, "manager")).toBe(true);
+    expect(
+      canAdministrateProfile(profile("admin"), target, "super_admin"),
+    ).toBe(false);
+    expect(
+      canAdministrateProfile(profile("super_admin"), target, "super_admin"),
+    ).toBe(true);
+    expect(canAdministrateProfile(profile("admin"), target, "manager")).toBe(
+      true,
+    );
   });
 
   it("managers and employees cannot administer profiles", () => {
     const target = profile("employee", "active", "someone");
     expect(canAdministrateProfile(profile("manager"), target)).toBe(false);
     expect(canAdministrateProfile(profile("employee"), target)).toBe(false);
-    expect(canAdministrateProfile(profile("admin", "suspended"), target)).toBe(false);
+    expect(canAdministrateProfile(profile("admin", "suspended"), target)).toBe(
+      false,
+    );
   });
 });

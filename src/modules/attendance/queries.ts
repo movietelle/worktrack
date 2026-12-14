@@ -1,13 +1,13 @@
+import { normalizeTimezone, todayInTimezone } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { todayInTimezone, normalizeTimezone } from "@/lib/dates/timezone";
+import { monthBounds } from "./calculations";
 import type {
   AttendanceBreakRow,
   AttendanceFilters,
   AttendanceWithBreaks,
   PaginatedResult,
 } from "./types";
-import { monthBounds } from "./calculations";
 
 /** Organization timezone from organization_settings (Asia/Manila default). */
 export async function getOrganizationTimezone(): Promise<string> {
@@ -21,14 +21,19 @@ export async function getOrganizationTimezone(): Promise<string> {
   return normalizeTimezone(data?.timezone);
 }
 
-async function attachBreaks(records: AttendanceWithBreaks[]): Promise<AttendanceWithBreaks[]> {
+async function attachBreaks(
+  records: AttendanceWithBreaks[],
+): Promise<AttendanceWithBreaks[]> {
   if (records.length === 0) return records;
   const supabase = await createClient();
   if (!supabase) return records.map((r) => ({ ...r, breaks: [] }));
   const { data } = await supabase
     .from("attendance_breaks")
     .select("*")
-    .in("attendance_id", records.map((r) => r.id))
+    .in(
+      "attendance_id",
+      records.map((r) => r.id),
+    )
     .order("break_start_at", { ascending: true });
   const byId = new Map<string, AttendanceBreakRow[]>();
   for (const b of (data ?? []) as AttendanceBreakRow[]) {
@@ -127,13 +132,22 @@ export interface DtrData {
   year: number;
   month: number;
   daysInMonth: number;
-  rows: Array<AttendanceWithBreaks & { hasApprovedAdjustment: boolean; hasPendingAdjustment: boolean }>;
+  rows: Array<
+    AttendanceWithBreaks & {
+      hasApprovedAdjustment: boolean;
+      hasPendingAdjustment: boolean;
+    }
+  >;
 }
 
 /** DTR for one employee/month. Identity comes from the restricted
  * employee_directory view (self, manager, or admin); attendance rows are
  * RLS-scoped independently. */
-export async function getDTR(employeeId: string, year: number, month: number): Promise<DtrData | null> {
+export async function getDTR(
+  employeeId: string,
+  year: number,
+  month: number,
+): Promise<DtrData | null> {
   const supabase = await createClient();
   if (!supabase) return null;
   const timezone = await getOrganizationTimezone();
@@ -155,7 +169,10 @@ export async function getDTR(employeeId: string, year: number, month: number): P
     .lte("work_date", to)
     .order("work_date", { ascending: true });
 
-  const base = (records ?? []).map((r) => ({ ...r, breaks: [] as AttendanceBreakRow[] }));
+  const base = (records ?? []).map((r) => ({
+    ...r,
+    breaks: [] as AttendanceBreakRow[],
+  }));
   const withBreaks = await attachBreaks(base);
 
   const approvedIds = new Set<string>();
@@ -164,7 +181,10 @@ export async function getDTR(employeeId: string, year: number, month: number): P
     const { data: adjustments } = await supabase
       .from("attendance_adjustments")
       .select("attendance_id, status")
-      .in("attendance_id", withBreaks.map((r) => r.id));
+      .in(
+        "attendance_id",
+        withBreaks.map((r) => r.id),
+      );
     for (const a of adjustments ?? []) {
       if (a.status === "approved") approvedIds.add(a.attendance_id);
       if (a.status === "pending") pendingIds.add(a.attendance_id);
@@ -175,7 +195,10 @@ export async function getDTR(employeeId: string, year: number, month: number): P
     employeeId,
     employeeName:
       profile.display_name?.trim() ||
-      [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
+      [profile.first_name, profile.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim() ||
       profile.employee_number,
     employeeNumber: profile.employee_number,
     timezone,
@@ -199,19 +222,31 @@ export async function listAttendanceForManagement(
 ): Promise<PaginatedResult<AttendanceWithBreaks>> {
   const page = Math.max(1, filters.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
-  const empty: PaginatedResult<AttendanceWithBreaks> = { items: [], page, pageSize, total: 0, totalPages: 1 };
+  const empty: PaginatedResult<AttendanceWithBreaks> = {
+    items: [],
+    page,
+    pageSize,
+    total: 0,
+    totalPages: 1,
+  };
 
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return empty;
-  if (!["manager", "admin", "super_admin"].includes(current.profile.role)) return empty;
+  if (!["manager", "admin", "super_admin"].includes(current.profile.role))
+    return empty;
   const supabase = await createClient();
   if (!supabase) return empty;
 
-  let employeeIds: string[] | null = filters.employeeId ? [filters.employeeId] : null;
+  let employeeIds: string[] | null = filters.employeeId
+    ? [filters.employeeId]
+    : null;
 
   // Strip PostgREST filter-syntax and LIKE-wildcard characters so the search
   // term can never break out of the ilike patterns below or widen the match.
-  const sanitizedSearch = filters.search?.replace(/[%_,()"\\]/g, " ").trim().slice(0, 100);
+  const sanitizedSearch = filters.search
+    ?.replace(/[%_,()"\\]/g, " ")
+    .trim()
+    .slice(0, 100);
   if (sanitizedSearch) {
     const q = sanitizedSearch;
     // Search via the restricted directory view (no email column): name or
@@ -223,7 +258,9 @@ export async function listAttendanceForManagement(
         `employee_number.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`,
       );
     const ids = (matches ?? []).map((p) => p.id);
-    employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
+    employeeIds = employeeIds
+      ? employeeIds.filter((id) => ids.includes(id))
+      : ids;
   }
 
   if (employeeIds && employeeIds.length === 0) return empty;
@@ -258,10 +295,18 @@ export interface AdjustmentListItem {
   employeeName: string | null;
 }
 
-async function loadAdjustmentItems(adjustments: import("./types").AttendanceAdjustmentRow[]): Promise<AdjustmentListItem[]> {
+async function loadAdjustmentItems(
+  adjustments: import("./types").AttendanceAdjustmentRow[],
+): Promise<AdjustmentListItem[]> {
   if (adjustments.length === 0) return [];
   const supabase = await createClient();
-  if (!supabase) return adjustments.map((a) => ({ adjustment: a, workDate: null, employeeId: null, employeeName: null }));
+  if (!supabase)
+    return adjustments.map((a) => ({
+      adjustment: a,
+      workDate: null,
+      employeeId: null,
+      employeeName: null,
+    }));
 
   const recordIds = [...new Set(adjustments.map((a) => a.attendance_id))];
   const { data: records } = await supabase
@@ -293,7 +338,7 @@ async function loadAdjustmentItems(adjustments: import("./types").AttendanceAdju
       adjustment: a,
       workDate: rec?.work_date ?? null,
       employeeId: rec?.employee_id ?? null,
-      employeeName: rec ? nameById.get(rec.employee_id) ?? null : null,
+      employeeName: rec ? (nameById.get(rec.employee_id) ?? null) : null,
     };
   });
 }
@@ -315,10 +360,13 @@ export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
 }
 
 /** Correction requests visible for review (RLS: organization-wide managers/admins). */
-export async function listReviewableAdjustments(): Promise<AdjustmentListItem[]> {
+export async function listReviewableAdjustments(): Promise<
+  AdjustmentListItem[]
+> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];
-  if (!["manager", "admin", "super_admin"].includes(current.profile.role)) return [];
+  if (!["manager", "admin", "super_admin"].includes(current.profile.role))
+    return [];
   const supabase = await createClient();
   if (!supabase) return [];
   const { data, error } = await supabase
@@ -331,7 +379,9 @@ export async function listReviewableAdjustments(): Promise<AdjustmentListItem[]>
 }
 
 /** Most recent records for the signed-in employee (newest work date first). */
-export async function listMyRecentAttendance(limit = 7): Promise<AttendanceWithBreaks[]> {
+export async function listMyRecentAttendance(
+  limit = 7,
+): Promise<AttendanceWithBreaks[]> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];
   const supabase = await createClient();

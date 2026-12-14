@@ -1,20 +1,30 @@
 "use client";
 
 import { useActionState } from "react";
-import {
-  approveAdjustmentAction,
-  rejectAdjustmentAction,
-  type AttendanceActionState,
-} from "@/modules/attendance/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import {
+  type AttendanceActionState,
+  approveAdjustmentAction,
+  rejectAdjustmentAction,
+} from "@/modules/attendance/actions";
 
 const initialState: AttendanceActionState = {};
 
-export function AdjustmentReviewForm({ adjustmentId }: { adjustmentId: string }) {
-  const [approveState, approveAction, approving] = useActionState(approveAdjustmentAction, initialState);
-  const [rejectState, rejectAction, rejecting] = useActionState(rejectAdjustmentAction, initialState);
+export function AdjustmentReviewForm({
+  adjustmentId,
+}: {
+  adjustmentId: string;
+}) {
+  const [approveState, approveAction, approving] = useActionState(
+    approveAdjustmentAction,
+    initialState,
+  );
+  const [rejectState, rejectAction, rejecting] = useActionState(
+    rejectAdjustmentAction,
+    initialState,
+  );
   const error = approveState.error ?? rejectState.error;
 
   return (
@@ -24,8 +34,15 @@ export function AdjustmentReviewForm({ adjustmentId }: { adjustmentId: string })
         <form action={approveAction} className="flex items-end gap-2">
           <input type="hidden" name="adjustment_id" value={adjustmentId} />
           <div>
-            <Label htmlFor={`comments-${adjustmentId}`}>Reviewer comments (optional)</Label>
-            <Input id={`comments-${adjustmentId}`} name="reviewer_comments" maxLength={500} placeholder="Shared for approve/reject" />
+            <Label htmlFor={`comments-${adjustmentId}`}>
+              Reviewer comments (optional)
+            </Label>
+            <Input
+              id={`comments-${adjustmentId}`}
+              name="reviewer_comments"
+              maxLength={500}
+              placeholder="Shared for approve/reject"
+            />
           </div>
           <Button type="submit" size="sm" disabled={approving || rejecting}>
             {approving ? "Approving…" : "Approve"}
@@ -33,7 +50,12 @@ export function AdjustmentReviewForm({ adjustmentId }: { adjustmentId: string })
         </form>
         <form action={rejectAction}>
           <input type="hidden" name="adjustment_id" value={adjustmentId} />
-          <Button type="submit" variant="danger" size="sm" disabled={approving || rejecting}>
+          <Button
+            type="submit"
+            variant="danger"
+            size="sm"
+            disabled={approving || rejecting}
+          >
             {rejecting ? "Rejecting…" : "Reject"}
           </Button>
         </form>

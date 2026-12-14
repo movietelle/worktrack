@@ -23,20 +23,42 @@ export const correctionRequestSchema = z
     clock_in_time: timeField,
     clock_out_date: dateField,
     clock_out_time: timeField,
-    reason: z.string().trim().min(3, "Give a brief reason (at least 3 characters)").max(500),
+    reason: z
+      .string()
+      .trim()
+      .min(3, "Give a brief reason (at least 3 characters)")
+      .max(500),
   })
   .strict()
   .superRefine((v, ctx) => {
     const hasIn = Boolean(v.clock_in_date && v.clock_in_time);
     const hasOut = Boolean(v.clock_out_date && v.clock_out_time);
-    if ((v.clock_in_date && !v.clock_in_time) || (v.clock_in_time && !v.clock_in_date)) {
-      ctx.addIssue({ code: "custom", path: ["clock_in_time"], message: "Enter both date and time for corrected clock-in" });
+    if (
+      (v.clock_in_date && !v.clock_in_time) ||
+      (v.clock_in_time && !v.clock_in_date)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["clock_in_time"],
+        message: "Enter both date and time for corrected clock-in",
+      });
     }
-    if ((v.clock_out_date && !v.clock_out_time) || (v.clock_out_time && !v.clock_out_date)) {
-      ctx.addIssue({ code: "custom", path: ["clock_out_time"], message: "Enter both date and time for corrected clock-out" });
+    if (
+      (v.clock_out_date && !v.clock_out_time) ||
+      (v.clock_out_time && !v.clock_out_date)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["clock_out_time"],
+        message: "Enter both date and time for corrected clock-out",
+      });
     }
     if (!hasIn && !hasOut) {
-      ctx.addIssue({ code: "custom", path: ["clock_in_date"], message: "Enter at least one corrected timestamp" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["clock_in_date"],
+        message: "Enter at least one corrected timestamp",
+      });
     }
   });
 

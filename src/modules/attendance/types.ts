@@ -4,7 +4,11 @@ import type {
   AttendanceRecordRow,
 } from "@/types/database";
 
-export type { AttendanceAdjustmentRow, AttendanceBreakRow, AttendanceRecordRow };
+export type {
+  AttendanceAdjustmentRow,
+  AttendanceBreakRow,
+  AttendanceRecordRow,
+};
 
 export interface AttendanceWithBreaks extends AttendanceRecordRow {
   breaks: AttendanceBreakRow[];

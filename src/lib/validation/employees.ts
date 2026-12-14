@@ -1,7 +1,16 @@
 import { z } from "zod";
 
-export const appRoleSchema = z.enum(["super_admin", "admin", "manager", "employee"]);
-export const employmentStatusSchema = z.enum(["active", "inactive", "suspended"]);
+export const appRoleSchema = z.enum([
+  "super_admin",
+  "admin",
+  "manager",
+  "employee",
+]);
+export const employmentStatusSchema = z.enum([
+  "active",
+  "inactive",
+  "suspended",
+]);
 
 /** Admin-only employee administration payload (role/status). */
 export const adminProfileUpdateSchema = z

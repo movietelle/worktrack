@@ -1,10 +1,12 @@
-import type { ProfileRow } from "@/types/database";
+import { canAccessManagement, isActive } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
-import { isActive } from "@/lib/permissions/roles";
-import { canAccessManagement } from "@/lib/permissions/roles";
+import type { ProfileRow } from "@/types/database";
 
 export type CurrentProfileResult =
-  | { status: "configured" | "unauthenticated" | "missing_profile"; profile: null }
+  | {
+      status: "configured" | "unauthenticated" | "missing_profile";
+      profile: null;
+    }
   | { status: "active" | "inactive"; profile: ProfileRow };
 
 /**
@@ -38,7 +40,9 @@ export async function requireActiveProfile(): Promise<ProfileRow | null> {
   return result.profile && result.status === "active" ? result.profile : null;
 }
 
-export function requireManagementProfile(profile: ProfileRow | null): asserts profile is ProfileRow {
+export function requireManagementProfile(
+  profile: ProfileRow | null,
+): asserts profile is ProfileRow {
   if (!profile || !canAccessManagement(profile)) {
     throw new Error("Forbidden: management access required");
   }

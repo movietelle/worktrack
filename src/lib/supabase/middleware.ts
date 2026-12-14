@@ -1,5 +1,5 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { type CookieOptions, createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
@@ -7,13 +7,19 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
 export const PUBLIC_PATHS = ["/login"] as const;
 
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return PUBLIC_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
 }
 
 /** Only allow internal continuation paths (no open redirects). */
-export function safeNextPath(raw: string | null | undefined, fallback = "/dashboard"): string {
+export function safeNextPath(
+  raw: string | null | undefined,
+  fallback = "/dashboard",
+): string {
   if (!raw) return fallback;
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\"))
+    return fallback;
   if (isPublicPath(raw)) return fallback;
   return raw;
 }
@@ -36,7 +42,9 @@ export async function updateSession(request: NextRequest) {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet: CookieToSet[]) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
@@ -55,7 +63,10 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", safeNextPath(pathname + request.nextUrl.search, "/dashboard"));
+    url.searchParams.set(
+      "next",
+      safeNextPath(pathname + request.nextUrl.search, "/dashboard"),
+    );
     return NextResponse.redirect(url);
   }
 

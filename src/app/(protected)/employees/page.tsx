@@ -1,14 +1,20 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/modules/auth/queries";
-import { listEmployeesForCaller } from "@/modules/employees/queries";
-import { canAdministrateProfile, canAccessManagement, employmentStatusLabel, isAdmin, roleLabel } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
-import { Card } from "@/components/ui/card";
+import { Suspense } from "react";
+import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import {
+  canAccessManagement,
+  canAdministrateProfile,
+  employmentStatusLabel,
+  isAdmin,
+  roleLabel,
+} from "@/lib/permissions/roles";
+import { getCurrentProfile } from "@/modules/auth/queries";
 import { EmployeeAdminForm } from "@/modules/employees/components/employee-admin-form";
+import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Employees · WorkTrack" };
 
@@ -54,13 +60,20 @@ async function EmployeesPageInner() {
           <ul className="divide-y divide-slate-200 dark:divide-slate-700">
             {employees.map((employee) => {
               const fullName =
-                [employee.first_name, employee.last_name].filter(Boolean).join(" ").trim() || employee.employee_number;
-              const editable = actorIsAdmin && canAdministrateProfile(actor, employee, employee.role);
+                [employee.first_name, employee.last_name]
+                  .filter(Boolean)
+                  .join(" ")
+                  .trim() || employee.employee_number;
+              const editable =
+                actorIsAdmin &&
+                canAdministrateProfile(actor, employee, employee.role);
               return (
                 <li key={employee.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-50">{fullName}</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                        {fullName}
+                      </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {employee.employee_number}
                         {employee.email ? ` · ${employee.email}` : ""}
@@ -68,8 +81,16 @@ async function EmployeesPageInner() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <RoleBadge role={employee.role} label={roleLabel(employee.role)} />
-                      <StatusBadge status={employee.employment_status} label={employmentStatusLabel(employee.employment_status)} />
+                      <RoleBadge
+                        role={employee.role}
+                        label={roleLabel(employee.role)}
+                      />
+                      <StatusBadge
+                        status={employee.employment_status}
+                        label={employmentStatusLabel(
+                          employee.employment_status,
+                        )}
+                      />
                     </div>
                   </div>
 

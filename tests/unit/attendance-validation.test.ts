@@ -18,7 +18,10 @@ describe("correctionRequestSchema", () => {
   });
 
   it("rejects a request with no corrected timestamps", () => {
-    const r = correctionRequestSchema.safeParse({ attendance_id: recordId, reason: "fix it" });
+    const r = correctionRequestSchema.safeParse({
+      attendance_id: recordId,
+      reason: "fix it",
+    });
     expect(r.success).toBe(false);
   });
 
@@ -54,9 +57,14 @@ describe("correctionRequestSchema", () => {
 
 describe("reviewAdjustmentSchema", () => {
   it("accepts adjustment id with optional comments", () => {
-    expect(reviewAdjustmentSchema.safeParse({ adjustment_id: recordId }).success).toBe(true);
     expect(
-      reviewAdjustmentSchema.safeParse({ adjustment_id: recordId, reviewer_comments: "Verified with supervisor" }).success,
+      reviewAdjustmentSchema.safeParse({ adjustment_id: recordId }).success,
+    ).toBe(true);
+    expect(
+      reviewAdjustmentSchema.safeParse({
+        adjustment_id: recordId,
+        reviewer_comments: "Verified with supervisor",
+      }).success,
     ).toBe(true);
   });
 });

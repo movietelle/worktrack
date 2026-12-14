@@ -1,12 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
+  type AttendanceActionState,
   clockInAction,
   clockOutAction,
   endBreakAction,
   startBreakAction,
-  type AttendanceActionState,
 } from "@/modules/attendance/actions";
 import {
   activeBreak,
@@ -15,10 +19,6 @@ import {
   totalBreakMinutes,
   workedMinutes,
 } from "@/modules/attendance/calculations";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 
 const initialState: AttendanceActionState = {};
@@ -45,28 +45,57 @@ export function AttendancePanel({
   asOf: string;
 }) {
   const asOfDate = new Date(asOf);
-  const [inState, inAction, inPending] = useActionState(clockInAction, initialState);
-  const [outState, outAction, outPending] = useActionState(clockOutAction, initialState);
-  const [breakStartState, breakStartAction, breakStartPending] = useActionState(startBreakAction, initialState);
-  const [breakEndState, breakEndAction, breakEndPending] = useActionState(endBreakAction, initialState);
+  const [inState, inAction, inPending] = useActionState(
+    clockInAction,
+    initialState,
+  );
+  const [outState, outAction, outPending] = useActionState(
+    clockOutAction,
+    initialState,
+  );
+  const [breakStartState, breakStartAction, breakStartPending] = useActionState(
+    startBreakAction,
+    initialState,
+  );
+  const [breakEndState, breakEndAction, breakEndPending] = useActionState(
+    endBreakAction,
+    initialState,
+  );
 
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
   const currentBreak = activeBreak(breaks);
   const worked = record ? workedMinutes(record, breaks, asOfDate) : null;
   const breakTotal = record
-    ? totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at, asOfDate)
+    ? totalBreakMinutes(
+        breaks,
+        record.clock_in_at,
+        record.clock_out_at,
+        asOfDate,
+      )
     : 0;
 
-  const error = inState.error ?? outState.error ?? breakStartState.error ?? breakEndState.error;
+  const error =
+    inState.error ??
+    outState.error ??
+    breakStartState.error ??
+    breakEndState.error;
   const success =
-    inState.success ?? outState.success ?? breakStartState.success ?? breakEndState.success;
+    inState.success ??
+    outState.success ??
+    breakStartState.success ??
+    breakEndState.success;
 
   const rows: Array<[string, string]> = record
     ? [
         ["Work date", record.work_date],
         ["Clock in", formatDateTimeInTimezone(record.clock_in_at, timezone)],
-        ["Clock out", record.clock_out_at ? formatDateTimeInTimezone(record.clock_out_at, timezone) : "—"],
+        [
+          "Clock out",
+          record.clock_out_at
+            ? formatDateTimeInTimezone(record.clock_out_at, timezone)
+            : "—",
+        ],
         ["Break duration", formatDuration(breakTotal)],
         ["Worked", formatDuration(worked)],
       ]
@@ -80,7 +109,12 @@ export function AttendancePanel({
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{phaseLabels[phase]}</Badge>
         {record?.status === "corrected" ? <Badge>Corrected</Badge> : null}
-        {currentBreak ? <Badge>Break since {formatDateTimeInTimezone(currentBreak.break_start_at, timezone)}</Badge> : null}
+        {currentBreak ? (
+          <Badge>
+            Break since{" "}
+            {formatDateTimeInTimezone(currentBreak.break_start_at, timezone)}
+          </Badge>
+        ) : null}
       </div>
 
       {record ? (
@@ -88,7 +122,9 @@ export function AttendancePanel({
           {rows.map(([label, value]) => (
             <div key={label}>
               <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
-              <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-50">{value}</dd>
+              <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-50">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -114,7 +150,9 @@ export function AttendancePanel({
           </Button>
         </form>
         <form action={breakStartAction} className="flex items-center gap-2">
-          <label htmlFor="break-type" className="sr-only">Break type</label>
+          <label htmlFor="break-type" className="sr-only">
+            Break type
+          </label>
           <select
             id="break-type"
             name="break_type"
@@ -125,12 +163,20 @@ export function AttendancePanel({
             <option value="lunch">Lunch</option>
             <option value="personal">Personal</option>
           </select>
-          <Button type="submit" variant="secondary" disabled={breakStartPending || phase !== "in_progress"}>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={breakStartPending || phase !== "in_progress"}
+          >
             {breakStartPending ? "Starting…" : "Start break"}
           </Button>
         </form>
         <form action={breakEndAction}>
-          <Button type="submit" variant="secondary" disabled={breakEndPending || phase !== "on_break"}>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={breakEndPending || phase !== "on_break"}
+          >
             {breakEndPending ? "Ending…" : "End break"}
           </Button>
         </form>
@@ -146,10 +192,16 @@ export function AttendancePanel({
               <li key={b.id} className="flex flex-wrap gap-2">
                 <span className="capitalize">{b.break_type}</span>
                 <span>
-                  {formatDateTimeInTimezone(b.break_start_at, timezone, { hour: "numeric", minute: "2-digit" })}
+                  {formatDateTimeInTimezone(b.break_start_at, timezone, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
                   {" → "}
                   {b.break_end_at
-                    ? formatDateTimeInTimezone(b.break_end_at, timezone, { hour: "numeric", minute: "2-digit" })
+                    ? formatDateTimeInTimezone(b.break_end_at, timezone, {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
                     : "active"}
                 </span>
               </li>

@@ -1,15 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import {
-  requestAdjustmentAction,
-  type AttendanceActionState,
-} from "@/modules/attendance/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
-import type { AttendanceRecordRow } from "@/modules/attendance/types";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import {
+  type AttendanceActionState,
+  requestAdjustmentAction,
+} from "@/modules/attendance/actions";
+import type { AttendanceRecordRow } from "@/modules/attendance/types";
 
 const initialState: AttendanceActionState = {};
 
@@ -20,7 +20,10 @@ export function CorrectionRequestForm({
   records: AttendanceRecordRow[];
   timezone: string;
 }) {
-  const [state, formAction, pending] = useActionState(requestAdjustmentAction, initialState);
+  const [state, formAction, pending] = useActionState(
+    requestAdjustmentAction,
+    initialState,
+  );
   if (records.length === 0) return null;
 
   return (
@@ -29,13 +32,21 @@ export function CorrectionRequestForm({
       {state.success ? <Alert tone="success">{state.success}</Alert> : null}
 
       <div>
-        <Label htmlFor="adj-record" required>Attendance record</Label>
+        <Label htmlFor="adj-record" required>
+          Attendance record
+        </Label>
         <Select id="adj-record" name="attendance_id" required defaultValue="">
-          <option value="" disabled>Select a day</option>
+          <option value="" disabled>
+            Select a day
+          </option>
           {records.map((r) => (
             <option key={r.id} value={r.id}>
               {r.work_date} — in{" "}
-              {formatDateTimeInTimezone(r.clock_in_at, timezone, { hour: "2-digit", minute: "2-digit", hour12: false })}
+              {formatDateTimeInTimezone(r.clock_in_at, timezone, {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+              })}
               {r.clock_out_at
                 ? `, out ${formatDateTimeInTimezone(r.clock_out_at, timezone, { hour: "2-digit", minute: "2-digit", hour12: false })}`
                 : ", no clock-out"}{" "}
@@ -64,12 +75,22 @@ export function CorrectionRequestForm({
         </div>
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Times are interpreted in the organization timezone. Leave a pair blank to keep the current value.
+        Times are interpreted in the organization timezone. Leave a pair blank
+        to keep the current value.
       </p>
 
       <div>
-        <Label htmlFor="adj-reason" required>Reason</Label>
-        <Input id="adj-reason" name="reason" required minLength={3} maxLength={500} placeholder="e.g. Forgot to clock in after field work" />
+        <Label htmlFor="adj-reason" required>
+          Reason
+        </Label>
+        <Input
+          id="adj-reason"
+          name="reason"
+          required
+          minLength={3}
+          maxLength={500}
+          placeholder="e.g. Forgot to clock in after field work"
+        />
       </div>
 
       <div>

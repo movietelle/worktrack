@@ -1,17 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
-import { adminProfileUpdateSchema, setEmploymentStatusSchema } from "@/lib/validation/employees";
+import {
+  adminProfileUpdateSchema,
+  setEmploymentStatusSchema,
+} from "@/lib/validation/employees";
 
 describe("loginSchema", () => {
   it("accepts a valid email/password and normalizes email", () => {
-    const result = loginSchema.safeParse({ email: "  User@Example.COM ", password: "secret" });
+    const result = loginSchema.safeParse({
+      email: "  User@Example.COM ",
+      password: "secret",
+    });
     expect(result.success).toBe(true);
-    if (result.success) expect(result.data.email).toBe("user@example.com");
+    if (!result.success) throw new Error("expected loginSchema to succeed");
+    expect(result.data.email).toBe("user@example.com");
   });
 
   it("rejects invalid emails and empty passwords", () => {
-    expect(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
-    expect(loginSchema.safeParse({ email: "a@b.com", password: "" }).success).toBe(false);
+    expect(
+      loginSchema.safeParse({ email: "not-an-email", password: "x" }).success,
+    ).toBe(false);
+    expect(
+      loginSchema.safeParse({ email: "a@b.com", password: "" }).success,
+    ).toBe(false);
   });
 });
 
@@ -29,7 +40,10 @@ describe("ownProfileUpdateSchema (employee self-service)", () => {
     ["email", "attacker@example.com"],
     ["id", "10000000-0000-4000-8000-000000000099"],
   ])("rejects privileged field %s", (field, value) => {
-    const result = ownProfileUpdateSchema.safeParse({ ...base, [field]: value });
+    const result = ownProfileUpdateSchema.safeParse({
+      ...base,
+      [field]: value,
+    });
     expect(result.success).toBe(false);
   });
 });

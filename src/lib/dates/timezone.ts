@@ -5,7 +5,7 @@ export const DEFAULT_TIMEZONE = "Asia/Manila";
 export function normalizeTimezone(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_TIMEZONE;
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: raw });
+    Intl.DateTimeFormat("en-US", { timeZone: raw }).format(new Date(0));
     return raw;
   } catch {
     return DEFAULT_TIMEZONE;
@@ -36,7 +36,10 @@ export function formatDateTimeInTimezone(
  * "work date" used for attendance. Display/default logic only: the database
  * computes the authoritative work date for clock-in using the same rule.
  */
-export function workDateInTimezone(instant: Date | string, timezone?: string | null): string {
+export function workDateInTimezone(
+  instant: Date | string,
+  timezone?: string | null,
+): string {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (Number.isNaN(date.getTime())) return "";
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -51,7 +54,10 @@ export function workDateInTimezone(instant: Date | string, timezone?: string | n
   return `${year}-${month}-${day}`;
 }
 
-export function todayInTimezone(timezone?: string | null, now: Date = new Date()): string {
+export function todayInTimezone(
+  timezone?: string | null,
+  now: Date = new Date(),
+): string {
   return workDateInTimezone(now, timezone);
 }
 
@@ -67,8 +73,16 @@ function timezoneOffsetMs(timezone: string, instant: Date): number {
     minute: "2-digit",
     second: "2-digit",
   }).formatToParts(instant);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const asUTC = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+  const get = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUTC = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+  );
   return asUTC - Math.floor(instant.getTime() / 1000) * 1000;
 }
 
@@ -102,7 +116,10 @@ export function zonedWallTimeToInstant(
   return Number.isNaN(result.getTime()) ? null : result;
 }
 
-export function formatDate(value: string | Date, timezone?: string | null): string {
+export function formatDate(
+  value: string | Date,
+  timezone?: string | null,
+): string {
   return formatDateTimeInTimezone(value, timezone, {
     hour: undefined,
     minute: undefined,

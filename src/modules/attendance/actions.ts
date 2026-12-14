@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { zonedWallTimeToInstant } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { zonedWallTimeToInstant } from "@/lib/dates/timezone";
-import { getOrganizationTimezone } from "./queries";
-import { correctionRequestSchema, reviewAdjustmentSchema } from "./validations/attendance";
 import { attendanceErrorMessage } from "./errors";
+import { getOrganizationTimezone } from "./queries";
+import {
+  correctionRequestSchema,
+  reviewAdjustmentSchema,
+} from "./validations/attendance";
 
 export interface AttendanceActionState {
   error?: string;
@@ -33,7 +36,8 @@ export async function clockInAction(
   void _prev;
   void _formData;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const supabase = await createClient();
   if (!supabase) return { error: "Supabase is not configured." };
 
@@ -50,7 +54,8 @@ export async function clockOutAction(
   void _prev;
   void _formData;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const supabase = await createClient();
   if (!supabase) return { error: "Supabase is not configured." };
 
@@ -68,15 +73,20 @@ export async function startBreakAction(
 ): Promise<AttendanceActionState> {
   void _prev;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const rawType = formData.get("break_type");
-  const breakType = (breakTypeSchema as readonly string[]).includes(String(rawType))
+  const breakType = (breakTypeSchema as readonly string[]).includes(
+    String(rawType),
+  )
     ? (rawType as string)
     : "break";
   const supabase = await createClient();
   if (!supabase) return { error: "Supabase is not configured." };
 
-  const { error } = await supabase.rpc("start_break", { p_break_type: breakType });
+  const { error } = await supabase.rpc("start_break", {
+    p_break_type: breakType,
+  });
   if (error) return { error: attendanceErrorMessage(error) };
   revalidateAttendance();
   return { success: "Break started." };
@@ -89,7 +99,8 @@ export async function endBreakAction(
   void _prev;
   void _formData;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const supabase = await createClient();
   if (!supabase) return { error: "Supabase is not configured." };
 
@@ -105,7 +116,8 @@ export async function requestAdjustmentAction(
 ): Promise<AttendanceActionState> {
   void _prev;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
 
   const parsed = correctionRequestSchema.safeParse({
     attendance_id: formData.get("attendance_id"),
@@ -116,7 +128,9 @@ export async function requestAdjustmentAction(
     reason: formData.get("reason"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid correction request." };
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid correction request.",
+    };
   }
   const v = parsed.data;
 
@@ -129,8 +143,14 @@ export async function requestAdjustmentAction(
     v.clock_out_date && v.clock_out_time
       ? zonedWallTimeToInstant(v.clock_out_date, v.clock_out_time, timezone)
       : null;
-  if ((v.clock_in_date && !requestedIn) || (v.clock_out_date && !requestedOut)) {
-    return { error: "The entered date/time could not be understood in the organization timezone." };
+  if (
+    (v.clock_in_date && !requestedIn) ||
+    (v.clock_out_date && !requestedOut)
+  ) {
+    return {
+      error:
+        "The entered date/time could not be understood in the organization timezone.",
+    };
   }
   if (requestedIn && requestedOut && requestedOut < requestedIn) {
     return { error: "Corrected clock-out is before corrected clock-in." };
@@ -156,7 +176,8 @@ export async function approveAdjustmentAction(
 ): Promise<AttendanceActionState> {
   void _prev;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const parsed = reviewAdjustmentSchema.safeParse({
     adjustment_id: formData.get("adjustment_id"),
     reviewer_comments: formData.get("reviewer_comments") ?? "",
@@ -167,7 +188,9 @@ export async function approveAdjustmentAction(
   if (!supabase) return { error: "Supabase is not configured." };
   const { error } = await supabase.rpc("approve_attendance_adjustment", {
     p_adjustment_id: parsed.data.adjustment_id,
-    p_reviewer_comments: parsed.data.reviewer_comments?.trim() ? parsed.data.reviewer_comments.trim() : null,
+    p_reviewer_comments: parsed.data.reviewer_comments?.trim()
+      ? parsed.data.reviewer_comments.trim()
+      : null,
   });
   if (error) return { error: attendanceErrorMessage(error) };
   revalidateAttendance();
@@ -180,7 +203,8 @@ export async function rejectAdjustmentAction(
 ): Promise<AttendanceActionState> {
   void _prev;
   const actor = await requireActiveActor();
-  if (!actor) return { error: "Your session is not active. Please sign in again." };
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
   const parsed = reviewAdjustmentSchema.safeParse({
     adjustment_id: formData.get("adjustment_id"),
     reviewer_comments: formData.get("reviewer_comments") ?? "",
@@ -191,7 +215,9 @@ export async function rejectAdjustmentAction(
   if (!supabase) return { error: "Supabase is not configured." };
   const { error } = await supabase.rpc("reject_attendance_adjustment", {
     p_adjustment_id: parsed.data.adjustment_id,
-    p_reviewer_comments: parsed.data.reviewer_comments?.trim() ? parsed.data.reviewer_comments.trim() : null,
+    p_reviewer_comments: parsed.data.reviewer_comments?.trim()
+      ? parsed.data.reviewer_comments.trim()
+      : null,
   });
   if (error) return { error: attendanceErrorMessage(error) };
   revalidateAttendance();

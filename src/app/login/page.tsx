@@ -1,11 +1,11 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { LoginForm } from "@/modules/auth/components/login-form";
-import { safeNextPath } from "@/lib/supabase/middleware";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/shared/states";
+import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { Alert } from "@/components/ui/alert";
-import { Skeleton } from "@/components/shared/states";
+import { safeNextPath } from "@/lib/supabase/middleware";
+import { LoginForm } from "@/modules/auth/components/login-form";
 
 export const metadata: Metadata = { title: "Sign in · WorkTrack" };
 
@@ -21,12 +21,17 @@ async function LoginContent({
 
   return (
     <Card>
-      <CardHeader title="Sign in" description="Use your organization account." />
+      <CardHeader
+        title="Sign in"
+        description="Use your organization account."
+      />
       <CardBody>
         {!configured ? (
           <Alert tone="error">
-            Supabase is not configured. Copy <code className="font-mono text-xs">.env.example</code> to{" "}
-            <code className="font-mono text-xs">.env.local</code> and set the project URL and anon key.
+            Supabase is not configured. Copy{" "}
+            <code className="font-mono text-xs">.env.example</code> to{" "}
+            <code className="font-mono text-xs">.env.local</code> and set the
+            project URL and anon key.
           </Alert>
         ) : (
           <LoginForm nextPath={nextPath} />
@@ -45,7 +50,9 @@ export default function LoginPage({
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <p className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">WorkTrack</p>
+          <p className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+            WorkTrack
+          </p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Attendance, accomplishments, and progress — in one place.
           </p>

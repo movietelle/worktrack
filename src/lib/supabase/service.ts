@@ -1,5 +1,9 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { isSupabaseConfigured, supabaseServiceRoleKey, supabaseUrl } from "./env";
+import {
+  isSupabaseConfigured,
+  supabaseServiceRoleKey,
+  supabaseUrl,
+} from "./env";
 
 /**
  * Privileged service-role client. SERVER ONLY — bypasses RLS.

@@ -3,7 +3,13 @@ import type { ProfileRow } from "@/types/database";
 import { AppShell } from "./app-shell";
 
 /** Layout for managers and administrators (attendance, employees, analytics-ready nav). */
-export function ManagementLayout({ profile, children }: { profile: ProfileRow; children: ReactNode }) {
+export function ManagementLayout({
+  profile,
+  children,
+}: {
+  profile: ProfileRow;
+  children: ReactNode;
+}) {
   return (
     <AppShell
       profile={profile}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isPublicPath, safeNextPath } from "@/lib/supabase/middleware";
 import { isActive } from "@/lib/permissions/roles";
+import { isPublicPath, safeNextPath } from "@/lib/supabase/middleware";
 import type { ProfileRow } from "@/types/database";
 
 /**

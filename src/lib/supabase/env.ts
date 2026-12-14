@@ -19,7 +19,9 @@ export function isSupabaseConfigured(): boolean {
 export function supabaseServiceRoleKey(): string {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
-    throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured (server-only variable)");
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY is not configured (server-only variable)",
+    );
   }
   return key;
 }

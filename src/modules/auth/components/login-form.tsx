@@ -1,15 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
-import { loginAction, type LoginState } from "@/modules/auth/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/field";
+import { type LoginState, loginAction } from "@/modules/auth/actions";
 
 const initialState: LoginState = {};
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
-  const [state, formAction, pending] = useActionState(loginAction, initialState);
+  const [state, formAction, pending] = useActionState(
+    loginAction,
+    initialState,
+  );
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
@@ -31,7 +34,11 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           aria-describedby={state.error ? "login-error" : undefined}
           placeholder="you@organization.example"
         />
-        {state.error ? <span id="login-error" className="sr-only">Sign-in failed</span> : null}
+        {state.error ? (
+          <span id="login-error" className="sr-only">
+            Sign-in failed
+          </span>
+        ) : null}
       </div>
 
       <div>

@@ -20,7 +20,10 @@ describe("timezone helpers", () => {
 
   it("formats instants in the organization timezone", () => {
     // 2026-01-01T00:30:00Z is 08:30 in Asia/Manila (UTC+8).
-    const manila = formatDateTimeInTimezone("2026-01-01T00:30:00.000Z", "Asia/Manila");
+    const manila = formatDateTimeInTimezone(
+      "2026-01-01T00:30:00.000Z",
+      "Asia/Manila",
+    );
     expect(manila).toContain("Jan");
     expect(manila).toContain("8:30");
 

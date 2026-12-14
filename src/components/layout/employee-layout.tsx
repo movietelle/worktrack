@@ -3,7 +3,13 @@ import type { ProfileRow } from "@/types/database";
 import { AppShell } from "./app-shell";
 
 /** Layout for regular employees (personal dashboard and profile only, for M1). */
-export function EmployeeLayout({ profile, children }: { profile: ProfileRow; children: ReactNode }) {
+export function EmployeeLayout({
+  profile,
+  children,
+}: {
+  profile: ProfileRow;
+  children: ReactNode;
+}) {
   return (
     <AppShell
       profile={profile}

@@ -12,14 +12,22 @@ export const ROLE_RANK: Record<AppRole, number> = {
   super_admin: 3,
 };
 
-export type ProfileSummary = Pick<ProfileRow, "id" | "role" | "employment_status">;
+export type ProfileSummary = Pick<
+  ProfileRow,
+  "id" | "role" | "employment_status"
+>;
 
-export function hasRoleAtLeast(profile: ProfileSummary | null | undefined, minimum: AppRole): boolean {
+export function hasRoleAtLeast(
+  profile: ProfileSummary | null | undefined,
+  minimum: AppRole,
+): boolean {
   if (!profile) return false;
   return ROLE_RANK[profile.role] >= ROLE_RANK[minimum];
 }
 
-export function isSuperAdmin(profile: ProfileSummary | null | undefined): boolean {
+export function isSuperAdmin(
+  profile: ProfileSummary | null | undefined,
+): boolean {
   return profile?.role === "super_admin";
 }
 
@@ -33,7 +41,9 @@ export function isManager(profile: ProfileSummary | null | undefined): boolean {
 }
 
 /** Management surfaces (employees, organization-wide attendance) are visible to managers and above. Managers get no administrative privileges from this alone. */
-export function canAccessManagement(profile: ProfileSummary | null | undefined): boolean {
+export function canAccessManagement(
+  profile: ProfileSummary | null | undefined,
+): boolean {
   return hasRoleAtLeast(profile, "manager");
 }
 
@@ -41,7 +51,9 @@ export function isActive(profile: ProfileSummary | null | undefined): boolean {
   return profile?.employment_status === "active";
 }
 
-export function canActivate(profile: ProfileSummary | null | undefined): boolean {
+export function canActivate(
+  profile: ProfileSummary | null | undefined,
+): boolean {
   return isAdmin(profile) && isActive(profile);
 }
 
