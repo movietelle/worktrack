@@ -4,9 +4,10 @@ WorkTrack is a private, single-organization web application for attendance (Dail
 employee/department management, GitHub development activity, AI-generated accomplishment reports,
 and progress analytics.
 
-**Current milestone: M1 — Foundation.** Authentication, employee profiles, departments, roles,
-RLS authorization, reusable UI, and tests. Attendance/QR, GitHub, AI reports, and approvals are
-planned for later milestones (see `src/modules/README.md`).
+**Current milestone: M2 — Manual attendance and Daily Time Record (DTR).** Manual clock-in/out,
+break tracking, worked-duration calculations, department-scoped attendance monitoring, and an
+audited correction-request workflow are live. QR attendance, GitHub integration, AI reports, and
+approvals remain planned for later milestones (see `src/modules/README.md`).
 
 ## Stack
 
@@ -67,6 +68,37 @@ status are enforced by RLS + a database trigger.
 | `npm run db:test`  | pgTAP RLS tests (`supabase/tests/`) |
 | `npm run db:types` | Regenerate DB types into `src/types/database.ts` |
 
+## Attendance & DTR (M2)
+
+Routes: `/attendance` (today + recent; managers/admins also get a scoped monitoring panel),
+`/attendance/history` (date-range + pagination), `/attendance/dtr` (monthly Daily Time Record),
+and `/attendance/adjustments` (correction requests + review queue).
+
+- **Manual only.** Employees clock in/out and start/end breaks from `/attendance`. There is no
+  QR/camera attendance in M2, and no attendance tables, components, or routes for it.
+- **Server timestamps.** All writes go through transactional RPCs (`clock_in`, `clock_out`,
+  `start_break`, `end_break`, `request_attendance_adjustment`,
+  `approve_attendance_adjustment`, `reject_attendance_adjustment`) that use `now()` in the
+  database — the browser clock is never authoritative. `work_date` is derived from
+  `organization_settings.timezone` (default `Asia/Manila`) inside `clock_in()`; reusable helpers
+  live in `src/lib/dates/timezone.ts` and handle DST via IANA rules.
+- **Tables.** `attendance_records` (one record per employee per workday — an MVP limitation;
+  multiple shifts per day arrive later), `attendance_breaks` (one active break at a time,
+  non-overlapping, inside the attendance period; clock-out is blocked during a break), and
+  `attendance_adjustments` (one pending correction per record, original timestamps snapshotted).
+- **Calculations.** Worked duration = clock-out (or now) − clock-in − total break duration,
+  implemented in `src/modules/attendance/calculations.ts`. Late/undertime/overtime are **not**
+  calculated: there are no per-employee work schedules yet, and none are assumed. The DTR shows
+  only recorded days (missing days are counted, never fabricated).
+- **Corrections.** Employees request timestamp fixes for their own records; department managers
+  review their departments, admins/super admins review organization-wide. Nobody approves their
+  own request, managers never edit records directly, rejections never change the record, and
+  approvals apply atomically with the original values preserved in the snapshot + `audit_logs`.
+- **Security.** RLS is enabled on all three tables with SELECT-only grants for authenticated
+  users; every write is an RPC that re-checks the active actor, ownership, and department scope.
+  Inactive/suspended accounts cannot read or mutate attendance data. Clock-in, clock-out, break
+  start/end, and adjustment submission/approval/rejection are written to `audit_logs`.
+
 ## Database & security model (M1)
 
 Tables: `organization_settings` (exactly one row, default timezone `Asia/Manila`),
@@ -89,9 +121,10 @@ WorkTrack serves one organization.
 
 ```
 src/
-  app/            routes: /login, /dashboard, /employees, /departments, /profile
+  app/            routes: /login, /dashboard, /employees, /departments, /profile,
+                  /attendance, /attendance/history, /attendance/dtr, /attendance/adjustments
   components/     ui/ (primitives), layout/ (shells), shared/ (states)
-  modules/        auth, employees, departments (+ planned modules)
+  modules/        auth, employees, departments, attendance (+ planned modules)
   lib/            supabase/, permissions/, validation/, dates/, utils/
   types/          database.ts
 supabase/         migrations/, seed.sql, tests/ (pgTAP)
@@ -100,12 +133,17 @@ tests/            unit/, integration/, e2e/
 
 ## Testing
 
-- `tests/unit/` — role predicates, Zod schemas (incl. rejection of privileged self-updates), timezone helpers.
+- `tests/unit/` — role predicates, Zod schemas (incl. rejection of privileged self-updates), timezone helpers, attendance duration/break/DTR calculations, correction validation.
 - `tests/integration/` — session route resolution, redirect safety, profile activity gates.
-- `tests/e2e/` — login page rendering and unauthenticated redirects (Playwright).
+- `tests/e2e/` — login and attendance pages: unauthenticated redirects run anywhere; signed-in
+  clock-in/out, break, DTR, and correction-review flows are `test.fixme` until a seeded local
+  Supabase stack is wired into CI.
 - `supabase/tests/rls_policies.sql` — direct database RLS tests (employee isolation, privilege
-  escalation, manager department scope, admin powers, inactive restrictions, anon deny). Run with
-  `npm run db:test` against the local stack.
+  escalation, manager department scope, admin powers, inactive restrictions, anon deny).
+- `supabase/tests/attendance_rls.sql` — M2 database tests: employee clock workflow, duplicate and
+  active-break rejection, break visibility, correction submit/approve/reject authorization,
+  admin-read audit trail, inactive denial. Run both with `npm run db:test` against the local stack
+  (requires Docker; they are not mocked).
 
 ## Environment variables
 
@@ -113,7 +151,9 @@ See `.env.example`. The service-role key is a secret: server-only, never exposed
 
 ## Roadmap
 
-- **M2** Attendance: DTR, manual + QR check-in/out
+- **M2** Attendance: DTR + manual check-in/out, breaks, corrections — implemented. Deferred
+  without design commitments yet: QR attendance, per-employee shift schedules (required before
+  any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
 - **M3** GitHub App organization activity sync
 - **M4** AI accomplishments/reports + manager approvals
 - **M5** Projects & analytics

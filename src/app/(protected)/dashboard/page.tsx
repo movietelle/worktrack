@@ -94,11 +94,12 @@ export default async function DashboardPage() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Foundation milestone (M1)" description="Authentication, profiles, and departments are live." />
+        <CardHeader title="Manual attendance is live (M2)" description="Authentication, profiles, departments, attendance, and DTR are live." />
         <CardBody>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Attendance, QR check-in, GitHub activity, AI accomplishment reports, and approvals arrive in
-            later milestones. Your account, department, and role are managed by administrators.
+            Manual clock-in/out, breaks, and your Daily Time Record are available under Attendance.
+            GitHub activity, AI accomplishment reports, and approvals arrive in later milestones.
+            Your account, department, and role are managed by administrators.
           </p>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
