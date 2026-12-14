@@ -114,6 +114,19 @@ no departments — WorkTrack serves one flat organization.
   no administrative privileges), `employee` (own profile/attendance/DTR/corrections only).
   Only a super admin can grant/revoke `super_admin`; the last active super admin cannot be
   demoted or deactivated.
+- **Manager profile visibility.** Managers cannot read other employees' `profiles` rows (RLS:
+  self or admin only), so they never receive email/phone/avatar or other personal contact
+  details. For attendance identity display they read the `employee_directory` view
+  (security-barrier view filtered in-database to self/managers/admins) exposing only `id`,
+  `employee_number`, `first_name`, `last_name`, `display_name`, `job_title`, `role`, and
+  `employment_status`. Attendance, DTR, correction, directory, and dashboard-count queries for
+  managers go through that view; admins keep full profile access.
+- **Department removal migration.** `20261214050000_remove_departments.sql` drops dependent
+  policies/functions explicitly (no `CASCADE`) before dropping the department helper
+  functions, column, and tables; it previously failed at the helper-function step because
+  `department_managers_select_scoped` still depended on `manages_department`. Deploy with the
+  normal workflow (`supabase db reset` locally, `supabase db push` for the linked project);
+  employee/attendance/audit data is preserved.
 - Administrative changes to profiles/settings are written to `audit_logs` by database triggers.
 - Inactive/suspended employees lose access to application tables via RLS and are shown a
   restricted-access screen in the app.
