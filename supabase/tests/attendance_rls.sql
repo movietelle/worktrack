@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(28);
+select plan(30);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -72,6 +72,11 @@ select results_eq(
 select results_eq(
   $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
   $$ values (0) $$, 'employee cannot read another employee record');
+select results_eq(
+  $$ select count(*)::int from public.attendance_breaks b
+      join public.attendance_records r on r.id = b.attendance_id
+      where r.employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (1) $$, 'employee can read own breaks');
 select throws_ok(
   $$ update public.attendance_records set clock_in_at = clock_in_at - interval '1 hour'
      where employee_id = '10000000-0000-0000-0000-000000000004' $$,
@@ -106,12 +111,13 @@ select lives_ok(
 select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values ('corrected') $$, 'approved correction marks the record corrected');
-select results_eq(
-  $$ select count(*)::int from public.audit_logs where action = 'attendance.adjustment_approved' $$,
-  $$ values (1) $$, 'approval is preserved in audit history');
-
 -- --------------------------------------- other employee + outsider manager
 select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
+select results_eq(
+  $$ select count(*)::int from public.attendance_breaks b
+      join public.attendance_records r on r.id = b.attendance_id
+      where r.employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (0) $$, 'employee cannot read another employee breaks');
 select lives_ok($$ select public.clock_in() $$, 'second employee can clock in');
 select lives_ok($$ select public.clock_out() $$, 'second employee can clock out');
 select lives_ok(
@@ -127,6 +133,10 @@ select throws_ok(
   '42501', null, 'manager cannot approve corrections outside their department');
 
 select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
+-- audit_logs are admin-readable only, so verify the approval audit trail here.
+select results_eq(
+  $$ select count(*)::int from public.audit_logs where action = 'attendance.adjustment_approved' $$,
+  $$ values (1) $$, 'approval is preserved in audit history');
 select results_eq(
   $$ select count(*)::int from public.attendance_records $$,
   $$ values (2) $$, 'admin can read organization-wide attendance');
