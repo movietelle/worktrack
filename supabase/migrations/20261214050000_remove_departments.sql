@@ -26,10 +26,20 @@
 drop policy if exists "profiles_select_scoped" on public.profiles;
 drop policy if exists "attendance_adjustments_select_scoped" on public.attendance_adjustments;
 -- Depends on private.manages_department(uuid); must be dropped before it.
-drop policy if exists "department_managers_select_scoped" on public.department_managers;
-drop policy if exists "department_managers_insert_admin" on public.department_managers;
-drop policy if exists "department_managers_update_admin" on public.department_managers;
-drop policy if exists "department_managers_delete_admin" on public.department_managers;
+-- Guarded: some environments may already have department_managers removed
+-- (DROP POLICY IF EXISTS still errors when the table itself is absent).
+do $$
+declare
+  v_policy text;
+begin
+  for v_policy in
+    select policyname from pg_policies
+    where schemaname = 'public' and tablename = 'department_managers'
+  loop
+    execute format('drop policy %I on public.department_managers', v_policy);
+  end loop;
+end
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 2. Organization-wide manager authorization helper
@@ -359,7 +369,7 @@ create policy "attendance_adjustments_select_scoped"
 drop function if exists private.same_department_as_current(uuid);
 drop function if exists private.manages_department(uuid);
 
-alter table public.profiles drop column department_id;
+alter table public.profiles drop column if exists department_id;
 
-drop table public.department_managers;
-drop table public.departments;
+drop table if exists public.department_managers;
+drop table if exists public.departments;
