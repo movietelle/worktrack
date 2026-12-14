@@ -227,8 +227,11 @@ export async function listAttendanceForManagement(
     employeeIds = employeeIds ? employeeIds.filter((id) => ids.includes(id)) : ids;
   }
 
-  if (filters.search?.trim()) {
-    const q = filters.search.trim();
+  // Strip PostgREST filter-syntax and LIKE-wildcard characters so the search
+  // term can never break out of the ilike patterns below or widen the match.
+  const sanitizedSearch = filters.search?.replace(/[%_,()"\\]/g, " ").trim().slice(0, 100);
+  if (sanitizedSearch) {
+    const q = sanitizedSearch;
     const { data: matches } = await supabase
       .from("profiles")
       .select("id, first_name, last_name, email, employee_number")

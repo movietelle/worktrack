@@ -9,10 +9,17 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
 import type { AttendanceRecordRow } from "@/modules/attendance/types";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 
 const initialState: AttendanceActionState = {};
 
-export function CorrectionRequestForm({ records }: { records: AttendanceRecordRow[] }) {
+export function CorrectionRequestForm({
+  records,
+  timezone,
+}: {
+  records: AttendanceRecordRow[];
+  timezone: string;
+}) {
   const [state, formAction, pending] = useActionState(requestAdjustmentAction, initialState);
   if (records.length === 0) return null;
 
@@ -27,8 +34,12 @@ export function CorrectionRequestForm({ records }: { records: AttendanceRecordRo
           <option value="" disabled>Select a day</option>
           {records.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.work_date} — in {r.clock_in_at.slice(11, 16)} UTC
-              {r.clock_out_at ? `, out ${r.clock_out_at.slice(11, 16)} UTC` : ", no clock-out"}
+              {r.work_date} — in{" "}
+              {formatDateTimeInTimezone(r.clock_in_at, timezone, { hour: "2-digit", minute: "2-digit", hour12: false })}
+              {r.clock_out_at
+                ? `, out ${formatDateTimeInTimezone(r.clock_out_at, timezone, { hour: "2-digit", minute: "2-digit", hour12: false })}`
+                : ", no clock-out"}{" "}
+              ({timezone})
             </option>
           ))}
         </Select>

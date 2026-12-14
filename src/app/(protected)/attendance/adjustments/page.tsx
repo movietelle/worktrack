@@ -102,7 +102,7 @@ export default async function AttendanceAdjustmentsPage() {
           {recentRecords.items.length === 0 ? (
             <EmptyState title="No attendance records yet" description="Corrections become available once you have clock records." />
           ) : (
-            <CorrectionRequestForm records={recentRecords.items} />
+            <CorrectionRequestForm records={recentRecords.items} timezone={timezone} />
           )}
         </CardBody>
       </Card>
