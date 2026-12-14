@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { logoutAction } from "@/modules/auth/actions";
@@ -7,6 +7,7 @@ import { ManagementLayout } from "@/components/layout/management-layout";
 import { EmployeeLayout } from "@/components/layout/employee-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { Skeleton } from "@/components/shared/states";
 
 /**
  * Protected layout: resolves the employee profile server-side.
@@ -14,8 +15,12 @@ import { Card, CardBody } from "@/components/ui/card";
  * - Session but no profile row -> provisioning problem screen.
  * - Inactive/suspended -> access restricted screen (no app data is rendered).
  * - Managers/admins get the management shell; employees get the employee shell.
+ *
+ * Profile resolution reads cookies, so it lives inside a Suspense boundary
+ * (Cache Components): the static shell prerenders and the authenticated
+ * content streams in per request.
  */
-export default async function ProtectedLayout({ children }: { children: ReactNode }) {
+async function ProtectedContent({ children }: { children: ReactNode }) {
   const result = await getCurrentProfile();
 
   if (result.status === "configured" || result.status === "unauthenticated") {
@@ -74,5 +79,25 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
     <ManagementLayout profile={profile}>{children}</ManagementLayout>
   ) : (
     <EmployeeLayout profile={profile}>{children}</EmployeeLayout>
+  );
+}
+
+function ProtectedFallback() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="flex min-h-screen">
+      <Skeleton className="hidden h-screen w-64 shrink-0 rounded-none md:block" />
+      <div className="flex-1 px-4 py-6 sm:px-6">
+        <Skeleton className="mb-4 h-8 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </div>
+  );
+}
+
+export default function ProtectedLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<ProtectedFallback />}>
+      <ProtectedContent>{children}</ProtectedContent>
+    </Suspense>
   );
 }

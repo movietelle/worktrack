@@ -1,0 +1,114 @@
+"use client";
+
+import { useActionState } from "react";
+import {
+  clockInAction,
+  clockOutAction,
+  type AttendanceActionState,
+} from "@/modules/attendance/actions";
+import {
+  activeBreak,
+  formatDuration,
+  getAttendancePhase,
+  totalBreakMinutes,
+  workedMinutes,
+} from "@/modules/attendance/calculations";
+import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import type { AttendanceWithBreaks } from "@/modules/attendance/types";
+
+const initialState: AttendanceActionState = {};
+
+const phaseLabels: Record<string, string> = {
+  not_started: "Not clocked in",
+  in_progress: "Clocked in",
+  on_break: "On break",
+  completed: "Completed",
+  incomplete: "Incomplete (no clock-out)",
+};
+
+export function AttendancePanel({
+  record,
+  timezone,
+  todayWorkDate,
+}: {
+  record: AttendanceWithBreaks | null;
+  timezone: string;
+  todayWorkDate: string;
+}) {
+  const [inState, inAction, inPending] = useActionState(clockInAction, initialState);
+  const [outState, outAction, outPending] = useActionState(clockOutAction, initialState);
+
+  const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
+  const breaks = record?.breaks ?? [];
+  const currentBreak = activeBreak(breaks);
+  const worked = record ? workedMinutes(record, breaks) : null;
+  const breakTotal = record
+    ? totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at)
+    : 0;
+
+  const error = inState.error ?? outState.error;
+  const success = inState.success ?? outState.success;
+
+  const rows: Array<[string, string]> = record
+    ? [
+        ["Work date", record.work_date],
+        ["Clock in", formatDateTimeInTimezone(record.clock_in_at, timezone)],
+        ["Clock out", record.clock_out_at ? formatDateTimeInTimezone(record.clock_out_at, timezone) : "—"],
+        ["Break duration", formatDuration(breakTotal)],
+        ["Worked", formatDuration(worked)],
+      ]
+    : [];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {success ? <Alert tone="success">{success}</Alert> : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge>{phaseLabels[phase]}</Badge>
+        {record?.status === "corrected" ? <Badge>Corrected</Badge> : null}
+        {currentBreak ? <Badge>Break since {formatDateTimeInTimezone(currentBreak.break_start_at, timezone)}</Badge> : null}
+      </div>
+
+      {record ? (
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+              <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-50">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          You have not clocked in for today ({todayWorkDate}, {timezone}).
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <form action={inAction}>
+          <Button type="submit" disabled={inPending || phase !== "not_started"}>
+            {inPending ? "Clocking in…" : "Clock in"}
+          </Button>
+        </form>
+        <form action={outAction}>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={outPending || phase !== "in_progress"}
+          >
+            {outPending ? "Clocking out…" : "Clock out"}
+          </Button>
+        </form>
+      </div>
+      {phase === "on_break" ? (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Clock-out is unavailable while a break is active. End the break first.
+        </p>
+      ) : null}
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ export function ManagementLayout({ profile, children }: { profile: ProfileRow; c
       profile={profile}
       navItems={[
         { href: "/dashboard", label: "Dashboard" },
+        { href: "/attendance", label: "Attendance" },
         { href: "/employees", label: "Employees" },
         { href: "/departments", label: "Departments" },
         { href: "/profile", label: "My Profile" },

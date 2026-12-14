@@ -9,6 +9,7 @@ export function EmployeeLayout({ profile, children }: { profile: ProfileRow; chi
       profile={profile}
       navItems={[
         { href: "/dashboard", label: "Dashboard" },
+        { href: "/attendance", label: "Attendance" },
         { href: "/profile", label: "My Profile" },
       ]}
     >
