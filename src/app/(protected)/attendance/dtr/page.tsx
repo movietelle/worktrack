@@ -1,0 +1,137 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import { listEmployeesForCaller } from "@/modules/employees/queries";
+import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
+import { formatDuration, summarizeRecords } from "@/modules/attendance/calculations";
+import { todayInTimezone } from "@/lib/dates/timezone";
+import { canAccessManagement } from "@/lib/permissions/roles";
+import { PageHeader, EmptyState } from "@/components/shared/states";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/field";
+import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
+
+export const metadata: Metadata = { title: "Daily Time Record · WorkTrack" };
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+export default async function DtrPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ year?: string; month?: string; employee_id?: string }>;
+}) {
+  const params = await searchParams;
+  const current = await getCurrentProfile();
+  if (!current.profile) return null;
+  const actor = current.profile;
+  const timezone = await getOrganizationTimezone();
+
+  const today = todayInTimezone(timezone);
+  const nowYear = Number(today.slice(0, 4));
+  const nowMonth = Number(today.slice(5, 7));
+  const year = Math.min(2100, Math.max(2000, Number.parseInt(params.year ?? "", 10) || nowYear));
+  const month = Math.min(12, Math.max(1, Number.parseInt(params.month ?? "", 10) || nowMonth));
+
+  const isManagement = canAccessManagement(actor);
+  const visibleEmployees = isManagement ? await listEmployeesForCaller() : [actor];
+  const employeeId = isManagement && params.employee_id ? params.employee_id : actor.id;
+
+  const dtr = await getDTR(employeeId, year, month);
+
+  const prev = new Date(Date.UTC(year, month - 2, 1));
+  const next = new Date(Date.UTC(year, month, 1));
+  const navQs = (d: Date) =>
+    `/attendance/dtr?year=${d.getUTCFullYear()}&month=${d.getUTCMonth() + 1}${isManagement ? `&employee_id=${employeeId}` : ""}`;
+
+  const summary = dtr ? summarizeRecords(dtr.rows) : null;
+  const daysWithout = dtr ? dtr.daysInMonth - dtr.rows.length : 0;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Daily Time Record"
+        description={
+          dtr
+            ? `${dtr.employeeName} · ${dtr.employeeNumber} · ${dtr.departmentName ?? "No department"} · ${MONTHS[month - 1]} ${year} (${timezone})`
+            : "Daily Time Record"
+        }
+      >
+        <div className="flex items-center gap-2 text-sm">
+          <Link href={navQs(prev)} className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">← Previous</Link>
+          <Link href={navQs(next)} className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">Next →</Link>
+          <Link href="/attendance" className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200">Today</Link>
+        </div>
+      </PageHeader>
+
+      <Card>
+        <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
+          {isManagement ? (
+            <div>
+              <Label htmlFor="employee_id">Employee</Label>
+              <Select id="employee_id" name="employee_id" defaultValue={employeeId}>
+                {visibleEmployees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {[e.first_name, e.last_name].filter(Boolean).join(" ") || e.email} ({e.employee_number})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ) : null}
+          <div>
+            <Label htmlFor="month">Month</Label>
+            <Select id="month" name="month" defaultValue={String(month)}>
+              {MONTHS.map((name, i) => (
+                <option key={name} value={i + 1}>{name}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="year">Year</Label>
+            <Input id="year" name="year" type="number" min={2000} max={2100} defaultValue={year} required className="w-28" />
+          </div>
+          <Button type="submit" variant="secondary">View month</Button>
+        </form>
+      </Card>
+
+      {!dtr ? (
+        <Card>
+          <EmptyState title="Employee not visible" description="This employee is outside your authorized scope." />
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Days with records", String(summary?.daysPresent ?? 0)],
+              ["Days without records", String(daysWithout)],
+              ["Completed / incomplete days", `${summary?.completedDays ?? 0} / ${summary?.incompleteDays ?? 0}`],
+              ["Total worked", formatDuration(summary?.totalWorkedMinutes ?? 0)],
+            ].map(([label, value]) => (
+              <Card key={label}>
+                <CardBody>
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+                  <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-50">{value}</p>
+                </CardBody>
+              </Card>
+            ))}
+          </div>
+
+          <Card>
+            <CardHeader
+              title={`${MONTHS[month - 1]} ${year}`}
+              description={`Total break time: ${formatDuration(summary?.totalBreakMinutesAll ?? 0)}. Days without a record are counted above, not fabricated as entries.`}
+            />
+            {dtr.rows.length === 0 ? (
+              <EmptyState title="No attendance this month" description="Recorded days will appear here once attendance exists." />
+            ) : (
+              <AttendanceTable rows={dtr.rows} timezone={timezone} />
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

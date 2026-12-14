@@ -120,6 +120,54 @@ export function getAttendancePhase(
   return "in_progress";
 }
 
+export interface AttendanceSummary {
+  daysPresent: number;
+  completedDays: number;
+  incompleteDays: number;
+  correctedDays: number;
+  totalWorkedMinutes: number;
+  totalBreakMinutesAll: number;
+}
+
+/** Monthly totals over fetched records. Invalid records contribute 0 worked minutes. */
+export function summarizeRecords(
+  records: Array<AttendanceRecordRow & { breaks: AttendanceBreakRow[] }>,
+  asOf: Date = new Date(),
+): AttendanceSummary {
+  let worked = 0;
+  let breaks = 0;
+  let completed = 0;
+  let incomplete = 0;
+  let corrected = 0;
+  for (const r of records) {
+    const w = workedMinutes(r, r.breaks, asOf);
+    if (w !== null) worked += w;
+    breaks += totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at, asOf);
+    if (r.status === "completed") completed += 1;
+    else if (r.status === "incomplete" || (r.status === "in_progress" && !r.clock_out_at)) incomplete += 1;
+    else if (r.status === "corrected") corrected += 1;
+  }
+  return {
+    daysPresent: records.length,
+    completedDays: completed,
+    incompleteDays: incomplete,
+    correctedDays: corrected,
+    totalWorkedMinutes: worked,
+    totalBreakMinutesAll: breaks,
+  };
+}
+
+/** First/last calendar dates (YYYY-MM-DD) for a month. */
+export function monthBounds(year: number, month: number): { from: string; to: string; daysInMonth: number } {
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    from: `${year}-${pad(month)}-01`,
+    to: `${year}-${pad(month)}-${pad(daysInMonth)}`,
+    daysInMonth,
+  };
+}
+
 export function activeBreak(breaks: AttendanceBreakRow[]): AttendanceBreakRow | null {
   return breaks.find((b) => b.break_end_at === null) ?? null;
 }

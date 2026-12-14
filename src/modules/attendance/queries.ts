@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { todayInTimezone, normalizeTimezone } from "@/lib/dates/timezone";
 import type { AttendanceBreakRow, AttendanceWithBreaks } from "./types";
+import { monthBounds } from "./calculations";
 
 /** Organization timezone from organization_settings (Asia/Manila default). */
 export async function getOrganizationTimezone(): Promise<string> {
@@ -71,6 +72,125 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   if (!record) return { record: null, timezone, todayWorkDate };
   const [withBreaks] = await attachBreaks([{ ...record, breaks: [] }]);
   return { record: withBreaks, timezone, todayWorkDate };
+}
+
+export interface MyAttendancePage {
+  items: AttendanceWithBreaks[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Signed-in employee's attendance within a work-date range, paginated (newest first). */
+export async function listMyAttendancePage(opts: {
+  from: string;
+  to: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<MyAttendancePage> {
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 20));
+  const empty: MyAttendancePage = { items: [], total: 0, page, pageSize };
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return empty;
+  const supabase = await createClient();
+  if (!supabase) return empty;
+
+  const start = (page - 1) * pageSize;
+  const { data, count, error } = await supabase
+    .from("attendance_records")
+    .select("*", { count: "exact" })
+    .eq("employee_id", current.profile.id)
+    .gte("work_date", opts.from)
+    .lte("work_date", opts.to)
+    .order("work_date", { ascending: false })
+    .range(start, start + pageSize - 1);
+  if (error || !data) return empty;
+  return {
+    items: await attachBreaks(data.map((r) => ({ ...r, breaks: [] }))),
+    total: count ?? data.length,
+    page,
+    pageSize,
+  };
+}
+
+export interface DtrData {
+  employeeId: string;
+  employeeName: string;
+  employeeNumber: string;
+  departmentName: string | null;
+  timezone: string;
+  year: number;
+  month: number;
+  daysInMonth: number;
+  rows: Array<AttendanceWithBreaks & { hasApprovedAdjustment: boolean; hasPendingAdjustment: boolean }>;
+}
+
+/** DTR for one employee/month. RLS scopes visibility (self, dept manager, admin). */
+export async function getDTR(employeeId: string, year: number, month: number): Promise<DtrData | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const timezone = await getOrganizationTimezone();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, employee_number, first_name, last_name, email, department_id")
+    .eq("id", employeeId)
+    .maybeSingle();
+  if (!profile) return null;
+
+  let departmentName: string | null = null;
+  if (profile.department_id) {
+    const { data: dept } = await supabase
+      .from("departments")
+      .select("name")
+      .eq("id", profile.department_id)
+      .maybeSingle();
+    departmentName = dept?.name ?? null;
+  }
+
+  const { from, to, daysInMonth } = monthBounds(year, month);
+
+  const { data: records } = await supabase
+    .from("attendance_records")
+    .select("*")
+    .eq("employee_id", employeeId)
+    .gte("work_date", from)
+    .lte("work_date", to)
+    .order("work_date", { ascending: true });
+
+  const base = (records ?? []).map((r) => ({ ...r, breaks: [] as AttendanceBreakRow[] }));
+  const withBreaks = await attachBreaks(base);
+
+  const approvedIds = new Set<string>();
+  const pendingIds = new Set<string>();
+  if (withBreaks.length > 0) {
+    const { data: adjustments } = await supabase
+      .from("attendance_adjustments")
+      .select("attendance_id, status")
+      .in("attendance_id", withBreaks.map((r) => r.id));
+    for (const a of adjustments ?? []) {
+      if (a.status === "approved") approvedIds.add(a.attendance_id);
+      if (a.status === "pending") pendingIds.add(a.attendance_id);
+    }
+  }
+
+  return {
+    employeeId,
+    employeeName:
+      [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() || profile.email,
+    employeeNumber: profile.employee_number,
+    departmentName,
+    timezone,
+    year,
+    month,
+    daysInMonth,
+    rows: withBreaks.map((r) => ({
+      ...r,
+      hasApprovedAdjustment: approvedIds.has(r.id),
+      hasPendingAdjustment: pendingIds.has(r.id),
+    })),
+  };
 }
 
 /** Most recent records for the signed-in employee (newest work date first). */
