@@ -1,0 +1,149 @@
+-- pgTAP tests for WorkTrack M2 attendance RLS, controlled RPCs, and the
+-- correction workflow. Run with: supabase test db  (requires local stack/Docker)
+-- All fixtures run inside one transaction and roll back at the end.
+-- NOTE: now() is constant within the transaction, which keeps timestamps
+-- deterministic for transition assertions.
+
+begin;
+select plan(28);
+
+-- ---------------------------------------------------------------- fixtures
+insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
+values
+  ('10000000-0000-0000-0000-000000000001', 'super@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000002', 'admin@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000003', 'manager@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000004', 'employee@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000005', 'other@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb)
+on conflict (id) do nothing;
+
+insert into public.profiles (id, employee_number, email, first_name, last_name, role, employment_status)
+values
+  ('10000000-0000-0000-0000-000000000001', 'EMP-91001', 'super@worktrack.test', 'Sue', 'Per', 'super_admin', 'active'),
+  ('10000000-0000-0000-0000-000000000002', 'EMP-91002', 'admin@worktrack.test', 'Ann', 'Admin', 'admin', 'active'),
+  ('10000000-0000-0000-0000-000000000003', 'EMP-91003', 'manager@worktrack.test', 'Mel', 'Mgr', 'manager', 'active'),
+  ('10000000-0000-0000-0000-000000000004', 'EMP-91004', 'employee@worktrack.test', 'Eve', 'Emp', 'employee', 'active'),
+  ('10000000-0000-0000-0000-000000000005', 'EMP-91005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
+  ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive')
+on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
+
+insert into public.departments (id, code, name) values
+  ('20000000-0000-0000-0000-000000000001', 'OPS', 'Operations'),
+  ('20000000-0000-0000-0000-000000000002', 'ENG', 'Engineering')
+on conflict (id) do nothing;
+
+update public.profiles set department_id = '20000000-0000-0000-0000-000000000001'
+where id in ('10000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004');
+update public.profiles set department_id = '20000000-0000-0000-0000-000000000002'
+where id = '10000000-0000-0000-0000-000000000005';
+
+insert into public.department_managers (department_id, profile_id)
+values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into public.organization_settings (id, name, timezone)
+values (1, 'WorkTrack Test Org', 'Asia/Manila')
+on conflict (id) do nothing;
+
+create or replace function pg_temp.act_as(uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+end
+$$;
+
+-- ------------------------------------------------- employee clock workflow
+select pg_temp.act_as('10000000-0000-0000-0000-000000000004');
+select lives_ok($$ select public.clock_in() $$, 'employee can clock in');
+select throws_ok($$ select public.clock_in() $$, '23514', null, 'duplicate clock-in rejected');
+select lives_ok($$ select public.start_break('lunch') $$, 'employee can start a break');
+select throws_ok($$ select public.start_break('break') $$, '23514', null, 'second concurrent break rejected');
+select throws_ok($$ select public.clock_out() $$, '23514', null, 'clock-out during active break rejected');
+select lives_ok($$ select public.end_break() $$, 'employee can end the break');
+select throws_ok($$ select public.end_break() $$, '23514', null, 'ending a non-active break rejected');
+select lives_ok($$ select public.clock_out() $$, 'employee can clock out');
+select throws_ok($$ select public.clock_out() $$, '23514', null, 'duplicate clock-out rejected');
+
+select results_eq(
+  $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (1) $$, 'employee can read own attendance record');
+select results_eq(
+  $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
+  $$ values (0) $$, 'employee cannot read another employee record');
+select throws_ok(
+  $$ update public.attendance_records set clock_in_at = clock_in_at - interval '1 hour'
+     where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  '42501', null, 'employee cannot directly modify attendance timestamps');
+
+-- ------------------------------------------------------- correction request
+-- now() is transaction-constant, so correct clock-in earlier (forgotten on-time arrival).
+select lives_ok(
+  $$ select public.request_attendance_adjustment(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004'),
+       pg_catalog.now() - interval '10 minutes', null, 'Arrived earlier than recorded') $$,
+  'employee can request a correction');
+select throws_ok(
+  $$ select public.request_attendance_adjustment(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004'),
+       pg_catalog.now() - interval '5 minutes', null, 'second pending request') $$,
+  '23505', null, 'second pending correction for same record rejected');
+select throws_ok(
+  $$ select public.approve_attendance_adjustment(
+       (select id from public.attendance_adjustments where status = 'pending'), 'self approve') $$,
+  '42501', null, 'employee cannot approve own correction');
+
+-- ------------------------------------------------------------- manager flow
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select results_eq(
+  $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (1) $$, 'manager can read assigned-department attendance');
+select lives_ok(
+  $$ select public.approve_attendance_adjustment(
+       (select id from public.attendance_adjustments where status = 'pending'), 'Verified') $$,
+  'manager can approve a correction in their department');
+select results_eq(
+  $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values ('corrected') $$, 'approved correction marks the record corrected');
+select results_eq(
+  $$ select count(*)::int from public.audit_logs where action = 'attendance.adjustment_approved' $$,
+  $$ values (1) $$, 'approval is preserved in audit history');
+
+-- --------------------------------------- other employee + outsider manager
+select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
+select lives_ok($$ select public.clock_in() $$, 'second employee can clock in');
+select lives_ok($$ select public.clock_out() $$, 'second employee can clock out');
+select lives_ok(
+  $$ select public.request_attendance_adjustment(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005'),
+       pg_catalog.now() - interval '30 minutes', null, 'Clocked in earlier than recorded') $$,
+  'second employee can request their own correction');
+
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select throws_ok(
+  $$ select public.approve_attendance_adjustment(
+       (select id from public.attendance_adjustments where requested_by = '10000000-0000-0000-0000-000000000005'), 'x') $$,
+  '42501', null, 'manager cannot approve corrections outside their department');
+
+select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
+select results_eq(
+  $$ select count(*)::int from public.attendance_records $$,
+  $$ values (2) $$, 'admin can read organization-wide attendance');
+select lives_ok(
+  $$ select public.reject_attendance_adjustment(
+       (select id from public.attendance_adjustments where requested_by = '10000000-0000-0000-0000-000000000005'), 'Not verified') $$,
+  'admin can reject a correction');
+select results_eq(
+  $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
+  $$ values ('completed') $$, 'rejected correction leaves the record unchanged');
+
+-- ------------------------------------------------------------------ inactive
+select pg_temp.act_as('10000000-0000-0000-0000-000000000006');
+select throws_ok($$ select public.clock_in() $$, '42501', null, 'inactive employee cannot clock in');
+select results_eq(
+  $$ select count(*)::int from public.attendance_records $$,
+  $$ values (0) $$, 'inactive employee cannot read attendance');
+
+select * from finish();
+rollback;
