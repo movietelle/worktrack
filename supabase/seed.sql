@@ -6,9 +6,3 @@
 insert into public.organization_settings (id, name, timezone)
 values (1, 'WorkTrack Organization', 'Asia/Manila')
 on conflict (id) do nothing;
-
-insert into public.departments (code, name, description) values
-  ('OPS', 'Operations', 'Core operations and administration'),
-  ('ENG', 'Engineering', 'Software development'),
-  ('HR', 'People & Culture', 'Human resources')
-on conflict do nothing;
