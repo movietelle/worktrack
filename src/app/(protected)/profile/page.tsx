@@ -1,15 +1,26 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
-import { PageHeader } from "@/components/shared/states";
+import { PageHeader, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { ProfileForm } from "@/modules/auth/components/profile-form";
 
 export const metadata: Metadata = { title: "My Profile · WorkTrack" };
 
-export default async function ProfilePage() {
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <ProfilePageInner />
+    </Suspense>
+  );
+}
+
+async function ProfilePageInner() {
+  await io();
   const current = await getCurrentProfile();
   if (!current.profile) return null;
   const profile = current.profile;

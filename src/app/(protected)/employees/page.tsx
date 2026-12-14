@@ -1,16 +1,27 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import { canAdministrateProfile, canAccessManagement, employmentStatusLabel, isAdmin, roleLabel } from "@/lib/permissions/roles";
-import { PageHeader, EmptyState } from "@/components/shared/states";
+import { PageHeader, EmptyState, Skeleton } from "@/components/shared/states";
 import { Card } from "@/components/ui/card";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { EmployeeAdminForm } from "@/modules/employees/components/employee-admin-form";
 
 export const metadata: Metadata = { title: "Employees · WorkTrack" };
 
-export default async function EmployeesPage() {
+export default function EmployeesPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <EmployeesPageInner />
+    </Suspense>
+  );
+}
+
+async function EmployeesPageInner() {
+  await io();
   const current = await getCurrentProfile();
   if (!current.profile) return null;
   const actor = current.profile;

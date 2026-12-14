@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { logoutAction } from "@/modules/auth/actions";
@@ -21,6 +22,10 @@ import { Skeleton } from "@/components/shared/states";
  * content streams in per request.
  */
 async function ProtectedContent({ children }: { children: ReactNode }) {
+  // Gate profile resolution behind io(): cookies() can resolve during
+  // runtime prerendering, after which synchronous reads inside auth
+  // helpers would trip the blocking-prerender-current-time error.
+  await io();
   const result = await getCurrentProfile();
 
   if (result.status === "configured" || result.status === "unauthenticated") {

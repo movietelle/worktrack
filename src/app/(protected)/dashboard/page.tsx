@@ -1,15 +1,29 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement, roleLabel, employmentStatusLabel } from "@/lib/permissions/roles";
-import { PageHeader } from "@/components/shared/states";
+import { PageHeader, Skeleton } from "@/components/shared/states";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, RoleBadge, StatusBadge } from "@/components/ui/badge";
 
 export const metadata: Metadata = { title: "Dashboard · WorkTrack" };
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <DashboardPageInner />
+    </Suspense>
+  );
+}
+
+async function DashboardPageInner() {
+  // Cache Components: cookies() resolving during runtime prerender does not
+  // by itself defer later synchronous reads (incl. inside auth helpers), so
+  // gate the whole request-data path behind io() inside this Suspense.
+  await io();
   const current = await getCurrentProfile();
   if (!current.profile) return null;
   const profile = current.profile;
