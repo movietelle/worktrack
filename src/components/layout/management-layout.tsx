@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isAdmin } from "@/lib/permissions/roles";
 import type { ProfileRow } from "@/types/database";
 import { AppShell } from "./app-shell";
 
@@ -17,6 +18,12 @@ export function ManagementLayout({
         { href: "/dashboard", label: "Dashboard" },
         { href: "/attendance", label: "Attendance" },
         { href: "/employees", label: "Employees" },
+        { href: "/github/activity", label: "GitHub Activity" },
+        // Configuration (installations, mappings, retries) is admin-only;
+        // managers reach monitoring through GitHub Activity instead.
+        ...(isAdmin(profile)
+          ? [{ href: "/admin/github", label: "GitHub Integration" }]
+          : []),
         { href: "/profile", label: "My Profile" },
       ]}
     >
