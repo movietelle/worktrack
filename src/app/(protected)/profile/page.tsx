@@ -9,7 +9,7 @@ import { employmentStatusLabel, roleLabel } from "@/lib/permissions/roles";
 import { ProfileForm } from "@/modules/auth/components/profile-form";
 import { getCurrentProfile } from "@/modules/auth/queries";
 
-export const metadata: Metadata = { title: "My Profile · WorkTrack" };
+export const metadata: Metadata = { title: "My Profile" };
 
 export default function ProfilePage() {
   return (

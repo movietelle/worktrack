@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -7,8 +8,12 @@ import { Skeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { NOINDEX_ROBOTS } from "@/lib/seo/site";
 import { logoutAction } from "@/modules/auth/actions";
 import { getCurrentProfile } from "@/modules/auth/queries";
+
+// Authenticated pages must never appear in search results.
+export const metadata: Metadata = { robots: NOINDEX_ROBOTS };
 
 /**
  * Protected layout: resolves the employee profile server-side.

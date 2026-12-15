@@ -127,6 +127,12 @@ Module rules are in [`src/modules/README.md`](src/modules/README.md).
 - `tests/e2e/`: login and attendance pages. Unauthenticated redirects run anywhere. Signed-in flows are `test.fixme` until a seeded local Supabase stack is wired into CI.
 - `supabase/tests/rls_policies.sql`, `attendance_rls.sql`, `github_rls.sql`: pgTAP tests against the local stack. Run them with `npm run db:test`. They need Docker and are not mocked.
 
+## SEO and crawling
+
+WorkTrack is private, so search engines should only ever see `/login`. Authenticated pages and `/api/*` routes are `noindex` (metadata in `src/lib/seo/site.ts`, plus an `X-Robots-Tag` header from `next.config.ts`) and disallowed in `robots.txt`. `sitemap.xml` lists only `/login`. The login page has a canonical URL, which consolidates `/login?next=...` variants.
+
+Set `NEXT_PUBLIC_SITE_URL` to the production origin (see `.env.example`). It feeds `metadataBase`, canonical and Open Graph URLs, `robots.txt`, and `sitemap.xml`. Without it, canonicals fall back to `VERCEL_URL` on Vercel previews and `http://localhost:3000` locally.
+
 ## Environment variables
 
 See `.env.example`. The service-role key is a secret. It stays server-side and is never exposed to the browser.

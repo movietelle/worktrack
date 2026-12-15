@@ -15,7 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 
-export const metadata: Metadata = { title: "Dashboard · WorkTrack" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (

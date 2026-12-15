@@ -33,7 +33,7 @@ import {
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
-export const metadata: Metadata = { title: "Attendance · WorkTrack" };
+export const metadata: Metadata = { title: "Attendance" };
 
 const MGMT_PAGE_SIZE = 20;
 

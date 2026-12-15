@@ -20,7 +20,7 @@ import {
 } from "@/modules/github/queries";
 import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
 
-export const metadata: Metadata = { title: "GitHub activity · WorkTrack" };
+export const metadata: Metadata = { title: "GitHub activity" };
 
 type GitHubActivityPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

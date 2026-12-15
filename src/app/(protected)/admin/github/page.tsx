@@ -39,7 +39,7 @@ import {
   listUnmappedGitHubActors,
 } from "@/modules/github/queries";
 
-export const metadata: Metadata = { title: "GitHub integration · WorkTrack" };
+export const metadata: Metadata = { title: "GitHub integration" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   forbidden: "Only administrators can perform that action.",

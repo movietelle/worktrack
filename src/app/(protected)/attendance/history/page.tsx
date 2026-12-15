@@ -17,7 +17,7 @@ import {
   listMyAttendancePage,
 } from "@/modules/attendance/queries";
 
-export const metadata: Metadata = { title: "Attendance History · WorkTrack" };
+export const metadata: Metadata = { title: "Attendance History" };
 
 const PAGE_SIZE = 20;
 

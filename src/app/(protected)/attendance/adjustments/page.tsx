@@ -26,7 +26,7 @@ import {
 import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = {
-  title: "Attendance Corrections · WorkTrack",
+  title: "Attendance Corrections",
 };
 
 function shiftDate(iso: string, days: number): string {

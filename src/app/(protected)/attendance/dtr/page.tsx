@@ -23,7 +23,7 @@ import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
-export const metadata: Metadata = { title: "Daily Time Record · WorkTrack" };
+export const metadata: Metadata = { title: "Daily Time Record" };
 
 const MONTHS = [
   "January",

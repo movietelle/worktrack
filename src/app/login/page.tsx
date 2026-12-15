@@ -7,7 +7,36 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { safeNextPath } from "@/lib/supabase/middleware";
 import { LoginForm } from "@/modules/auth/components/login-form";
 
-export const metadata: Metadata = { title: "Sign in · WorkTrack" };
+const LOGIN_DESCRIPTION =
+  "Sign in to WorkTrack, your organization's attendance and Daily Time Record system.";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: LOGIN_DESCRIPTION,
+  // The only public page. Canonical consolidates /login?next=... variants.
+  alternates: { canonical: "/login" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
+  openGraph: {
+    type: "website",
+    siteName: "WorkTrack",
+    title: "Sign in · WorkTrack",
+    description: LOGIN_DESCRIPTION,
+    url: "/login",
+    locale: "en_PH",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "WorkTrack",
+      },
+    ],
+  },
+};
 
 async function LoginContent({
   searchParams,

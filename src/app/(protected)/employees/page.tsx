@@ -21,7 +21,7 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 import { EmployeeAdminForm } from "@/modules/employees/components/employee-admin-form";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
-export const metadata: Metadata = { title: "Employees · WorkTrack" };
+export const metadata: Metadata = { title: "Employees" };
 
 export default function EmployeesPage() {
   return (

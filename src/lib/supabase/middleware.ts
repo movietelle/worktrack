@@ -24,6 +24,26 @@ export function isSessionBypassPath(pathname: string): boolean {
   );
 }
 
+/**
+ * Public metadata routes (robots.txt, sitemap, manifest, generated images).
+ * They must be served without a session and without a redirect to /login:
+ * crawlers, link previewers, and browsers fetch them directly. Unlike
+ * PUBLIC_PATHS, logged-in users are not redirected away from these either.
+ */
+export const METADATA_PATHS = [
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+  "/opengraph-image",
+  "/twitter-image",
+  "/apple-icon",
+  "/favicon.ico",
+] as const;
+
+export function isMetadataPath(pathname: string): boolean {
+  return (METADATA_PATHS as readonly string[]).includes(pathname);
+}
+
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
@@ -52,8 +72,12 @@ export async function updateSession(request: NextRequest) {
 
   // Machine endpoints authenticate by signature/shared secret, never by
   // session cookie — skip the session refresh (a network call to Supabase
-  // Auth) entirely for them.
-  if (isSessionBypassPath(request.nextUrl.pathname)) {
+  // Auth) entirely for them. Metadata routes are public and must never be
+  // redirected to /login either.
+  if (
+    isSessionBypassPath(request.nextUrl.pathname) ||
+    isMetadataPath(request.nextUrl.pathname)
+  ) {
     return response;
   }
 
