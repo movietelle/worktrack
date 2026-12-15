@@ -101,7 +101,9 @@ and `/attendance/adjustments` (correction requests + review queue).
   approvals apply atomically with the original values preserved in the snapshot + `audit_logs`.
 - **Acknowledgement.** Managers/admins can acknowledge a completed day's reported hours
   (never their own record); the acknowledgement (by whom, when) shows on attendance/DTR views
-  and is cleared if an approved correction later changes the hours.
+  and is cleared if an approved correction later changes the hours. A monthly DTR can be
+  printed (browser print / save-as-PDF) only once every recorded day in that month is
+  acknowledged — the gate is enforced in both the DTR page button and the print view.
 - **Security.** RLS is enabled on all three tables with SELECT-only grants for authenticated
   users; every write is an RPC that re-checks the active actor, ownership, and reviewer role.
   Inactive/suspended accounts cannot read or mutate attendance data. Clock-in, clock-out, break

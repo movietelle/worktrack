@@ -5,6 +5,7 @@ import {
   monthBounds,
   summarizeRecords,
   totalBreakMinutes,
+  unacknowledgedDays,
   workedMinutes,
 } from "@/modules/attendance/calculations";
 import { attendanceErrorMessage } from "@/modules/attendance/errors";
@@ -176,6 +177,24 @@ describe("summarizeRecords / monthBounds", () => {
       daysInMonth: 29,
     });
     expect(monthBounds(2026, 1).to).toBe("2026-01-31");
+  });
+});
+
+describe("unacknowledgedDays", () => {
+  it("counts recorded days without an acknowledgement", () => {
+    expect(unacknowledgedDays([])).toBe(0);
+    expect(
+      unacknowledgedDays([
+        record({ acknowledged_at: "2026-01-05T18:00:00.000Z" }),
+        record(),
+        record({ status: "in_progress", clock_out_at: null }),
+      ]),
+    ).toBe(2);
+    expect(
+      unacknowledgedDays([
+        record({ acknowledged_at: "2026-01-05T18:00:00.000Z" }),
+      ]),
+    ).toBe(0);
   });
 });
 

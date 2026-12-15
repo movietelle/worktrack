@@ -11,6 +11,7 @@ import { canAccessManagement } from "@/lib/permissions/roles";
 import {
   formatDuration,
   summarizeRecords,
+  unacknowledgedDays,
 } from "@/modules/attendance/calculations";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
@@ -95,6 +96,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
 
   const summary = dtr ? summarizeRecords(dtr.rows, now) : null;
   const daysWithout = dtr ? dtr.daysInMonth - dtr.rows.length : 0;
+  const unacknowledged = dtr ? unacknowledgedDays(dtr.rows) : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,8 +127,39 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
           >
             Today
           </Link>
+          {dtr ? (
+            unacknowledged > 0 ? (
+              <span
+                aria-disabled="true"
+                title="All recorded days must be acknowledged before printing"
+                className="inline-flex h-10 cursor-not-allowed items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-400 dark:border-slate-600 dark:bg-slate-900"
+              >
+                Print DTR
+              </span>
+            ) : (
+              <form method="get" action="/attendance/dtr/print">
+                <input type="hidden" name="year" value={year} />
+                <input type="hidden" name="month" value={month} />
+                {isManagement ? (
+                  <input type="hidden" name="employee_id" value={employeeId} />
+                ) : null}
+                <Button type="submit" variant="secondary">
+                  Print DTR
+                </Button>
+              </form>
+            )
+          ) : null}
         </div>
       </PageHeader>
+
+      {dtr && unacknowledged > 0 ? (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Printing is blocked until all recorded days are acknowledged:{" "}
+          {unacknowledged} of {dtr.rows.length} recorded day(s) still{" "}
+          {unacknowledged === 1 ? "needs" : "need"} acknowledgement by a
+          manager/admin.
+        </p>
+      ) : null}
 
       <Card>
         <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">

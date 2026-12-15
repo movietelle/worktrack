@@ -171,6 +171,17 @@ export function summarizeRecords(
   };
 }
 
+/**
+ * Recorded days not yet acknowledged by a manager/admin. A monthly DTR
+ * may be printed only when this is 0 (days without records don't count —
+ * they are not entries and can never be acknowledged).
+ */
+export function unacknowledgedDays(
+  records: Array<Pick<AttendanceRecordRow, "acknowledged_at">>,
+): number {
+  return records.filter((r) => !r.acknowledged_at).length;
+}
+
 /** First/last calendar dates (YYYY-MM-DD) for a month. */
 export function monthBounds(
   year: number,
