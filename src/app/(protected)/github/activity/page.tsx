@@ -3,7 +3,9 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Label, Select } from "@/components/ui/field";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { ActivityList } from "@/modules/github/components/activity-list";
 import { canMonitorGitHub } from "@/modules/github/permissions";
@@ -16,27 +18,54 @@ import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
 
 export const metadata: Metadata = { title: "GitHub activity · WorkTrack" };
 
-export default function GitHubActivityPage() {
+type GitHubActivityPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default function GitHubActivityPage(props: GitHubActivityPageProps) {
   return (
     <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-      <GitHubActivityPageInner />
+      <GitHubActivityPageInner {...props} />
     </Suspense>
   );
 }
 
-async function GitHubActivityPageInner() {
+async function GitHubActivityPageInner({
+  searchParams,
+}: GitHubActivityPageProps) {
   await io();
+  const params = await searchParams;
+  const employeeParam = params.employee;
+  const employeeIdParam = Array.isArray(employeeParam)
+    ? employeeParam[0]
+    : employeeParam;
+
   const current = await getCurrentProfile();
   if (!current.profile) return null;
   const actor = current.profile;
   const seesAll = canMonitorGitHub(actor);
 
-  const [identity, activities, labels] = await Promise.all([
+  const labels = seesAll
+    ? await listGitHubIdentityLabels()
+    : new Map<string, string>();
+  // Only managers/admins may filter, and only by a visible employee.
+  const selectedEmployeeId =
+    seesAll && employeeIdParam && labels.has(employeeIdParam)
+      ? employeeIdParam
+      : null;
+  const selectedEmployeeName = selectedEmployeeId
+    ? labels.get(selectedEmployeeId)
+    : null;
+  const employeeOptions = [...labels.entries()].toSorted((a, b) =>
+    a[1].localeCompare(b[1]),
+  );
+
+  const [identity, activities] = await Promise.all([
     getMyGitHubIdentity(),
-    listRecentGitHubCommits(RECENT_COMMIT_LIMIT),
-    seesAll
-      ? listGitHubIdentityLabels()
-      : Promise.resolve(new Map<string, string>()),
+    listRecentGitHubCommits(
+      RECENT_COMMIT_LIMIT,
+      selectedEmployeeId ?? undefined,
+    ),
   ]);
 
   return (
@@ -79,15 +108,47 @@ async function GitHubActivityPageInner() {
       <Card>
         <CardHeader
           title={seesAll ? "Recent commits" : "Your recent commits"}
-          description="The 10 most recent commits, newest first."
+          description={
+            selectedEmployeeName
+              ? `The 10 most recent commits by ${selectedEmployeeName}, newest first.`
+              : "The 10 most recent commits, newest first."
+          }
         />
+        {seesAll ? (
+          <form
+            method="get"
+            action="/github/activity"
+            className="flex flex-wrap items-end gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700"
+          >
+            <div>
+              <Label htmlFor="employee">Employee</Label>
+              <Select
+                id="employee"
+                name="employee"
+                defaultValue={selectedEmployeeId ?? ""}
+              >
+                <option value="">All employees</option>
+                {employeeOptions.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button type="submit" variant="secondary">
+              Filter
+            </Button>
+          </form>
+        ) : null}
         {activities.length === 0 ? (
           <EmptyState
             title="No commits yet"
             description={
-              seesAll
-                ? "Commits appear after the GitHub App is installed and events are received or reconciled."
-                : "Your attributed commits will appear here once events are synchronized."
+              selectedEmployeeName
+                ? `No attributed commits for ${selectedEmployeeName} yet. They appear once events are received or reconciled under their linked GitHub identity.`
+                : seesAll
+                  ? "Commits appear after the GitHub App is installed and events are received or reconciled."
+                  : "Your attributed commits will appear here once events are synchronized."
             }
           />
         ) : (

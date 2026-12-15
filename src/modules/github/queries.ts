@@ -142,17 +142,19 @@ export async function listRecentGitHubActivities(
  */
 export async function listRecentGitHubCommits(
   limit = RECENT_COMMIT_LIMIT,
+  employeeId?: string,
 ): Promise<GitHubActivityRow[]> {
   const profile = await requireActiveProfile();
   if (!profile) return [];
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data } = await supabase
+  let query = supabase
     .from("github_activities")
     .select("*")
     .eq("activity_type", "commit")
-    .order("occurred_at", { ascending: false })
-    .limit(limit);
+    .order("occurred_at", { ascending: false });
+  if (employeeId) query = query.eq("employee_id", employeeId);
+  const { data } = await query.limit(limit);
   return (data ?? []) as GitHubActivityRow[];
 }
 
