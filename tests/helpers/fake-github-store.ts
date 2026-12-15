@@ -129,6 +129,10 @@ export class FakeGitHubStore implements GitHubStore {
     return created;
   }
 
+  async listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>> {
+    return new Set(dedupeKeys.filter((k) => this.activities.has(k)));
+  }
+
   async applyInstallationEvent(
     payload: Record<string, unknown>,
   ): Promise<void> {

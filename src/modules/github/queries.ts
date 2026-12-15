@@ -121,6 +121,35 @@ export async function listGitHubRepositories(
   return (data ?? []) as GitHubRepositoryRow[];
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * IDs of profiles with role=employee visible to the caller (via the
+ * restricted directory view). Managers/admins do no GitHub work, so
+ * activity feeds only include commits attributed to these employees
+ * (plus unattributed commits, which may belong to not-yet-linked staff).
+ */
+export async function listGitHubEmployeeIds(): Promise<string[]> {
+  const profile = await requireActiveProfile();
+  if (!profile) return [];
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("employee_directory")
+    .select("id")
+    .eq("role", "employee");
+  return (data ?? [])
+    .map((r) => String((r as { id: unknown }).id))
+    .filter((id) => UUID_RE.test(id));
+}
+
+function employeeOrUnattributedFilter(employeeIds: string[]): string {
+  if (employeeIds.length === 0) return "employee_id.is.null";
+  const quoted = employeeIds.map((id) => `"${id}"`).join(",");
+  return `employee_id.is.null,employee_id.in.(${quoted})`;
+}
+
 export async function listRecentGitHubActivities(
   limit = 50,
 ): Promise<GitHubActivityRow[]> {
@@ -128,9 +157,11 @@ export async function listRecentGitHubActivities(
   if (!profile) return [];
   const supabase = await createClient();
   if (!supabase) return [];
+  const employeeIds = await listGitHubEmployeeIds();
   const { data } = await supabase
     .from("github_activities")
     .select("*")
+    .or(employeeOrUnattributedFilter(employeeIds))
     .order("occurred_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as GitHubActivityRow[];
@@ -148,12 +179,18 @@ export async function listRecentGitHubCommits(
   if (!profile) return [];
   const supabase = await createClient();
   if (!supabase) return [];
+  const employeeIds = await listGitHubEmployeeIds();
+  if (employeeId && !employeeIds.includes(employeeId)) return [];
   let query = supabase
     .from("github_activities")
     .select("*")
     .eq("activity_type", "commit")
     .order("occurred_at", { ascending: false });
-  if (employeeId) query = query.eq("employee_id", employeeId);
+  if (employeeId) {
+    query = query.eq("employee_id", employeeId);
+  } else {
+    query = query.or(employeeOrUnattributedFilter(employeeIds));
+  }
   const { data } = await query.limit(limit);
   return (data ?? []) as GitHubActivityRow[];
 }

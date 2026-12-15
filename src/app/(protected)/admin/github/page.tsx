@@ -335,7 +335,7 @@ async function GitHubAdminPageInner(props: {
       <Card>
         <CardHeader
           title="Recent activity"
-          description="Normalized activity across the organization. Unattributed rows need an identity link below."
+          description="Normalized employee activity across the organization (managers/admins excluded). Unattributed rows need an identity link below."
         />
         {activities.length === 0 ? (
           <EmptyState

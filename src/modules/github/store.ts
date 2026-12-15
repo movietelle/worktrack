@@ -64,6 +64,8 @@ export interface GitHubStore {
     githubRepositoryId: number | null,
   ): Promise<string | null>;
   upsertActivities(rows: ActivityInsertRow[]): Promise<number>;
+  /** Dedupe keys already stored, so syncs can skip rewriting known rows. */
+  listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>>;
   applyInstallationEvent(payload: Record<string, unknown>): Promise<void>;
   applyInstallationRepositoriesEvent(
     payload: Record<string, unknown>,
@@ -259,6 +261,20 @@ export class SupabaseGitHubStore implements GitHubStore {
     return data?.length ?? 0;
   }
 
+  async listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>> {
+    if (dedupeKeys.length === 0) return new Set();
+    const { data, error } = await this.db
+      .from("github_activities")
+      .select("dedupe_key")
+      .in("dedupe_key", dedupeKeys);
+    if (error) throw new Error(error.message);
+    return new Set(
+      (data ?? []).map((r) =>
+        String((r as { dedupe_key: unknown }).dedupe_key),
+      ),
+    );
+  }
+
   private async installationUuidByGitHubId(
     githubInstallationId: number | null,
   ): Promise<string | null> {
@@ -372,25 +388,19 @@ export class SupabaseGitHubStore implements GitHubStore {
     const cutoff = new Date(
       Date.now() - retentionDays * 24 * 60 * 60 * 1000,
     ).toISOString();
-    // Select candidates first (jsonb emptiness is checked in JS, avoiding
-    // fragile PostgREST jsonb comparison filters), then blank by ID.
+    // Filter already-blanked payloads in the database (payload <> '{}')
+    // and select only IDs, so repeated runs don't re-transfer (or stall
+    // on) rows that were purged by earlier runs.
     const { data, error } = await this.db
       .from("github_webhook_deliveries")
-      .select("id, payload")
+      .select("id")
       .in("status", ["processed", "ignored"])
       .lt("received_at", cutoff)
+      .neq("payload", "{}")
+      .order("received_at", { ascending: true })
       .limit(500);
     if (error) throw new Error(error.message);
-    const ids = (data ?? [])
-      .filter((row) => {
-        const payload = (row as Record<string, unknown>).payload;
-        return (
-          payload !== null &&
-          payload !== undefined &&
-          !(typeof payload === "object" && Object.keys(payload).length === 0)
-        );
-      })
-      .map((row) => String((row as Record<string, unknown>).id));
+    const ids = (data ?? []).map((row) => String((row as { id: unknown }).id));
     if (ids.length === 0) return 0;
     const { error: updateError } = await this.db
       .from("github_webhook_deliveries")

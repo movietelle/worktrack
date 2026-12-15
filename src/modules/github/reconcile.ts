@@ -74,6 +74,11 @@ export async function reconcileInstallation(
   }
   repoCount = repos.length;
 
+  // Run-wide caches: identity upserts and employee lookups are shared
+  // across repositories instead of repeating per repo.
+  const employeeCache = new Map<number, string | null>();
+  const seenActors = new Set<number>();
+
   let succeededRepos = 0;
   for (const repo of repos) {
     try {
@@ -83,15 +88,21 @@ export async function reconcileInstallation(
         repo.name,
         { sinceIso, maxCommits },
       );
-      const employeeCache = new Map<number, string | null>();
-      const seenActors = new Set<number>();
-      const rows: ActivityInsertRow[] = [];
-      for (const commit of commits) {
-        const draft = normalizeApiCommit(
+      const drafts = commits.map((commit) =>
+        normalizeApiCommit(
           commit,
           repo.githubRepositoryId,
           installation.githubInstallationId,
-        );
+        ),
+      );
+      // Skip commits already stored (most hourly runs find none new):
+      // no identity writes or activity upserts for known dedupe keys.
+      const existingKeys = await store.listExistingActivityKeys(
+        drafts.map((d) => d.dedupeKey),
+      );
+      const rows: ActivityInsertRow[] = [];
+      for (const draft of drafts) {
+        if (existingKeys.has(draft.dedupeKey)) continue;
         const hasActor =
           draft.githubActorId !== null && Boolean(draft.githubUsername);
         let employeeId: string | null = null;

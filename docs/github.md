@@ -68,7 +68,7 @@ installation tokens never reach the browser:
 
 ### Reconciliation
 
-Scheduled every 15 minutes (see SQL below), the cron endpoint:
+Scheduled hourly (see SQL below), the cron endpoint:
 
 1. drains pending deliveries,
 2. purges webhook payloads older than the retention window,
@@ -164,7 +164,7 @@ responses (`tests/helpers/fake-github-store.ts`, mocked `fetch`).
    ```sql
    select cron.schedule(
      'worktrack-github-reconcile',
-     '*/15 * * * *',
+     '0 * * * *',
      $$
      select net.http_post(
        url := 'https://<your-app-domain>/api/github/cron/reconcile',

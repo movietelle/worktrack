@@ -188,6 +188,34 @@ describe("GitHubClient", () => {
     );
   });
 
+  it("reuses a cached installation token across calls until expiry", async () => {
+    let tokenCalls = 0;
+    let commitCalls = 0;
+    const fetchFn = vi.fn<
+      (url: string | URL | Request, init?: RequestInit) => Promise<Response>
+    >(async (url) => {
+      const path = String(url);
+      if (path.endsWith("/access_tokens")) {
+        tokenCalls += 1;
+        return jsonResponse({
+          token: `ghs_${tokenCalls}`,
+          expires_at: "2099-01-01T00:00:00Z",
+        });
+      }
+      commitCalls += 1;
+      return jsonResponse([]);
+    });
+    const client = makeClient(fetchFn as typeof fetch);
+    await client.listRecentCommits(555001, "acme", "api", {
+      sinceIso: "2026-12-07T00:00:00.000Z",
+    });
+    await client.listRecentCommits(555001, "acme", "web", {
+      sinceIso: "2026-12-07T00:00:00.000Z",
+    });
+    expect(commitCalls).toBe(2);
+    expect(tokenCalls).toBe(1);
+  });
+
   it("surfaces rate limiting as GitHubRateLimitError", async () => {
     const fetchFn = vi.fn<
       (url: string | URL | Request, init?: RequestInit) => Promise<Response>

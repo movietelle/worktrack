@@ -11,6 +11,7 @@ import { ActivityList } from "@/modules/github/components/activity-list";
 import { canMonitorGitHub } from "@/modules/github/permissions";
 import {
   getMyGitHubIdentity,
+  listGitHubEmployeeIds,
   listGitHubIdentityLabels,
   listRecentGitHubCommits,
 } from "@/modules/github/queries";
@@ -45,20 +46,25 @@ async function GitHubActivityPageInner({
   const actor = current.profile;
   const seesAll = canMonitorGitHub(actor);
 
-  const labels = seesAll
-    ? await listGitHubIdentityLabels()
-    : new Map<string, string>();
-  // Only managers/admins may filter, and only by a visible employee.
+  const [labels, employeeIds] = await Promise.all([
+    seesAll
+      ? listGitHubIdentityLabels()
+      : Promise.resolve(new Map<string, string>()),
+    seesAll ? listGitHubEmployeeIds() : Promise.resolve([] as string[]),
+  ]);
+  const employeeIdSet = new Set(employeeIds);
+  // Only managers/admins may filter, and only by a role=employee profile
+  // (managers/admins do no GitHub work, so they are not filter options).
   const selectedEmployeeId =
-    seesAll && employeeIdParam && labels.has(employeeIdParam)
+    seesAll && employeeIdParam && employeeIdSet.has(employeeIdParam)
       ? employeeIdParam
       : null;
   const selectedEmployeeName = selectedEmployeeId
     ? labels.get(selectedEmployeeId)
     : null;
-  const employeeOptions = [...labels.entries()].toSorted((a, b) =>
-    a[1].localeCompare(b[1]),
-  );
+  const employeeOptions = employeeIds
+    .map((id) => [id, labels.get(id) ?? id] as const)
+    .toSorted((a, b) => a[1].localeCompare(b[1]));
 
   const [identity, activities] = await Promise.all([
     getMyGitHubIdentity(),

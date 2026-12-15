@@ -85,6 +85,11 @@ export class GitHubClient {
   private readonly apiBaseUrl: string;
   private readonly fetchFn: FetchFn;
   private readonly nowSeconds: () => number;
+  /** Installation tokens minted by this client instance, reused until expiry. */
+  private readonly installationTokens = new Map<
+    number,
+    { token: string; expiresAtMs: number }
+  >();
 
   constructor(deps: GitHubClientDeps) {
     this.appId = deps.appId;
@@ -175,7 +180,9 @@ export class GitHubClient {
     };
   }
 
-  async createInstallationToken(githubInstallationId: number): Promise<string> {
+  private async mintInstallationToken(
+    githubInstallationId: number,
+  ): Promise<{ token: string; expiresAtMs: number }> {
     const { body } = await this.request(
       `/app/installations/${githubInstallationId}/access_tokens`,
       { method: "POST", token: this.appJwt(), body: {} },
@@ -184,23 +191,52 @@ export class GitHubClient {
     if (!token) {
       throw new GitHubApiError(502, "Installation token missing in response");
     }
-    return token;
+    const expires = str(record(body).expires_at);
+    const parsed = expires ? Date.parse(expires) : Number.NaN;
+    return { token, expiresAtMs: Number.isFinite(parsed) ? parsed : 0 };
+  }
+
+  async createInstallationToken(githubInstallationId: number): Promise<string> {
+    return (await this.mintInstallationToken(githubInstallationId)).token;
   }
 
   /**
-   * Run `fn` with a fresh installation token; on a 401 (expired token /
-   * permission change) mint a new token and retry exactly once.
+   * Reuse a cached installation token until shortly before it expires, so
+   * a sync run touching many repositories mints one token instead of one
+   * per repository/operation. Pass `forceRefresh` after a 401.
+   */
+  private async installationToken(
+    githubInstallationId: number,
+    forceRefresh = false,
+  ): Promise<string> {
+    const nowMs = this.nowSeconds() * 1000;
+    const cached = this.installationTokens.get(githubInstallationId);
+    if (!forceRefresh && cached && cached.expiresAtMs - nowMs > 60_000) {
+      return cached.token;
+    }
+    const minted = await this.mintInstallationToken(githubInstallationId);
+    if (minted.expiresAtMs > nowMs) {
+      this.installationTokens.set(githubInstallationId, minted);
+    } else {
+      this.installationTokens.delete(githubInstallationId);
+    }
+    return minted.token;
+  }
+
+  /**
+   * Run `fn` with a cached installation token; on a 401 (expired token /
+   * permission change) force-refresh the token and retry exactly once.
    */
   private async withInstallationToken<T>(
     githubInstallationId: number,
     fn: (token: string) => Promise<T>,
   ): Promise<T> {
-    let token = await this.createInstallationToken(githubInstallationId);
+    let token = await this.installationToken(githubInstallationId);
     try {
       return await fn(token);
     } catch (error) {
       if (error instanceof GitHubApiError && error.status === 401) {
-        token = await this.createInstallationToken(githubInstallationId);
+        token = await this.installationToken(githubInstallationId, true);
         return fn(token);
       }
       throw error;
