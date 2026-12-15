@@ -34,11 +34,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fbfe" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e17" },
-  ],
+  colorScheme: "light",
+  themeColor: "#f8fbfe",
 };
 
 export const metadata: Metadata = {
