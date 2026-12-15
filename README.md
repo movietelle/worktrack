@@ -99,6 +99,9 @@ and `/attendance/adjustments` (correction requests + review queue).
   admins/super admins review organization-wide. Nobody approves their
   own request, managers never edit records directly, rejections never change the record, and
   approvals apply atomically with the original values preserved in the snapshot + `audit_logs`.
+- **Acknowledgement.** Managers/admins can acknowledge a completed day's reported hours
+  (never their own record); the acknowledgement (by whom, when) shows on attendance/DTR views
+  and is cleared if an approved correction later changes the hours.
 - **Security.** RLS is enabled on all three tables with SELECT-only grants for authenticated
   users; every write is an RPC that re-checks the active actor, ownership, and reviewer role.
   Inactive/suspended accounts cannot read or mutate attendance data. Clock-in, clock-out, break

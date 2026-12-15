@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { zonedWallTimeToInstant } from "@/lib/dates/timezone";
+import { canAccessManagement } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { attendanceErrorMessage } from "./errors";
 import { getOrganizationTimezone } from "./queries";
 import {
+  acknowledgeAttendanceSchema,
   correctionRequestSchema,
   reviewAdjustmentSchema,
 } from "./validations/attendance";
@@ -168,6 +170,33 @@ export async function requestAdjustmentAction(
   if (error) return { error: attendanceErrorMessage(error) };
   revalidateAttendance();
   return { success: "Correction request submitted for review." };
+}
+
+/** Acknowledge a completed day's reported hours (managers/admins, not own records). */
+export async function acknowledgeAttendanceAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor)
+    return { error: "Your session is not active. Please sign in again." };
+  if (!canAccessManagement(actor))
+    return { error: "Only managers and administrators can acknowledge hours." };
+
+  const parsed = acknowledgeAttendanceSchema.safeParse({
+    attendance_id: formData.get("attendance_id"),
+  });
+  if (!parsed.success) return { error: "Invalid attendance record." };
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+  const { error } = await supabase.rpc("acknowledge_attendance", {
+    p_attendance_id: parsed.data.attendance_id,
+  });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  return { success: "Hours acknowledged." };
 }
 
 export async function approveAdjustmentAction(

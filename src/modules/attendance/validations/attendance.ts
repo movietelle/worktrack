@@ -64,6 +64,12 @@ export const correctionRequestSchema = z
 
 export type CorrectionRequestInput = z.infer<typeof correctionRequestSchema>;
 
+export const acknowledgeAttendanceSchema = z
+  .object({
+    attendance_id: z.string().uuid("Invalid attendance record"),
+  })
+  .strict();
+
 export const reviewAdjustmentSchema = z
   .object({
     adjustment_id: z.string().uuid("Invalid correction request"),

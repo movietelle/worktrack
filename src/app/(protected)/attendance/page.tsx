@@ -273,6 +273,10 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 asOf={now}
                 showEmployee
                 employeeNames={employeeNames}
+                showAcknowledgement
+                canAcknowledge={isManagement}
+                currentEmployeeId={actor.id}
+                acknowledgerNames={employeeNames}
               />
               <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
                 <span>

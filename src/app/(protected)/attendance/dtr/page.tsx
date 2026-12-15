@@ -78,6 +78,14 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   const employeeId =
     isManagement && params.employee_id ? params.employee_id : actor.id;
 
+  const acknowledgerNames = new Map(
+    visibleEmployees.map((e) => [
+      e.id,
+      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
+        e.employee_number,
+    ]),
+  );
+
   const dtr = await getDTR(employeeId, year, month);
 
   const prev = new Date(Date.UTC(year, month - 2, 1));
@@ -214,7 +222,15 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
                 description="Recorded days will appear here once attendance exists."
               />
             ) : (
-              <AttendanceTable rows={dtr.rows} timezone={timezone} asOf={now} />
+              <AttendanceTable
+                rows={dtr.rows}
+                timezone={timezone}
+                asOf={now}
+                showAcknowledgement
+                canAcknowledge={isManagement && employeeId !== actor.id}
+                currentEmployeeId={actor.id}
+                acknowledgerNames={acknowledgerNames}
+              />
             )}
           </Card>
         </>

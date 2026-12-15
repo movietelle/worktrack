@@ -18,6 +18,15 @@ export function attendanceErrorMessage(
     return "You are not permitted to perform this action.";
   if (msg.includes("already been reviewed"))
     return "This correction request has already been reviewed.";
+  if (msg.includes("acknowledge their own hours"))
+    return "You cannot acknowledge your own hours.";
+  if (msg.includes("only completed attendance can be acknowledged"))
+    return "Only completed attendance can be acknowledged.";
+  if (
+    msg.includes("manager or admin can acknowledge") ||
+    msg.includes("managers and administrators can acknowledge")
+  )
+    return "Only managers and administrators can acknowledge hours.";
   if (msg.includes("own correction") || msg.includes("own records"))
     return "You cannot perform this action on your own request.";
   if (msg.includes("pending"))

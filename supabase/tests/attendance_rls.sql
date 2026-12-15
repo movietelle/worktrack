@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(35);
+select plan(48);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -143,6 +143,60 @@ select lives_ok(
 select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
   $$ values ('corrected') $$, 'rejected correction leaves the record unchanged');
+
+-- ------------------------------------------------------- acknowledgement
+select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
+select throws_ok(
+  $$ select public.acknowledge_attendance(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004')) $$,
+  '42501', null, 'employee cannot acknowledge attendance');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select lives_ok(
+  $$ select public.acknowledge_attendance(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004')) $$,
+  'manager can acknowledge completed hours');
+select results_eq(
+  $$ select acknowledged_by::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values ('10000000-0000-0000-0000-000000000003') $$, 'acknowledgement records the manager');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
+select lives_ok(
+  $$ select public.acknowledge_attendance(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004')) $$,
+  'duplicate acknowledgement is idempotent');
+select results_eq(
+  $$ select acknowledged_by::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values ('10000000-0000-0000-0000-000000000003') $$, 'first acknowledgement is kept');
+-- Managers cannot acknowledge their own hours.
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select lives_ok($$ select public.clock_in() $$, 'manager can clock in');
+select lives_ok($$ select public.clock_out() $$, 'manager can clock out');
+select throws_ok(
+  $$ select public.acknowledge_attendance(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000003')) $$,
+  '42501', null, 'manager cannot acknowledge own hours');
+-- Incomplete (still clocked in) records cannot be acknowledged.
+select pg_temp.act_as('10000000-0000-0000-0000-000000000001');
+select lives_ok($$ select public.clock_in() $$, 'super admin can clock in');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select throws_ok(
+  $$ select public.acknowledge_attendance(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000001')) $$,
+  '23514', null, 'incomplete attendance cannot be acknowledged');
+-- An approved correction changes the hours, so acknowledgement resets.
+select pg_temp.act_as('10000000-0000-0000-0000-000000000004');
+select lives_ok(
+  $$ select public.request_attendance_adjustment(
+       (select id from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004'),
+       pg_catalog.now() - interval '10 minutes', null, 'Hours changed after acknowledgement') $$,
+  'employee can request a correction after acknowledgement');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select lives_ok(
+  $$ select public.approve_attendance_adjustment(
+       (select id from public.attendance_adjustments where requested_by = '10000000-0000-0000-0000-000000000004' and status = 'pending'), 'Verified') $$,
+  'manager can approve the correction');
+select results_eq(
+  $$ select acknowledged_by is null and acknowledged_at is null from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
+  $$ values (true) $$, 'approved correction clears acknowledgement');
 
 -- ------------------------------------------------------------------ inactive
 select pg_temp.act_as('10000000-0000-0000-0000-000000000006');

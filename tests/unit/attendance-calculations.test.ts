@@ -22,6 +22,8 @@ const record = (
   clock_out_method: "manual",
   status: "completed",
   notes: null,
+  acknowledged_by: null,
+  acknowledged_at: null,
   created_at: "2026-01-05T08:00:00.000Z",
   updated_at: "2026-01-05T17:00:00.000Z",
   ...over,

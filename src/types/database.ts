@@ -78,6 +78,8 @@ export interface AttendanceRecordRow {
   clock_out_method: AttendanceMethod | null;
   status: AttendanceStatus;
   notes: string | null;
+  acknowledged_by: string | null;
+  acknowledged_at: string | null;
   created_at: string;
   updated_at: string;
 }

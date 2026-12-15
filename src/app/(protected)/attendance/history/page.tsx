@@ -107,6 +107,7 @@ async function AttendanceHistoryPageInner({
               rows={result.items}
               timezone={timezone}
               asOf={now}
+              showAcknowledgement
             />
             <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
               <span>

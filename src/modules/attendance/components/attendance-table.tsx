@@ -5,6 +5,7 @@ import {
   totalBreakMinutes,
   workedMinutes,
 } from "@/modules/attendance/calculations";
+import { AcknowledgeButton } from "@/modules/attendance/components/acknowledge-button";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 
 function timeOrDash(iso: string | null, timezone: string): string {
@@ -23,6 +24,10 @@ export function AttendanceTable({
   asOf,
   showEmployee = false,
   employeeNames,
+  showAcknowledgement = false,
+  canAcknowledge = false,
+  currentEmployeeId,
+  acknowledgerNames,
 }: {
   rows: Array<
     AttendanceWithBreaks & {
@@ -36,7 +41,14 @@ export function AttendanceTable({
   asOf: Date;
   showEmployee?: boolean;
   employeeNames?: Map<string, string>;
+  /** Render the Acknowledgement column (badge/status for viewers). */
+  showAcknowledgement?: boolean;
+  /** Render Acknowledge buttons where eligible (never on own records). */
+  canAcknowledge?: boolean;
+  currentEmployeeId?: string;
+  acknowledgerNames?: Map<string, string>;
 }) {
+  const showAckColumn = showAcknowledgement || canAcknowledge;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
@@ -65,6 +77,11 @@ export function AttendanceTable({
             <th scope="col" className="px-4 py-2 font-medium">
               Status
             </th>
+            {showAckColumn ? (
+              <th scope="col" className="px-4 py-2 font-medium">
+                Acknowledgement
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -109,6 +126,32 @@ export function AttendanceTable({
                   ) : null}
                 </span>
               </td>
+              {showAckColumn ? (
+                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  {r.acknowledged_at ? (
+                    <div className="flex flex-col gap-1">
+                      <span>
+                        <Badge>Acknowledged</Badge>
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {r.acknowledged_by
+                          ? `${acknowledgerNames?.get(r.acknowledged_by) ?? "Manager/admin"} · `
+                          : ""}
+                        {formatDateTimeInTimezone(r.acknowledged_at, timezone, {
+                          hour: undefined,
+                          minute: undefined,
+                        })}
+                      </span>
+                    </div>
+                  ) : canAcknowledge &&
+                    (r.status === "completed" || r.status === "corrected") &&
+                    r.employee_id !== currentEmployeeId ? (
+                    <AcknowledgeButton attendanceId={r.id} />
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>
