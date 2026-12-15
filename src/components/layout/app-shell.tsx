@@ -28,19 +28,17 @@ export function AppShell({
     profile.email;
 
   const renderUserBlock = () => (
-    <div className="border-t border-stone-200 px-3 py-4 dark:border-stone-700">
+    <div className="border-t border-rule px-3 py-4">
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-800 text-xs font-semibold text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-ink"
         >
           {initials(profile.first_name, profile.last_name)}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-50">
-            {displayName}
-          </p>
-          <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+          <p className="truncate text-sm font-medium text-ink">{displayName}</p>
+          <p className="truncate text-xs text-muted">
             {roleLabel(profile.role)} · {profile.employee_number}
           </p>
         </div>
@@ -54,11 +52,11 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-stone-50 dark:bg-stone-950 md:flex-row">
+    <div className="flex min-h-screen flex-col bg-paper-2 md:flex-row">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-white md:flex dark:border-stone-700 dark:bg-stone-900">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-paper md:flex">
         <div className="px-5 py-5">
-          <p className="text-base font-semibold tracking-tight text-stone-900 dark:text-stone-50">
+          <p className="font-display text-base font-semibold text-ink">
             WorkTrack
           </p>
         </div>

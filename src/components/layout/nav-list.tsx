@@ -29,8 +29,8 @@ export function NavList({
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "rounded-md bg-emerald-800 px-3 py-2 text-sm font-medium text-white"
-                : "rounded-md px-3 py-2 text-sm text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
+                ? "rounded-input bg-accent-wash px-3 py-2 text-sm font-medium text-accent-deep"
+                : "rounded-input px-3 py-2 text-sm text-ink-2 hover:bg-paper-3"
             }
           >
             {item.label}

@@ -1,33 +1,16 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Cobalt (by request)
+ * nav: the project sidebar and mobile top bar, unchanged · signature: the ruled DTR and attendance tables
+ * states: default, hover, focus-visible, active, disabled, loading, empty, error · axes: light/grotesk-sans/cool
+ * posture: restrained, professional register for a DTR app · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, same Cobalt tokens as the prior pass by request; the difference is earned by removing bevels, keycap edges and loud fills instead of re-picking the theme */
+/* Hallmark · finish-review: subagent · 3 findings · 2 resolved 1 unresolved · gap: authenticated shell captures need a provisioned login */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-:root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  /* System stack: no webfont to ship, and it matches what staff already
-     read in every other internal tool. */
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  /* Mono is only used for a couple of inline <code> hints. */
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0a09;
-    --foreground: #f5f5f4;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+/* Pressed state is a shade step, never motion. */
+button:not(:disabled):active {
+  filter: brightness(0.97);
 }
 
 /* Printable DTR: drop the app shell chrome, keep only the document. */
@@ -37,7 +20,7 @@ body {
     display: none !important;
   }
   body {
-    background: #fff !important;
+    background: var(--color-paper) !important;
   }
   main {
     padding: 0 !important;

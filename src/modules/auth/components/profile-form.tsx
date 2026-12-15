@@ -75,7 +75,7 @@ export function ProfileForm({ profile }: { profile: ProfileRow }) {
         </div>
       </div>
 
-      <p className="text-xs text-stone-500 dark:text-stone-400">
+      <p className="text-xs text-muted">
         Job title is set automatically from your role. Email, employee number,
         role, and employment status are managed by an administrator and cannot
         be changed here.

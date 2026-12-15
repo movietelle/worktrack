@@ -115,18 +115,12 @@ async function DashboardPageInner() {
             <dl className="flex flex-col gap-4 text-sm">
               {accountRows.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-stone-500 dark:text-stone-400">
-                    {label}
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
-                    {value}
-                  </dd>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{value}</dd>
                 </div>
               ))}
               <div>
-                <dt className="text-stone-500 dark:text-stone-400">
-                  Role &amp; status
-                </dt>
+                <dt className="text-muted">Role &amp; status</dt>
                 <dd className="mt-1.5 flex flex-wrap gap-2">
                   <RoleBadge
                     role={profile.role}
@@ -144,25 +138,22 @@ async function DashboardPageInner() {
 
         <Card>
           <CardHeader title="Attendance" />
-          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+          <ul className="divide-y divide-rule">
             {attendanceLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-stone-50 dark:hover:bg-stone-800"
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-paper-2"
                 >
                   <span>
-                    <span className="block text-sm font-medium text-stone-900 dark:text-stone-50">
+                    <span className="block text-sm font-medium text-ink">
                       {link.label}
                     </span>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                    <span className="block text-xs text-muted">
                       {link.detail}
                     </span>
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-stone-400 dark:text-stone-500"
-                  >
+                  <span aria-hidden="true" className="text-muted">
                     →
                   </span>
                 </Link>

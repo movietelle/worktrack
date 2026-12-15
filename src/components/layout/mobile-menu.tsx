@@ -15,8 +15,8 @@ export function MobileMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 md:hidden dark:border-stone-700 dark:bg-stone-900">
-        <p className="text-base font-semibold text-stone-900 dark:text-stone-50">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-paper px-4 py-3 md:hidden">
+        <p className="font-display text-base font-semibold text-ink">
           WorkTrack
         </p>
         <Button
@@ -33,7 +33,7 @@ export function MobileMenu({
       {menuOpen ? (
         <div
           id="mobile-nav"
-          className="border-b border-stone-200 bg-white px-3 py-3 md:hidden dark:border-stone-700 dark:bg-stone-900"
+          className="border-b border-rule bg-paper px-3 py-3 md:hidden"
         >
           <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
           {userBlock}

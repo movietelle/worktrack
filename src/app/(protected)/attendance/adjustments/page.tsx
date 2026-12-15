@@ -60,12 +60,12 @@ function AdjustmentRow({
   return (
     <li className="flex flex-col gap-2 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
+        <p className="text-sm font-medium text-ink">
           {item.workDate
             ? formatDate(`${item.workDate}T12:00:00Z`, timezone)
             : "Unknown day"}
           {item.employeeName ? (
-            <span className="font-normal text-stone-500 dark:text-stone-400">
+            <span className="font-normal text-muted">
               {" "}
               · {item.employeeName}
             </span>
@@ -73,26 +73,26 @@ function AdjustmentRow({
         </p>
         <Badge>{a.status.charAt(0).toUpperCase() + a.status.slice(1)}</Badge>
       </div>
-      <p className="text-sm text-stone-600 dark:text-stone-300">
-        <span className="text-stone-500 dark:text-stone-400">Clock-in: </span>
+      <p className="text-sm text-ink-2">
+        <span className="text-muted">Clock-in: </span>
         {fmt(a.requested_clock_in)}
         {"  ·  "}
-        <span className="text-stone-500 dark:text-stone-400">Clock-out: </span>
+        <span className="text-muted">Clock-out: </span>
         {fmt(a.requested_clock_out)}
       </p>
-      <p className="text-sm text-stone-600 dark:text-stone-300">
-        <span className="text-stone-500 dark:text-stone-400">Reason: </span>
+      <p className="text-sm text-ink-2">
+        <span className="text-muted">Reason: </span>
         {a.reason}
       </p>
       {a.reviewer_comments ? (
-        <p className="text-sm text-stone-600 dark:text-stone-300">
-          <span className="text-stone-500 dark:text-stone-400">Reviewer: </span>
+        <p className="text-sm text-ink-2">
+          <span className="text-muted">Reviewer: </span>
           {a.reviewer_comments}
         </p>
       ) : null}
       {showReview && a.status === "pending" ? (
         isOwn ? (
-          <p className="text-xs text-stone-500 dark:text-stone-400">
+          <p className="text-xs text-muted">
             You submitted this request — a manager or administrator must review
             it.
           </p>
@@ -192,7 +192,7 @@ async function AttendanceAdjustmentsPageInner() {
             description="Submitted requests and their review status will appear here."
           />
         ) : (
-          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+          <ul className="divide-y divide-rule">
             {mine.map((item) => (
               <AdjustmentRow
                 key={item.adjustment.id}
@@ -219,7 +219,7 @@ async function AttendanceAdjustmentsPageInner() {
                 description="No correction requests are waiting for review in your scope."
               />
             ) : (
-              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+              <ul className="divide-y divide-rule">
                 {pendingReview.map((item) => (
                   <AdjustmentRow
                     key={item.adjustment.id}
@@ -240,7 +240,7 @@ async function AttendanceAdjustmentsPageInner() {
                 description="Approved and rejected requests will appear here."
               />
             ) : (
-              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+              <ul className="divide-y divide-rule">
                 {reviewedHistory.map((item) => (
                   <AdjustmentRow
                     key={item.adjustment.id}

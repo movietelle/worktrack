@@ -12,13 +12,9 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
-        {title}
-      </p>
+      <p className="text-sm font-medium text-ink">{title}</p>
       {description ? (
-        <p className="mt-1 max-w-sm text-sm text-stone-500 dark:text-stone-400">
-          {description}
-        </p>
+        <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>
       ) : null}
       {children ? <div className="mt-4">{children}</div> : null}
     </div>
@@ -29,10 +25,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "animate-pulse rounded-md bg-stone-200 dark:bg-stone-700",
-        className,
-      )}
+      className={cn("animate-pulse rounded-input bg-paper-3", className)}
     />
   );
 }
@@ -64,13 +57,9 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">
-          {title}
-        </h1>
+        <h1 className="font-display text-xl font-semibold text-ink">{title}</h1>
         {description ? (
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            {description}
-          </p>
+          <p className="mt-1 text-sm text-muted">{description}</p>
         ) : null}
       </div>
       {children ? (

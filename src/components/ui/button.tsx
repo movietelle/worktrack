@@ -2,17 +2,20 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
+
 type Size = "sm" | "md";
 
+// Flat professional controls: one solid primary, outlined secondaries, a
+// quiet ghost. State is a background step only; nothing lifts or sinks.
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-emerald-800 text-white hover:bg-emerald-700 focus-visible:outline-emerald-800 dark:bg-emerald-700 dark:text-white dark:hover:bg-emerald-600",
+    "border border-accent-edge bg-accent text-accent-ink hover:bg-accent-deep active:bg-accent-edge focus-visible:outline-focus",
   secondary:
-    "border border-stone-300 bg-white text-stone-900 hover:bg-stone-50 focus-visible:outline-emerald-800 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800",
+    "border border-rule-2 bg-paper text-ink hover:bg-paper-2 active:bg-paper-3 focus-visible:outline-focus",
   danger:
-    "bg-red-700 text-white hover:bg-red-600 focus-visible:outline-red-700",
+    "border border-error-deep bg-error text-accent-ink hover:bg-error-deep active:bg-error-deep focus-visible:outline-error",
   ghost:
-    "text-stone-700 hover:bg-stone-100 focus-visible:outline-emerald-800 dark:text-stone-200 dark:hover:bg-stone-800",
+    "text-ink-2 hover:bg-paper-3 active:bg-paper-3 focus-visible:outline-focus",
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -36,7 +39,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors",
+        "inline-flex items-center justify-center gap-2 rounded-input font-medium whitespace-nowrap transition-colors duration-[var(--dur-micro)] ease-[var(--ease-out)]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],

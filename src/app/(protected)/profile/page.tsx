@@ -48,18 +48,12 @@ async function ProfilePageInner() {
             <dl className="flex flex-col gap-4 text-sm">
               {rows.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-stone-500 dark:text-stone-400">
-                    {label}
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
-                    {value}
-                  </dd>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{value}</dd>
                 </div>
               ))}
               <div>
-                <dt className="text-stone-500 dark:text-stone-400">
-                  Role &amp; status
-                </dt>
+                <dt className="text-muted">Role &amp; status</dt>
                 <dd className="mt-1.5 flex flex-wrap gap-2">
                   <RoleBadge
                     role={profile.role}

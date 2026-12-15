@@ -7,10 +7,9 @@ import type {
 import { cn } from "@/lib/utils/cn";
 
 const controlClasses =
-  "h-10 w-full rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-emerald-800 " +
-  "disabled:bg-stone-100 disabled:text-stone-500 " +
-  "dark:border-stone-600 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500";
+  "h-10 w-full rounded-input border border-muted bg-paper px-3 text-sm text-ink placeholder:text-muted " +
+  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus " +
+  "disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:opacity-55 ";
 
 export function Input({
   className,
@@ -55,11 +54,11 @@ export function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-stone-100"
+      className="mb-1.5 block text-sm font-medium text-ink"
     >
       {children}
       {required ? (
-        <span aria-hidden="true" className="text-red-600">
+        <span aria-hidden="true" className="text-error-deep">
           {" "}
           *
         </span>
@@ -71,11 +70,7 @@ export function Label({
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-1.5 text-xs text-red-600 dark:text-red-400"
-    >
+    <p id={id} role="alert" className="mt-1.5 text-xs text-error-deep">
       {message}
     </p>
   );

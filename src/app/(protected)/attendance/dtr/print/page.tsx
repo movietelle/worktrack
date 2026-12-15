@@ -103,12 +103,12 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
     return (
       <Card>
         <CardBody>
-          <p className="text-sm text-stone-600 dark:text-stone-300">
+          <p className="text-sm text-ink-2">
             This employee is outside your authorized scope.
           </p>
           <Link
             href={backQs}
-            className="mt-3 inline-block font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="mt-3 inline-block font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             ← Back to DTR
           </Link>
@@ -130,21 +130,19 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
     return (
       <Card>
         <CardBody className="flex flex-col gap-3">
-          <h1 className="text-base font-semibold text-stone-900 dark:text-stone-50">
+          <h1 className="text-base font-semibold text-ink">
             Printing blocked — days not yet acknowledged
           </h1>
-          <p className="text-sm text-stone-600 dark:text-stone-300">
+          <p className="text-sm text-ink-2">
             {unacknowledged} of {dtr.rows.length} recorded days for{" "}
             {dtr.employeeName} in {MONTHS[month - 1]} {year} still{" "}
             {unacknowledged === 1 ? "needs" : "need"} acknowledgement by a
             manager or administrator before this DTR can be printed:
           </p>
-          <p className="text-sm text-stone-600 dark:text-stone-300">
-            {unacknowledgedDates.join(", ")}
-          </p>
+          <p className="text-sm text-ink-2">{unacknowledgedDates.join(", ")}</p>
           <Link
             href={backQs}
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             ← Back to DTR
           </Link>
@@ -159,13 +157,13 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
         <PrintButton />
         <Link
           href={backQs}
-          className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+          className="font-medium text-ink-2 underline-offset-4 hover:underline"
         >
           ← Back to DTR
         </Link>
       </div>
 
-      <div className="bg-white p-6 text-stone-900">
+      <div className="bg-paper p-6 text-ink">
         <h1 className="text-xl font-semibold">Daily Time Record</h1>
         <p className="mt-1 text-sm">
           {dtr.employeeName} · {dtr.employeeNumber} · {MONTHS[month - 1]} {year}{" "}
@@ -182,8 +180,8 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
             ],
             ["Total worked", formatDuration(summary.totalWorkedMinutes)],
           ].map(([label, value]) => (
-            <div key={label} className="border border-stone-300 px-3 py-2">
-              <dt className="text-xs text-stone-500">{label}</dt>
+            <div key={label} className="border border-rule-2 px-3 py-2">
+              <dt className="text-xs text-muted">{label}</dt>
               <dd className="mt-0.5 font-medium">{value}</dd>
             </div>
           ))}
@@ -199,19 +197,19 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
           />
         </div>
 
-        <p className="mt-3 text-xs text-stone-500">
+        <p className="mt-3 text-xs text-muted">
           Total break time: {formatDuration(summary.totalBreakMinutesAll)} ·
           Generated {formatDateTimeInTimezone(now.toISOString(), timezone)}.
         </p>
 
         <div className="mt-10 grid grid-cols-2 gap-10 text-sm">
           <div>
-            <div className="border-b border-stone-900 pb-1">&nbsp;</div>
-            <p className="mt-1 text-xs text-stone-500">Employee signature</p>
+            <div className="border-b border-ink pb-1">&nbsp;</div>
+            <p className="mt-1 text-xs text-muted">Employee signature</p>
           </div>
           <div>
-            <div className="border-b border-stone-900 pb-1">&nbsp;</div>
-            <p className="mt-1 text-xs text-stone-500">
+            <div className="border-b border-ink pb-1">&nbsp;</div>
+            <p className="mt-1 text-xs text-muted">
               Acknowledged by (manager/admin)
             </p>
           </div>

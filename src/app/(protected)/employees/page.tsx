@@ -62,7 +62,7 @@ async function EmployeesPageInner() {
             description="No employee accounts have been provisioned yet."
           />
         ) : (
-          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+          <ul className="divide-y divide-rule">
             {employees.map((employee) => {
               const fullName =
                 [employee.first_name, employee.last_name]
@@ -76,10 +76,8 @@ async function EmployeesPageInner() {
                 <li key={employee.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
-                        {fullName}
-                      </p>
-                      <p className="text-xs text-stone-500 dark:text-stone-400">
+                      <p className="text-sm font-medium text-ink">{fullName}</p>
+                      <p className="text-xs text-muted">
                         {employee.employee_number}
                         {employee.email ? ` · ${employee.email}` : ""}
                         {` · ${jobTitleForRole(employee.role)}`}
@@ -101,10 +99,10 @@ async function EmployeesPageInner() {
 
                   {editable ? (
                     <details className="mt-3">
-                      <summary className="cursor-pointer text-sm font-medium text-stone-700 hover:text-stone-900 dark:text-stone-200">
+                      <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">
                         Edit role &amp; status
                       </summary>
-                      <div className="mt-3 rounded-md border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800/50">
+                      <div className="mt-3 rounded-md border border-rule bg-paper-2 p-4">
                         <EmployeeAdminForm
                           employee={employee}
                           actorIsSuperAdmin={actor.role === "super_admin"}

@@ -10,10 +10,7 @@ export function Card({
 }) {
   return (
     <section
-      className={cn(
-        "rounded-md border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900",
-        className,
-      )}
+      className={cn("rounded-card border border-rule bg-paper", className)}
     >
       {children}
     </section>
@@ -28,14 +25,10 @@ export function CardHeader({
   description?: string;
 }) {
   return (
-    <div className="border-b border-stone-200 px-5 py-4 dark:border-stone-700">
-      <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-50">
-        {title}
-      </h2>
+    <div className="border-b border-rule px-5 py-4">
+      <h2 className="font-display text-sm font-medium text-ink">{title}</h2>
       {description ? (
-        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-          {description}
-        </p>
+        <p className="mt-0.5 text-xs text-muted">{description}</p>
       ) : null}
     </div>
   );

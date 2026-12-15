@@ -99,22 +99,24 @@ export function AttendancePanel({
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{phaseLabels[phase]}</Badge>
-        {record?.status === "corrected" ? <Badge>Corrected</Badge> : null}
+        {record?.status === "corrected" ? (
+          <Badge className="border-accent bg-accent-wash text-accent-deep">
+            Corrected
+          </Badge>
+        ) : null}
       </div>
 
       {record ? (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
-              <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
-                {value}
-              </dd>
+              <dt className="text-muted">{label}</dt>
+              <dd className="mt-0.5 font-medium text-ink">{value}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-stone-600 dark:text-stone-300">
+        <p className="text-sm text-ink-2">
           You have not clocked in for today ({todayWorkDate}, {timezone}).
         </p>
       )}
@@ -145,7 +147,7 @@ export function AttendancePanel({
               id="break-type"
               name="break_type"
               defaultValue="break"
-              className="h-10 rounded-md border border-stone-300 bg-white px-2 text-sm dark:border-stone-600 dark:bg-stone-900"
+              className="h-10 rounded-input border border-muted bg-paper px-2 text-sm"
             >
               <option value="break">Break</option>
               <option value="lunch">Lunch</option>
@@ -173,10 +175,8 @@ export function AttendancePanel({
 
       {breaks.length > 0 ? (
         <div>
-          <h3 className="text-xs font-medium text-stone-500 dark:text-stone-400">
-            Breaks today
-          </h3>
-          <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-700 dark:text-stone-200">
+          <h3 className="text-xs font-medium text-muted">Breaks today</h3>
+          <ul className="mt-2 flex flex-col gap-1 text-sm text-ink-2">
             {breaks.map((b) => (
               <li key={b.id} className="flex flex-wrap gap-2">
                 <span className="capitalize">{b.break_type}</span>
@@ -199,7 +199,7 @@ export function AttendancePanel({
         </div>
       ) : null}
       {phase === "on_break" ? (
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <p className="text-xs text-muted">
           Clock-out is unavailable while a break is active. End the break first.
         </p>
       ) : null}

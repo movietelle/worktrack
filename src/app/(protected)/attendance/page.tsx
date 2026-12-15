@@ -125,19 +125,19 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
           <Link
             href="/attendance/history"
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             History
           </Link>
           <Link
             href="/attendance/dtr"
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             Daily Time Record
           </Link>
           <Link
             href="/attendance/adjustments"
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             Corrections
           </Link>
@@ -164,18 +164,18 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
             description="Your clock-ins and clock-outs will appear here."
           />
         ) : (
-          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+          <ul className="divide-y divide-rule">
             {recent.map((r) => (
               <li
                 key={r.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"
               >
                 <div>
-                  <span className="font-medium text-stone-900 dark:text-stone-50">
+                  <span className="font-medium text-ink">
                     {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
                   </span>{" "}
                   <Badge>{attendanceStatusLabel(r.status)}</Badge>
-                  <span className="ml-2 text-stone-500 dark:text-stone-400">
+                  <span className="ml-2 text-muted">
                     {formatDateTimeInTimezone(r.clock_in_at, timezone, {
                       hour: "numeric",
                       minute: "2-digit",
@@ -189,7 +189,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                       : "—"}
                   </span>
                 </div>
-                <span className="text-stone-600 dark:text-stone-300">
+                <span className="text-ink-2">
                   Worked {formatDuration(workedMinutes(r, r.breaks, now))}
                 </span>
               </li>
@@ -203,7 +203,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
           <CardHeader title="Organization attendance" />
           <form
             method="get"
-            className="flex flex-wrap items-end gap-3 border-b border-stone-200 px-5 py-4 dark:border-stone-700"
+            className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4"
           >
             <div>
               <Label htmlFor="m_search">Search</Label>
@@ -288,7 +288,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 currentEmployeeId={actor.id}
                 acknowledgerNames={employeeNames}
               />
-              <div className="flex items-center justify-between px-5 py-3 text-sm text-stone-600 dark:text-stone-300">
+              <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
                 <span>
                   Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total}{" "}
                   {mgmt.total === 1 ? "record" : "records"}

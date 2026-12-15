@@ -93,16 +93,16 @@ async function GitHubActivityPageInner({
         />
         <CardBody>
           {identity ? (
-            <p className="text-sm text-stone-800 dark:text-stone-100">
-              <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+            <p className="text-sm text-ink">
+              <Badge className="border-success bg-success-wash text-success-deep">
                 @{identity.github_username} · ID {identity.github_user_id}
               </Badge>{" "}
-              <span className="ml-2 text-stone-500 dark:text-stone-400">
+              <span className="ml-2 text-muted">
                 Activity under this identity is attributed to you.
               </span>
             </p>
           ) : (
-            <p className="text-sm text-stone-600 dark:text-stone-300">
+            <p className="text-sm text-ink-2">
               No GitHub identity is linked to your account yet. Ask an
               administrator to link one from{" "}
               <span className="font-medium">Admin → GitHub integration</span>.
@@ -125,7 +125,7 @@ async function GitHubActivityPageInner({
           <form
             method="get"
             action="/github/activity"
-            className="flex flex-wrap items-end gap-3 border-b border-stone-200 px-5 py-4 dark:border-stone-700"
+            className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4"
           >
             <div>
               <Label htmlFor="employee">Employee</Label>

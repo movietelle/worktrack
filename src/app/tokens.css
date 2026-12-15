@@ -1,0 +1,143 @@
+@theme static {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --color-error: oklch(52% 0.19 27);
+  --color-error-deep: oklch(42% 0.17 27);
+  --color-error-wash: oklch(96% 0.025 25);
+  --color-success: oklch(50% 0.12 150);
+  --color-success-deep: oklch(38% 0.1 155);
+  --color-success-wash: oklch(96% 0.03 150);
+  --color-warning: oklch(62% 0.13 75);
+  --color-warning-deep: oklch(42% 0.11 70);
+  --color-warning-wash: oklch(96% 0.035 85);
+  --color-paper: oklch(98.6% 0.005 250);
+  --color-paper-2: oklch(96.2% 0.008 252);
+  --color-paper-3: oklch(93% 0.011 252);
+  --color-ink: oklch(21% 0.028 262);
+  --color-ink-2: oklch(36% 0.022 260);
+  --color-muted: oklch(50% 0.018 258);
+  --color-rule: oklch(90% 0.009 252);
+  --color-rule-2: oklch(83% 0.012 252);
+  --color-graphite: oklch(21% 0.024 262);
+  --color-graphite-2: oklch(26.5% 0.026 262);
+  --color-graphite-ink: oklch(93% 0.01 250);
+  --color-graphite-muted: oklch(69% 0.022 256);
+  --color-accent: oklch(47% 0.14 260);
+  --color-accent-wash: oklch(95% 0.028 256);
+  --color-accent-ink: oklch(98.6% 0.005 250);
+  --color-focus: oklch(47% 0.14 260);
+  --color-accent-deep: oklch(40% 0.13 262);
+  --color-accent-edge: oklch(35% 0.11 262);
+  --font-display:
+    var(--font-familjen), "Familjen Grotesk", system-ui, sans-serif;
+  --font-body: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
+  --font-outlier:
+    var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: var(--font-body);
+  --radius-card: 8px;
+  --radius-input: 6px;
+}
+:root {
+  color-scheme: light;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --container: 1440px;
+  --gutter: 64px;
+  --gap-columns: 32px;
+  --section-gap-s: 120px;
+  --section-gap: 144px;
+  --section-gap-l: 176px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --rule-hair: 1px;
+  --display-weight: 600;
+}
+/* Dark mode is derived from the graphite material, never inverted. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: oklch(21% 0.024 262);
+    --color-paper-2: oklch(16.5% 0.02 262);
+    --color-paper-3: oklch(26.5% 0.026 262);
+    --color-ink: oklch(93% 0.01 250);
+    --color-ink-2: oklch(82% 0.014 254);
+    --color-muted: oklch(69% 0.022 256);
+    --color-rule: oklch(33% 0.03 262);
+    --color-rule-2: oklch(41% 0.05 260);
+    --color-accent-wash: oklch(30% 0.07 258);
+    --color-error-deep: oklch(82% 0.13 27);
+    --color-error-wash: oklch(30% 0.07 27);
+    --color-success-deep: oklch(82% 0.12 155);
+    --color-success-wash: oklch(28% 0.05 150);
+    --color-warning-deep: oklch(85% 0.1 80);
+    --color-warning-wash: oklch(32% 0.06 75);
+  }
+}
+/* Printed documents stay on light paper in either scheme. */
+@media print {
+  :root {
+    color-scheme: light;
+    --color-paper: oklch(98.6% 0.005 250);
+    --color-paper-2: oklch(96.2% 0.008 252);
+    --color-paper-3: oklch(93% 0.011 252);
+    --color-ink: oklch(21% 0.028 262);
+    --color-ink-2: oklch(36% 0.022 260);
+    --color-muted: oklch(50% 0.018 258);
+    --color-rule: oklch(90% 0.009 252);
+    --color-rule-2: oklch(83% 0.012 252);
+    --color-accent-wash: oklch(95% 0.028 256);
+    --color-error-deep: oklch(42% 0.17 27);
+    --color-error-wash: oklch(96% 0.025 25);
+    --color-success-deep: oklch(38% 0.1 155);
+    --color-success-wash: oklch(96% 0.03 150);
+    --color-warning-deep: oklch(42% 0.11 70);
+    --color-warning-wash: oklch(96% 0.035 85);
+  }
+}
+@media (max-width: 60rem) {
+  :root {
+    --gutter: 24px;
+    --section-gap-s: 80px;
+    --section-gap: 96px;
+    --section-gap-l: 120px;
+  }
+}
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 16px;
+    --section-gap-s: 56px;
+    --section-gap: 72px;
+    --section-gap-l: 96px;
+    --gap-columns: 16px;
+  }
+}

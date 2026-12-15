@@ -71,7 +71,7 @@ async function AttendanceHistoryPageInner({
       >
         <Link
           href="/attendance"
-          className="text-sm font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+          className="text-sm font-medium text-ink-2 underline-offset-4 hover:underline"
         >
           Back to today
         </Link>
@@ -113,7 +113,7 @@ async function AttendanceHistoryPageInner({
               asOf={now}
               showAcknowledgement
             />
-            <div className="flex items-center justify-between px-5 py-3 text-sm text-stone-600 dark:text-stone-300">
+            <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
               <span>
                 Page {page} of {totalPages} · {result.total}{" "}
                 {result.total === 1 ? "record" : "records"}

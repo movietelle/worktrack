@@ -33,7 +33,7 @@ export function RepositorySyncToggleForm({
         {pending ? "Saving…" : syncEnabled ? "Disable sync" : "Enable sync"}
       </Button>
       {state.error ? (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <span role="alert" className="text-xs text-error-deep">
           {state.error}
         </span>
       ) : null}
@@ -53,12 +53,12 @@ export function RetryDeliveryForm({ deliveryUuid }: { deliveryUuid: string }) {
         {pending ? "Retrying…" : "Retry"}
       </Button>
       {state.error ? (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <span role="alert" className="text-xs text-error-deep">
           {state.error}
         </span>
       ) : null}
       {state.success ? (
-        <output className="text-xs text-emerald-600">{state.success}</output>
+        <output className="text-xs text-success-deep">{state.success}</output>
       ) : null}
     </form>
   );
@@ -113,7 +113,7 @@ export function UnlinkIdentityForm({ employeeId }: { employeeId: string }) {
         {pending ? "Unlinking…" : "Unlink"}
       </Button>
       {state.error ? (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+        <span role="alert" className="text-xs text-error-deep">
           {state.error}
         </span>
       ) : null}

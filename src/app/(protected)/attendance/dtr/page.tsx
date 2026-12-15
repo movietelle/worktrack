@@ -120,19 +120,19 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
         <div className="flex items-center gap-2 text-sm">
           <Link
             href={navQs(prev)}
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             ← Previous
           </Link>
           <Link
             href={navQs(next)}
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             Next →
           </Link>
           <Link
             href="/attendance"
-            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
           >
             Today
           </Link>
@@ -158,7 +158,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
       </PageHeader>
 
       {dtr && printBlocked ? (
-        <p className="text-sm text-stone-600 dark:text-stone-300">
+        <p className="text-sm text-ink-2">
           Printing is available once every recorded day is acknowledged by a
           manager or administrator — {unacknowledged} of {dtr.rows.length} still{" "}
           {unacknowledged === 1 ? "needs" : "need"} it.
@@ -237,12 +237,8 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
             ].map(([label, value]) => (
               <Card key={label}>
                 <CardBody>
-                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-                    {label}
-                  </p>
-                  <p className="mt-1 text-xl font-semibold text-stone-900 dark:text-stone-50">
-                    {value}
-                  </p>
+                  <p className="text-xs font-medium text-muted">{label}</p>
+                  <p className="mt-1 text-xl font-semibold text-ink">{value}</p>
                 </CardBody>
               </Card>
             ))}

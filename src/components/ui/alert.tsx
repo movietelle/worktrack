@@ -4,11 +4,9 @@ import { cn } from "@/lib/utils/cn";
 type Tone = "error" | "success" | "info";
 
 const toneClasses: Record<Tone, string> = {
-  error:
-    "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
-  success:
-    "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  info: "border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100",
+  error: "border-error bg-error-wash text-error-deep",
+  success: "border-success bg-success-wash text-success-deep",
+  info: "border-rule bg-paper-2 text-ink",
 };
 
 export function Alert({
@@ -24,7 +22,7 @@ export function Alert({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-md border px-3 py-2.5 text-sm",
+        "rounded-input border px-3 py-2.5 text-sm",
         toneClasses[tone],
         className,
       )}

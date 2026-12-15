@@ -29,8 +29,8 @@ async function LoginContent({
         {!configured ? (
           <Alert tone="error">
             Supabase is not configured. Copy{" "}
-            <code className="font-mono text-xs">.env.example</code> to{" "}
-            <code className="font-mono text-xs">.env.local</code> and set the
+            <code className="font-outlier text-xs">.env.example</code> to{" "}
+            <code className="font-outlier text-xs">.env.local</code> and set the
             project URL and anon key.
           </Alert>
         ) : (
@@ -47,12 +47,12 @@ export default function LoginPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-10 dark:bg-stone-950">
+    <main className="flex min-h-screen items-center justify-center bg-paper-2 px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <p className="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">
+          <h1 className="font-display text-2xl font-semibold text-ink">
             WorkTrack
-          </p>
+          </h1>
         </div>
         <Suspense
           fallback={

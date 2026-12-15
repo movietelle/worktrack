@@ -17,6 +17,13 @@ function timeOrDash(iso: string | null, timezone: string): string {
     : "—";
 }
 
+// Status tone: the label always carries the meaning; tone only adds hierarchy.
+const statusToneClasses: Record<string, string> = {
+  completed: "border-success bg-success-wash text-success-deep",
+  corrected: "border-accent bg-accent-wash text-accent-deep",
+  incomplete: "border-warning bg-warning-wash text-warning-deep",
+};
+
 /** Shared attendance rows table (history + DTR reuse the same presentation). */
 export function AttendanceTable({
   rows,
@@ -51,9 +58,9 @@ export function AttendanceTable({
   const showAckColumn = showAcknowledgement || canAcknowledge;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-[640px] text-left text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-stone-200 text-xs text-stone-500 dark:border-stone-700 dark:text-stone-400">
+          <tr className="border-b border-rule text-xs font-medium text-muted">
             <th scope="col" className="px-4 py-2 font-medium">
               Work date
             </th>
@@ -88,47 +95,54 @@ export function AttendanceTable({
           {rows.map((r) => {
             const { worked, breaks } = workedAndBreakMinutes(r, r.breaks, asOf);
             return (
-              <tr
-                key={r.id}
-                className="border-b border-stone-100 dark:border-stone-800"
-              >
-                <td className="px-4 py-2.5 font-medium text-stone-900 dark:text-stone-50">
+              <tr key={r.id} className="border-b border-rule">
+                <td className="px-4 py-2.5 font-medium text-ink">
                   {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
                 </td>
                 {showEmployee ? (
-                  <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                  <td className="px-4 py-2.5 text-ink-2">
                     {employeeNames?.get(r.employee_id) ?? r.employee_id}
                   </td>
                 ) : null}
-                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                <td className="px-4 py-2.5 text-ink-2">
                   {timeOrDash(r.clock_in_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                <td className="px-4 py-2.5 text-ink-2">
                   {timeOrDash(r.clock_out_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                <td className="px-4 py-2.5 text-ink-2">
                   {formatDuration(breaks)}
                 </td>
-                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                <td className="px-4 py-2.5 text-ink-2">
                   {formatDuration(worked)}
                 </td>
                 <td className="px-4 py-2.5">
                   <span className="flex flex-wrap gap-1">
-                    <Badge>{attendanceStatusLabel(r.status)}</Badge>
-                    {r.hasApprovedAdjustment ? <Badge>Corrected</Badge> : null}
+                    <Badge className={statusToneClasses[r.status] ?? undefined}>
+                      {attendanceStatusLabel(r.status)}
+                    </Badge>
+                    {r.hasApprovedAdjustment ? (
+                      <Badge className="border-accent bg-accent-wash text-accent-deep">
+                        Correction applied
+                      </Badge>
+                    ) : null}
                     {r.hasPendingAdjustment ? (
-                      <Badge>Correction pending</Badge>
+                      <Badge className="border-warning bg-warning-wash text-warning-deep">
+                        Correction pending
+                      </Badge>
                     ) : null}
                   </span>
                 </td>
                 {showAckColumn ? (
-                  <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
+                  <td className="px-4 py-2.5 text-ink-2">
                     {r.acknowledged_at ? (
                       <div className="flex flex-col gap-1">
                         <span>
-                          <Badge>Acknowledged</Badge>
+                          <Badge className="border-success bg-success-wash text-success-deep">
+                            Acknowledged
+                          </Badge>
                         </span>
-                        <span className="text-xs text-stone-500 dark:text-stone-400">
+                        <span className="text-xs text-muted">
                           {r.acknowledged_by
                             ? `${acknowledgerNames?.get(r.acknowledged_by) ?? "Manager/admin"} · `
                             : ""}
