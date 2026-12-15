@@ -310,34 +310,44 @@ describe("reconcileInstallation", () => {
     await processDelivery({ ...row }, store);
     expect(store.activities.size).toBe(1);
 
+    let seenMaxCommits: number | undefined;
     const client = {
       listInstallationRepositories: async () => [fakeNormalizedRepo()],
-      listRecentCommits: async () => [
-        {
-          sha: "aaa111",
-          htmlUrl: "https://example.test/aaa111",
-          message: "feat: endpoint",
-          authorLogin: "eve-gh",
-          authorId: 1001,
-          authorName: "Eve",
-          committedAt: "2026-12-14T09:00:00Z",
-        },
-        {
-          sha: "ccc333",
-          htmlUrl: "https://example.test/ccc333",
-          message: "feat: missed",
-          authorLogin: "eve-gh",
-          authorId: 1001,
-          authorName: "Eve",
-          committedAt: "2026-12-14T15:00:00Z",
-        },
-      ],
+      listRecentCommits: async (
+        _id: number,
+        _owner: string,
+        _repo: string,
+        opts: { maxCommits?: number },
+      ) => {
+        seenMaxCommits = opts.maxCommits;
+        return [
+          {
+            sha: "aaa111",
+            htmlUrl: "https://example.test/aaa111",
+            message: "feat: endpoint",
+            authorLogin: "eve-gh",
+            authorId: 1001,
+            authorName: "Eve",
+            committedAt: "2026-12-14T09:00:00Z",
+          },
+          {
+            sha: "ccc333",
+            htmlUrl: "https://example.test/ccc333",
+            message: "feat: missed",
+            authorLogin: "eve-gh",
+            authorId: 1001,
+            authorName: "Eve",
+            committedAt: "2026-12-14T15:00:00Z",
+          },
+        ];
+      },
     } as unknown as GitHubClient;
 
     const outcome = await reconcileInstallation(client, store, installation, {
       now: new Date("2026-12-14T16:00:00Z"),
     });
     expect(outcome.status).toBe("succeeded");
+    expect(seenMaxCommits).toBe(10);
     expect(outcome.activities).toBe(1);
     expect(store.activities.size).toBe(2);
     expect(store.activities.get("commit:ccc333")?.employee_id).toBe(

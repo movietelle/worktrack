@@ -74,7 +74,9 @@ Scheduled every 15 minutes (see SQL below), the cron endpoint:
 2. purges webhook payloads older than the retention window,
 3. for each active installation: refreshes repository metadata, then
    backfills commits from the last `GITHUB_RECONCILIATION_WINDOW_DAYS`
-   days (default 7, capped at 300 commits/repo). Commit activities use
+   days (default 7, capped at 10 commits/repo — fetched with a single
+   `per_page=10` request per repo to bound GitHub API and Supabase usage).
+   Commit activities use
    the same dedupe keys as push webhooks, so backfill never duplicates
    webhook-delivered activity. Per-repository failures produce a
    `partial` run instead of aborting everything.
@@ -91,8 +93,9 @@ Scheduled every 15 minutes (see SQL below), the cron endpoint:
   to *unattributed* (still visible to admins/managers, never auto-matched
   by email).
 - Employees cannot claim identities themselves; they see only their own
-  attributed activity at `/github/activity`. Managers get read-only,
-  organization-wide monitoring. Only admins/super admins configure.
+  attributed commits (the 10 most recent) at `/github/activity`. Managers
+  get read-only, organization-wide monitoring. Only admins/super admins
+  configure.
 
 ## Creating the GitHub App
 

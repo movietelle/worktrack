@@ -11,6 +11,7 @@ import type {
 } from "@/types/database";
 import { getGitHubConfig, isGitHubAppConfigured } from "./config";
 import { canMonitorGitHub } from "./permissions";
+import { RECENT_COMMIT_LIMIT } from "./types";
 
 /**
  * RLS-scoped reads for the GitHub pages. The signed-in user's client is
@@ -130,6 +131,26 @@ export async function listRecentGitHubActivities(
   const { data } = await supabase
     .from("github_activities")
     .select("*")
+    .order("occurred_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as GitHubActivityRow[];
+}
+
+/**
+ * Most recent commits only, filtered in the database so at most `limit`
+ * rows are transferred (used by the GitHub Activity page).
+ */
+export async function listRecentGitHubCommits(
+  limit = RECENT_COMMIT_LIMIT,
+): Promise<GitHubActivityRow[]> {
+  const profile = await requireActiveProfile();
+  if (!profile) return [];
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("github_activities")
+    .select("*")
+    .eq("activity_type", "commit")
     .order("occurred_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as GitHubActivityRow[];

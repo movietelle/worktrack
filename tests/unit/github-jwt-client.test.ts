@@ -145,6 +145,49 @@ describe("GitHubClient", () => {
     expect(tokenCalls).toHaveLength(1);
   });
 
+  it("pulls only the 10 most recent commits by default", async () => {
+    const requested: string[] = [];
+    const fetchFn = vi.fn<
+      (url: string | URL | Request, init?: RequestInit) => Promise<Response>
+    >(async (url) => {
+      const path = String(url);
+      if (path.endsWith("/access_tokens")) {
+        return jsonResponse({ token: "ghs_test" });
+      }
+      requested.push(path);
+      // Return more than requested to prove the client also caps results.
+      return jsonResponse(
+        Array.from({ length: 12 }, (_, i) => ({
+          sha: `sha${i}`,
+          html_url: `https://example.test/sha${i}`,
+          commit: {
+            message: `feat ${i}\nbody`,
+            author: { date: "2026-12-14T09:00:00Z" },
+            committer: { name: "Eve", date: "2026-12-14T09:00:00Z" },
+          },
+          author: { login: "eve-gh", id: 1001 },
+        })),
+      );
+    });
+    const commits = await makeClient(fetchFn as typeof fetch).listRecentCommits(
+      555001,
+      "acme",
+      "api",
+      {
+        sinceIso: "2026-12-07T00:00:00.000Z",
+      },
+    );
+    expect(commits).toHaveLength(10);
+    expect(commits[0]?.sha).toBe("sha0");
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toContain("/repos/acme/api/commits?");
+    expect(requested[0]).toContain("per_page=10");
+    expect(requested[0]).toContain("page=1");
+    expect(decodeURIComponent(requested[0] ?? "")).toContain(
+      "since=2026-12-07T00:00:00.000Z",
+    );
+  });
+
   it("surfaces rate limiting as GitHubRateLimitError", async () => {
     const fetchFn = vi.fn<
       (url: string | URL | Request, init?: RequestInit) => Promise<Response>

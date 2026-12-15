@@ -2,6 +2,7 @@ import type { GitHubClient } from "./client";
 import { processPendingDeliveries } from "./process";
 import { reconcileInstallation } from "./reconcile";
 import type { GitHubStore } from "./store";
+import { MAX_COMMITS_PER_REPO } from "./types";
 
 export interface CronSummary {
   processed: number;
@@ -63,7 +64,7 @@ export async function runGitHubCron(
   for (const installation of installations) {
     const outcome = await reconcileInstallation(client, store, installation, {
       windowDays: opts.reconciliationWindowDays ?? 7,
-      maxCommitsPerRepo: opts.maxCommitsPerRepo ?? 300,
+      maxCommitsPerRepo: opts.maxCommitsPerRepo ?? MAX_COMMITS_PER_REPO,
     });
     summary.reconciliations.push({
       installationId: installation.githubInstallationId,

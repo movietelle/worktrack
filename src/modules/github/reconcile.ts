@@ -2,7 +2,7 @@ import type { GitHubClient } from "./client";
 import { normalizeApiCommit } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import { syncInstallationRepositories } from "./sync";
-import type { InstallationRef } from "./types";
+import { type InstallationRef, MAX_COMMITS_PER_REPO } from "./types";
 
 export interface ReconcileOutcome {
   ok: boolean;
@@ -16,7 +16,7 @@ export interface ReconcileOutcome {
 export interface ReconcileOptions {
   /** Look-back window in days (default 7). */
   windowDays?: number;
-  /** Hard cap on commits fetched per repository (default 300). */
+  /** Hard cap on commits fetched per repository (default 10). */
   maxCommitsPerRepo?: number;
   actorId?: string | null;
   now?: Date;
@@ -60,7 +60,7 @@ export async function reconcileInstallation(
   }
 
   const windowDays = opts.windowDays ?? 7;
-  const maxCommits = opts.maxCommitsPerRepo ?? 300;
+  const maxCommits = opts.maxCommitsPerRepo ?? MAX_COMMITS_PER_REPO;
   const now = opts.now ?? new Date();
   const sinceIso = new Date(
     now.getTime() - windowDays * 24 * 60 * 60 * 1000,

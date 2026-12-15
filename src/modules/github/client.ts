@@ -1,5 +1,6 @@
 import { createGitHubAppJwt } from "./jwt";
 import {
+  MAX_COMMITS_PER_REPO,
   type NormalizedInstallation,
   type NormalizedRepository,
 } from "./types";
@@ -240,11 +241,14 @@ export class GitHubClient {
     opts: { sinceIso: string; maxCommits?: number },
   ): Promise<RawCommit[]> {
     return this.withInstallationToken(githubInstallationId, async (token) => {
-      const max = opts.maxCommits ?? 300;
+      const max = Math.max(0, opts.maxCommits ?? MAX_COMMITS_PER_REPO);
       const commits: RawCommit[] = [];
       let page = 1;
       while (commits.length < max && page <= 10) {
-        const path = `/repos/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repoName)}/commits?since=${encodeURIComponent(opts.sinceIso)}&per_page=100&page=${page}`;
+        // Ask GitHub for only what is still needed (default: one request
+        // with per_page=10) instead of paging through 100 commits at a time.
+        const perPage = Math.min(100, max - commits.length);
+        const path = `/repos/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repoName)}/commits?since=${encodeURIComponent(opts.sinceIso)}&per_page=${perPage}&page=${page}`;
         const result = await this.request(path, { token });
         const items = Array.isArray(result.body) ? result.body : [];
         for (const item of items) {
@@ -265,10 +269,10 @@ export class GitHubClient {
           });
           if (commits.length >= max) break;
         }
-        if (items.length < 100) break;
+        if (items.length < perPage) break;
         page += 1;
       }
-      return commits.filter((c) => c.sha.length > 0);
+      return commits.filter((c) => c.sha.length > 0).slice(0, max);
     });
   }
 }

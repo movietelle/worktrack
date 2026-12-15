@@ -10,8 +10,9 @@ import { canMonitorGitHub } from "@/modules/github/permissions";
 import {
   getMyGitHubIdentity,
   listGitHubIdentityLabels,
-  listRecentGitHubActivities,
+  listRecentGitHubCommits,
 } from "@/modules/github/queries";
+import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
 
 export const metadata: Metadata = { title: "GitHub activity · WorkTrack" };
 
@@ -32,7 +33,7 @@ async function GitHubActivityPageInner() {
 
   const [identity, activities, labels] = await Promise.all([
     getMyGitHubIdentity(),
-    listRecentGitHubActivities(50),
+    listRecentGitHubCommits(RECENT_COMMIT_LIMIT),
     seesAll
       ? listGitHubIdentityLabels()
       : Promise.resolve(new Map<string, string>()),
@@ -44,8 +45,8 @@ async function GitHubActivityPageInner() {
         title="GitHub activity"
         description={
           seesAll
-            ? "Organization-wide synchronized GitHub activity."
-            : "Your synchronized GitHub activity (linked by an administrator)."
+            ? "The 10 most recent synchronized commits across the organization."
+            : "Your 10 most recent synchronized commits (linked by an administrator)."
         }
       />
 
@@ -77,16 +78,16 @@ async function GitHubActivityPageInner() {
 
       <Card>
         <CardHeader
-          title={seesAll ? "Organization activity" : "Your activity"}
-          description="Normalized commits, pull requests, reviews, issues, comments, and releases."
+          title={seesAll ? "Recent commits" : "Your recent commits"}
+          description="The 10 most recent commits, newest first."
         />
         {activities.length === 0 ? (
           <EmptyState
-            title="No activity yet"
+            title="No commits yet"
             description={
               seesAll
-                ? "Activity appears after the GitHub App is installed and events are received or reconciled."
-                : "Your attributed GitHub activity will appear here once events are synchronized."
+                ? "Commits appear after the GitHub App is installed and events are received or reconciled."
+                : "Your attributed commits will appear here once events are synchronized."
             }
           />
         ) : (
