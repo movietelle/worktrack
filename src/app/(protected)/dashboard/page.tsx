@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageFallback, PageHeader } from "@/components/shared/states";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   canAccessManagement,
@@ -108,57 +109,61 @@ async function DashboardPageInner() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader title={displayName} description={headerDescription} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Account" />
+          <CardHeader
+            title="Account"
+            action={
+              <div className="flex items-center gap-1.5">
+                <RoleBadge
+                  role={profile.role}
+                  label={roleLabel(profile.role)}
+                />
+                <StatusBadge
+                  status={profile.employment_status}
+                  label={employmentStatusLabel(profile.employment_status)}
+                />
+              </div>
+            }
+          />
           <CardBody>
-            <dl className="flex flex-col gap-4 text-sm">
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               {accountRows.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted">{label}</dt>
-                  <dd className="mt-0.5 font-medium text-ink">{value}</dd>
+                <div
+                  key={label}
+                  className="rounded-input bg-paper-2 px-3.5 py-2.5"
+                >
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="mt-1 font-medium text-ink tabular-nums">
+                    {value}
+                  </dd>
                 </div>
               ))}
-              <div>
-                <dt className="text-muted">Role &amp; status</dt>
-                <dd className="mt-1.5 flex flex-wrap gap-2">
-                  <RoleBadge
-                    role={profile.role}
-                    label={roleLabel(profile.role)}
-                  />
-                  <StatusBadge
-                    status={profile.employment_status}
-                    label={employmentStatusLabel(profile.employment_status)}
-                  />
-                </dd>
-              </div>
             </dl>
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Attendance" />
+          <CardHeader title="Attendance" description="Quick actions" />
           <ul className="divide-y divide-rule">
             {attendanceLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-paper-2"
+                  className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper-2"
                 >
                   <span>
-                    <span className="block text-sm font-medium text-ink">
+                    <span className="block text-sm font-medium text-ink group-hover:text-accent">
                       {link.label}
                     </span>
                     <span className="block text-xs text-muted">
                       {link.detail}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="text-muted">
-                    →
-                  </span>
+                  <ArrowRightIcon className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
                 </Link>
               </li>
             ))}

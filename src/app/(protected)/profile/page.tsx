@@ -46,28 +46,32 @@ async function ProfilePageInner() {
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
-          <CardHeader title="Account" />
+          <CardHeader
+            title="Account"
+            action={
+              <div className="flex items-center gap-1.5">
+                <RoleBadge
+                  role={profile.role}
+                  label={roleLabel(profile.role)}
+                />
+                <StatusBadge
+                  status={profile.employment_status}
+                  label={employmentStatusLabel(profile.employment_status)}
+                />
+              </div>
+            }
+          />
           <CardBody>
-            <dl className="flex flex-col gap-4 text-sm">
+            <dl className="flex flex-col gap-3 text-sm">
               {rows.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted">{label}</dt>
+                <div
+                  key={label}
+                  className="rounded-input bg-paper-2 px-3.5 py-2.5"
+                >
+                  <dt className="text-xs text-muted">{label}</dt>
                   <dd className="mt-0.5 font-medium text-ink">{value}</dd>
                 </div>
               ))}
-              <div>
-                <dt className="text-muted">Role &amp; status</dt>
-                <dd className="mt-1.5 flex flex-wrap gap-2">
-                  <RoleBadge
-                    role={profile.role}
-                    label={roleLabel(profile.role)}
-                  />
-                  <StatusBadge
-                    status={profile.employment_status}
-                    label={employmentStatusLabel(profile.employment_status)}
-                  />
-                </dd>
-              </div>
             </dl>
           </CardBody>
         </Card>

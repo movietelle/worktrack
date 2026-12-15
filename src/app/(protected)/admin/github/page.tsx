@@ -355,10 +355,12 @@ async function GitHubAdminPageInner(props: {
             description="Pushes, pull requests, issues, reviews, comments, and releases appear here after the first webhook or reconciliation."
           />
         ) : (
-          <ActivityList
-            activities={activities}
-            employeeLabels={employeeLabels}
-          />
+          <div className="max-h-96 overflow-y-auto">
+            <ActivityList
+              activities={activities}
+              employeeLabels={employeeLabels}
+            />
+          </div>
         )}
       </Card>
 
@@ -375,7 +377,7 @@ async function GitHubAdminPageInner(props: {
                 description="GitHub webhook deliveries appear here once the app is installed."
               />
             ) : (
-              <ul className="divide-y divide-rule">
+              <ul className="max-h-80 divide-y divide-rule overflow-y-auto">
                 {deliveries.map((delivery) => (
                   <li
                     key={delivery.id}

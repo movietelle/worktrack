@@ -58,65 +58,89 @@ export function AttendanceTable({
   const showAckColumn = showAcknowledgement || canAcknowledge;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left text-sm tabular-nums">
+      <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-rule text-xs font-medium text-muted">
-            <th scope="col" className="px-4 py-2 font-medium">
+          <tr className="border-b border-rule bg-paper-2/60 text-xs font-medium text-muted">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Work date
             </th>
             {showEmployee ? (
-              <th scope="col" className="px-4 py-2 font-medium">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-4 py-2.5 font-medium"
+              >
                 Employee
               </th>
             ) : null}
-            <th scope="col" className="px-4 py-2 font-medium">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Clock in
             </th>
-            <th scope="col" className="px-4 py-2 font-medium">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Clock out
             </th>
-            <th scope="col" className="px-4 py-2 font-medium">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Break
             </th>
-            <th scope="col" className="px-4 py-2 font-medium">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Worked
             </th>
-            <th scope="col" className="px-4 py-2 font-medium">
+            <th
+              scope="col"
+              className="whitespace-nowrap px-4 py-2.5 font-medium"
+            >
               Status
             </th>
             {showAckColumn ? (
-              <th scope="col" className="px-4 py-2 font-medium">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-4 py-2.5 font-medium"
+              >
                 Acknowledgement
               </th>
             ) : null}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-rule">
           {rows.map((r) => {
             const { worked, breaks } = workedAndBreakMinutes(r, r.breaks, asOf);
             return (
-              <tr key={r.id} className="border-b border-rule">
-                <td className="px-4 py-2.5 font-medium text-ink">
+              <tr key={r.id} className="transition-colors hover:bg-paper-2/50">
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">
                   {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
                 </td>
                 {showEmployee ? (
-                  <td className="px-4 py-2.5 text-ink-2">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-2">
                     {employeeNames?.get(r.employee_id) ?? r.employee_id}
                   </td>
                 ) : null}
-                <td className="px-4 py-2.5 text-ink-2">
+                <td className="whitespace-nowrap px-4 py-3 text-ink-2">
                   {timeOrDash(r.clock_in_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-ink-2">
+                <td className="whitespace-nowrap px-4 py-3 text-ink-2">
                   {timeOrDash(r.clock_out_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-ink-2">
+                <td className="whitespace-nowrap px-4 py-3 text-ink-2">
                   {formatDuration(breaks)}
                 </td>
-                <td className="px-4 py-2.5 text-ink-2">
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">
                   {formatDuration(worked)}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="whitespace-nowrap px-4 py-3">
                   <span className="flex flex-wrap gap-1">
                     <Badge className={statusToneClasses[r.status] ?? undefined}>
                       {attendanceStatusLabel(r.status)}

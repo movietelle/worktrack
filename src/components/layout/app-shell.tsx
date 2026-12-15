@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/ui/icons";
 import { roleLabel } from "@/lib/permissions/roles";
 import { initials } from "@/lib/utils/cn";
 import { logoutAction } from "@/modules/auth/actions";
@@ -55,12 +56,13 @@ export function AppShell({
     <div className="flex min-h-screen flex-col bg-paper-2 md:flex-row">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-paper md:flex">
-        <div className="px-5 py-5">
-          <p className="font-display text-base font-semibold text-ink">
+        <div className="flex items-center gap-2.5 border-b border-rule px-5 py-4">
+          <BrandMark className="h-6 w-6 shrink-0" />
+          <p className="font-display text-base font-semibold tracking-tight text-ink">
             WorkTrack
           </p>
         </div>
-        <div className="flex-1 px-3">
+        <div className="flex-1 px-3 py-4">
           <NavList items={navItems} />
         </div>
         {renderUserBlock()}

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils/cn";
 import type { AppRole, EmploymentStatus } from "@/types/database";
 
 const base =
-  "inline-flex items-center rounded-input px-1.5 py-0.5 text-[11px] font-medium leading-4";
+  "inline-flex items-center whitespace-nowrap rounded-input px-2 py-0.5 text-[11px] font-medium leading-4";
 
 export function Badge({
   children,

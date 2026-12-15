@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { BrandMark } from "@/components/ui/icons";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { safeNextPath } from "@/lib/supabase/middleware";
 import { LoginForm } from "@/modules/auth/components/login-form";
@@ -78,10 +79,14 @@ export default function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-2 px-4 py-10">
       <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <h1 className="font-display text-2xl font-semibold text-ink">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <BrandMark className="mb-3 h-10 w-10" />
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
             WorkTrack
           </h1>
+          <p className="mt-1 text-xs text-muted">
+            Attendance &amp; Daily Time Record
+          </p>
         </div>
         <Suspense
           fallback={

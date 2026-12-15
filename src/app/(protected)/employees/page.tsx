@@ -17,6 +17,7 @@ import {
   jobTitleForRole,
   roleLabel,
 } from "@/lib/permissions/roles";
+import { initials } from "@/lib/utils/cn";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { EmployeeAdminForm } from "@/modules/employees/components/employee-admin-form";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
@@ -76,17 +77,30 @@ async function EmployeesPageInner() {
                 actorIsAdmin &&
                 canAdministrateProfile(actor, employee, employee.role);
               return (
-                <li key={employee.id} className="px-5 py-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-ink">{fullName}</p>
-                      <p className="text-xs text-muted">
-                        {employee.employee_number}
-                        {employee.email ? ` · ${employee.email}` : ""}
-                        {` · ${jobTitleForRole(employee.role)}`}
-                      </p>
+                <li
+                  key={employee.id}
+                  className="px-5 py-4 transition-colors hover:bg-paper-2/40"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-3 text-xs font-semibold text-ink-2"
+                      >
+                        {initials(employee.first_name, employee.last_name)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {fullName}
+                        </p>
+                        <p className="truncate text-xs text-muted">
+                          {employee.employee_number}
+                          {employee.email ? ` · ${employee.email}` : ""}
+                          {` · ${jobTitleForRole(employee.role)}`}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
                       <RoleBadge
                         role={employee.role}
                         label={roleLabel(employee.role)}
@@ -101,11 +115,11 @@ async function EmployeesPageInner() {
                   </div>
 
                   {editable ? (
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-sm font-medium text-ink-2 hover:text-ink">
+                    <details className="mt-3 pl-12">
+                      <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-muted transition-colors hover:text-ink">
                         Edit role &amp; status
                       </summary>
-                      <div className="mt-3 rounded-md border border-rule bg-paper-2 p-4">
+                      <div className="mt-3 rounded-card border border-rule bg-paper-2 p-4">
                         <EmployeeAdminForm
                           employee={employee}
                           actorIsSuperAdmin={actor.role === "super_admin"}

@@ -2,10 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  ClockIcon,
+  DashboardIcon,
+  GitBranchIcon,
+  SettingsIcon,
+  UserIcon,
+  UsersIcon,
+} from "@/components/ui/icons";
 
 export interface NavItem {
   href: string;
   label: string;
+}
+
+function NavIcon({ href }: { href: string }) {
+  if (href === "/dashboard") return <DashboardIcon />;
+  if (href.startsWith("/attendance")) return <ClockIcon />;
+  if (href.startsWith("/employees")) return <UsersIcon />;
+  if (
+    href.startsWith("/github/integration") ||
+    href.startsWith("/admin/github")
+  )
+    return <SettingsIcon />;
+  if (href.startsWith("/github")) return <GitBranchIcon />;
+  if (href.startsWith("/profile")) return <UserIcon />;
+  return null;
 }
 
 export function NavList({
@@ -29,11 +51,12 @@ export function NavList({
             aria-current={active ? "page" : undefined}
             className={
               active
-                ? "rounded-input bg-accent-wash px-3 py-2 text-sm font-medium text-accent-deep"
-                : "rounded-input px-3 py-2 text-sm text-ink-2 hover:bg-paper-3"
+                ? "flex items-center gap-2.5 rounded-input bg-accent-wash px-3 py-2 text-sm font-medium text-accent-deep"
+                : "flex items-center gap-2.5 rounded-input px-3 py-2 text-sm text-ink-2 transition-colors hover:bg-paper-3 hover:text-ink"
             }
           >
-            {item.label}
+            <NavIcon href={item.href} />
+            <span>{item.label}</span>
           </Link>
         );
       })}
