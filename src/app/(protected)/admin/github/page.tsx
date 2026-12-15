@@ -41,6 +41,9 @@ import {
 
 export const metadata: Metadata = { title: "GitHub integration" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 const ERROR_MESSAGES: Record<string, string> = {
   forbidden: "Only administrators can perform that action.",
   not_configured:

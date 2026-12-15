@@ -15,6 +15,16 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 // Authenticated pages must never appear in search results.
 export const metadata: Metadata = { robots: NOINDEX_ROBOTS };
 
+// Auth-gated segment: unauthenticated validation renders hit the redirect
+// below instead of rendering {children}, so instant navigation into the
+// protected area cannot be validated (and legitimately blocks on the
+// session/profile lookup). Each protected page also exports
+// `instant = false`: the layout opt-out alone does not exempt the child
+// page segment that the redirect drops from rendering, which is what
+// "Could not validate `instant` because the target segment was prevented
+// from rendering" reports. New protected pages must do the same.
+export const instant = false;
+
 /**
  * Protected layout: resolves the employee profile server-side.
  * - No session -> proxy already redirects to /login; belt-and-braces redirect here.

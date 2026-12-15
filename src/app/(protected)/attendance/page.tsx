@@ -35,6 +35,9 @@ import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Attendance" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 const MGMT_PAGE_SIZE = 20;
 
 type AttendancePageProps = {

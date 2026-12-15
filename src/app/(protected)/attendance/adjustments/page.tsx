@@ -29,6 +29,9 @@ export const metadata: Metadata = {
   title: "Attendance Corrections",
 };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 function shiftDate(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

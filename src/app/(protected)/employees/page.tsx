@@ -23,6 +23,9 @@ import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Employees" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 export default function EmployeesPage() {
   return (
     <Suspense fallback={<PageFallback />}>

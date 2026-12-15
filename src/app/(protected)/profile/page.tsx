@@ -11,6 +11,9 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "My Profile" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 export default function ProfilePage() {
   return (
     <Suspense fallback={<PageFallback />}>

@@ -17,6 +17,9 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 export default function DashboardPage() {
   return (
     <Suspense fallback={<PageFallback />}>

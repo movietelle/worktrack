@@ -22,6 +22,9 @@ import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
 
 export const metadata: Metadata = { title: "GitHub activity" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 type GitHubActivityPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };

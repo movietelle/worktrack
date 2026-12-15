@@ -24,6 +24,9 @@ import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Print DTR" };
 
+// Auth-gated by the (protected) layout; see layout.tsx.
+export const instant = false;
+
 const MONTHS = [
   "January",
   "February",
