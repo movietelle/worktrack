@@ -182,6 +182,17 @@ export function unacknowledgedDays(
   return records.filter((r) => !r.acknowledged_at).length;
 }
 
+/**
+ * Printing is gated only for employees viewing their own DTR: managers and
+ * admins may print any visible DTR regardless of acknowledgement status.
+ */
+export function canPrintDtr(
+  records: Array<Pick<AttendanceRecordRow, "acknowledged_at">>,
+  isManagementViewer: boolean,
+): boolean {
+  return isManagementViewer || unacknowledgedDays(records) === 0;
+}
+
 /** First/last calendar dates (YYYY-MM-DD) for a month. */
 export function monthBounds(
   year: number,

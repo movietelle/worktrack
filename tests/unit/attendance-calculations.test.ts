@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canPrintDtr,
   formatDuration,
   getAttendancePhase,
   monthBounds,
@@ -195,6 +196,15 @@ describe("unacknowledgedDays", () => {
         record({ acknowledged_at: "2026-01-05T18:00:00.000Z" }),
       ]),
     ).toBe(0);
+  });
+
+  it("gates printing for employees only, not managers/admins", () => {
+    const unacked = [record()];
+    const acked = [record({ acknowledged_at: "2026-01-05T18:00:00.000Z" })];
+    expect(canPrintDtr(unacked, false)).toBe(false);
+    expect(canPrintDtr(unacked, true)).toBe(true);
+    expect(canPrintDtr(acked, false)).toBe(true);
+    expect(canPrintDtr([], false)).toBe(true);
   });
 });
 

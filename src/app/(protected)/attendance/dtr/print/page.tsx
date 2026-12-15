@@ -9,6 +9,7 @@ import {
 } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import {
+  canPrintDtr,
   formatDuration,
   summarizeRecords,
   unacknowledgedDays,
@@ -112,11 +113,14 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
 
   const summary = summarizeRecords(dtr.rows, now);
   const unacknowledged = unacknowledgedDays(dtr.rows);
+  // Only employees are gated on acknowledgement; managers/admins may print
+  // any visible DTR regardless of acknowledgement status.
+  const printBlocked = !canPrintDtr(dtr.rows, isManagement);
   const unacknowledgedDates = dtr.rows
     .filter((r) => !r.acknowledged_at)
     .map((r) => r.work_date);
 
-  if (unacknowledged > 0) {
+  if (printBlocked) {
     return (
       <Card>
         <CardBody className="flex flex-col gap-3">

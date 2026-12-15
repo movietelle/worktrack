@@ -9,6 +9,7 @@ import { Input, Label, Select } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import {
+  canPrintDtr,
   formatDuration,
   summarizeRecords,
   unacknowledgedDays,
@@ -97,6 +98,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   const summary = dtr ? summarizeRecords(dtr.rows, now) : null;
   const daysWithout = dtr ? dtr.daysInMonth - dtr.rows.length : 0;
   const unacknowledged = dtr ? unacknowledgedDays(dtr.rows) : 0;
+  const printBlocked = dtr ? !canPrintDtr(dtr.rows, isManagement) : false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,7 +130,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
             Today
           </Link>
           {dtr ? (
-            unacknowledged > 0 ? (
+            printBlocked ? (
               <span
                 aria-disabled="true"
                 title="All recorded days must be acknowledged before printing"
@@ -152,7 +154,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
         </div>
       </PageHeader>
 
-      {dtr && unacknowledged > 0 ? (
+      {dtr && printBlocked ? (
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Printing is blocked until all recorded days are acknowledged:{" "}
           {unacknowledged} of {dtr.rows.length} recorded day(s) still{" "}
