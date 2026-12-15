@@ -1,16 +1,22 @@
+import { cache } from "react";
 import { normalizeTimezone, todayInTimezone } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { monthBounds } from "./calculations";
 import type {
+  AttendanceAdjustmentRow,
   AttendanceBreakRow,
   AttendanceFilters,
+  AttendanceRecordRow,
   AttendanceWithBreaks,
   PaginatedResult,
 } from "./types";
 
-/** Organization timezone from organization_settings (Asia/Manila default). */
-export async function getOrganizationTimezone(): Promise<string> {
+/**
+ * Organization timezone from organization_settings (Asia/Manila default).
+ * Memoized per request: pages and query helpers share one round-trip.
+ */
+export const getOrganizationTimezone = cache(async (): Promise<string> => {
   const supabase = await createClient();
   if (!supabase) return "Asia/Manila";
   const { data } = await supabase
@@ -19,7 +25,7 @@ export async function getOrganizationTimezone(): Promise<string> {
     .eq("id", 1)
     .maybeSingle();
   return normalizeTimezone(data?.timezone);
-}
+});
 
 async function attachBreaks(
   records: AttendanceWithBreaks[],
@@ -29,7 +35,7 @@ async function attachBreaks(
   if (!supabase) return records.map((r) => ({ ...r, breaks: [] }));
   const { data } = await supabase
     .from("attendance_breaks")
-    .select("*")
+    .select("id, attendance_id, break_type, break_start_at, break_end_at")
     .in(
       "attendance_id",
       records.map((r) => r.id),
@@ -52,16 +58,21 @@ export interface TodayAttendance {
 
 /** The signed-in employee's open record (any date), else today's record if closed. */
 export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
-  const current = await getCurrentProfile();
+  // Profile and timezone are independent — fetch them concurrently.
+  const [current, timezone] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+  ]);
   if (!current.profile || current.status !== "active") return null;
   const supabase = await createClient();
-  const timezone = await getOrganizationTimezone();
   const todayWorkDate = todayInTimezone(timezone);
   if (!supabase) return { record: null, timezone, todayWorkDate };
 
   const { data: open } = await supabase
     .from("attendance_records")
-    .select("*")
+    .select(
+      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+    )
     .eq("employee_id", current.profile.id)
     .is("clock_out_at", null)
     .order("clock_in_at", { ascending: false })
@@ -72,7 +83,9 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   if (!record) {
     const { data: today } = await supabase
       .from("attendance_records")
-      .select("*")
+      .select(
+        "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+      )
       .eq("employee_id", current.profile.id)
       .eq("work_date", todayWorkDate)
       .maybeSingle();
@@ -80,7 +93,9 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   }
 
   if (!record) return { record: null, timezone, todayWorkDate };
-  const [withBreaks] = await attachBreaks([{ ...record, breaks: [] }]);
+  const [withBreaks] = await attachBreaks([
+    { ...(record as unknown as AttendanceRecordRow), breaks: [] },
+  ]);
   return { record: withBreaks, timezone, todayWorkDate };
 }
 
@@ -109,7 +124,10 @@ export async function listMyAttendancePage(opts: {
   const start = (page - 1) * pageSize;
   const { data, count, error } = await supabase
     .from("attendance_records")
-    .select("*", { count: "exact" })
+    .select(
+      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+      { count: "exact" },
+    )
     .eq("employee_id", current.profile.id)
     .gte("work_date", opts.from)
     .lte("work_date", opts.to)
@@ -117,7 +135,12 @@ export async function listMyAttendancePage(opts: {
     .range(start, start + pageSize - 1);
   if (error || !data) return empty;
   return {
-    items: await attachBreaks(data.map((r) => ({ ...r, breaks: [] }))),
+    items: await attachBreaks(
+      data.map((r) => ({
+        ...(r as unknown as AttendanceRecordRow),
+        breaks: [],
+      })),
+    ),
     total: count ?? data.length,
     page,
     pageSize,
@@ -150,29 +173,35 @@ export async function getDTR(
 ): Promise<DtrData | null> {
   const supabase = await createClient();
   if (!supabase) return null;
-  const timezone = await getOrganizationTimezone();
 
-  const { data: profile } = await supabase
-    .from("employee_directory")
-    .select("id, employee_number, first_name, last_name")
-    .eq("id", employeeId)
-    .maybeSingle();
+  const [timezone, { data: profile }] = await Promise.all([
+    getOrganizationTimezone(),
+    supabase
+      .from("employee_directory")
+      .select("id, employee_number, first_name, last_name")
+      .eq("id", employeeId)
+      .maybeSingle(),
+  ]);
   if (!profile) return null;
 
   const { from, to, daysInMonth } = monthBounds(year, month);
 
   const { data: records } = await supabase
     .from("attendance_records")
-    .select("*")
+    .select(
+      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+    )
     .eq("employee_id", employeeId)
     .gte("work_date", from)
     .lte("work_date", to)
     .order("work_date", { ascending: true });
 
-  const base = (records ?? []).map((r) => ({
-    ...r,
-    breaks: [] as AttendanceBreakRow[],
-  }));
+  const base = ((records ?? []) as unknown as AttendanceRecordRow[]).map(
+    (r) => ({
+      ...r,
+      breaks: [] as AttendanceBreakRow[],
+    }),
+  );
   const withBreaks = await attachBreaks(base);
 
   const approvedIds = new Set<string>();
@@ -265,7 +294,10 @@ export async function listAttendanceForManagement(
 
   let query = supabase
     .from("attendance_records")
-    .select("*", { count: "exact" })
+    .select(
+      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+      { count: "exact" },
+    )
     .order("work_date", { ascending: false })
     .order("clock_in_at", { ascending: false });
   if (filters.from) query = query.gte("work_date", filters.from);
@@ -278,7 +310,12 @@ export async function listAttendanceForManagement(
   if (error || !data) return empty;
 
   return {
-    items: await attachBreaks(data.map((r) => ({ ...r, breaks: [] }))),
+    items: await attachBreaks(
+      data.map((r) => ({
+        ...(r as unknown as AttendanceRecordRow),
+        breaks: [],
+      })),
+    ),
     page,
     pageSize,
     total: count ?? data.length,
@@ -348,12 +385,14 @@ export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("attendance_adjustments")
-    .select("*")
+    .select(
+      "id, attendance_id, requested_by, requested_clock_in, requested_clock_out, reason, reviewer_comments, status",
+    )
     .eq("requested_by", current.profile.id)
     .order("created_at", { ascending: false })
     .limit(50);
   if (error || !data) return [];
-  return loadAdjustmentItems(data);
+  return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
 
 /** Correction requests visible for review (RLS: organization-wide managers/admins). */
@@ -368,11 +407,13 @@ export async function listReviewableAdjustments(): Promise<
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("attendance_adjustments")
-    .select("*")
+    .select(
+      "id, attendance_id, requested_by, requested_clock_in, requested_clock_out, reason, reviewer_comments, status",
+    )
     .order("created_at", { ascending: false })
     .limit(100);
   if (error || !data) return [];
-  return loadAdjustmentItems(data);
+  return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
 
 /** Most recent records for the signed-in employee (newest work date first). */
@@ -385,10 +426,17 @@ export async function listMyRecentAttendance(
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("attendance_records")
-    .select("*")
+    .select(
+      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+    )
     .eq("employee_id", current.profile.id)
     .order("work_date", { ascending: false })
     .limit(limit);
   if (error || !data) return [];
-  return attachBreaks(data.map((r) => ({ ...r, breaks: [] })));
+  return attachBreaks(
+    data.map((r) => ({
+      ...(r as unknown as AttendanceRecordRow),
+      breaks: [],
+    })),
+  );
 }

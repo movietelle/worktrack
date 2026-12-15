@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
@@ -11,7 +12,7 @@ import type { EmployeeDirectoryRow, ProfileRow } from "@/types/database";
  *   onto ProfileRow with empty contact fields so shared UI keeps one shape.
  * - Employees see only themselves.
  */
-export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
+export const listEmployeesForCaller = cache(async (): Promise<ProfileRow[]> => {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];
   if (!canAccessManagement(current.profile)) return [current.profile];
@@ -22,11 +23,13 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
   if (isAdmin(current.profile)) {
     const { data, error } = await supabase
       .from("profiles")
-      .select("*")
+      .select(
+        "id, employee_number, email, first_name, last_name, phone, job_title, role, employment_status, created_at, updated_at",
+      )
       .order("last_name", { ascending: true })
       .order("first_name", { ascending: true });
     if (error || !data) return [];
-    return data;
+    return data as ProfileRow[];
   }
 
   const { data, error } = await supabase
@@ -46,7 +49,7 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
     created_at: "",
     updated_at: "",
   }));
-}
+});
 
 export async function canCallerAdminister(): Promise<boolean> {
   const current = await getCurrentProfile();

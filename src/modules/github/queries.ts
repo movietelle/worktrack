@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveProfile } from "@/modules/auth/queries";
 import type {
@@ -61,7 +62,9 @@ export async function getGitHubOverview(): Promise<GitHubOverview | null> {
   ] = await Promise.all([
     supabase
       .from("github_installations")
-      .select("*")
+      .select(
+        "id, status, account_login, account_type, last_synced_at, last_sync_status, last_sync_error",
+      )
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -88,7 +91,7 @@ export async function getGitHubOverview(): Promise<GitHubOverview | null> {
       .eq("status", "failed"),
     supabase
       .from("github_sync_runs")
-      .select("*")
+      .select("id, kind, status, started_at, error")
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -115,7 +118,9 @@ export async function listGitHubRepositories(
   if (!supabase) return [];
   const { data } = await supabase
     .from("github_repositories")
-    .select("*")
+    .select(
+      "id, full_name, default_branch, visibility, is_archived, sync_enabled, removed_at, last_synced_at",
+    )
     .order("full_name", { ascending: true })
     .limit(limit);
   return (data ?? []) as GitHubRepositoryRow[];
@@ -130,7 +135,7 @@ const UUID_RE =
  * activity feeds only include commits attributed to these employees
  * (plus unattributed commits, which may belong to not-yet-linked staff).
  */
-export async function listGitHubEmployeeIds(): Promise<string[]> {
+export const listGitHubEmployeeIds = cache(async (): Promise<string[]> => {
   const profile = await requireActiveProfile();
   if (!profile) return [];
   const supabase = await createClient();
@@ -142,7 +147,7 @@ export async function listGitHubEmployeeIds(): Promise<string[]> {
   return (data ?? [])
     .map((r) => String((r as { id: unknown }).id))
     .filter((id) => UUID_RE.test(id));
-}
+});
 
 function employeeOrUnattributedFilter(employeeIds: string[]): string {
   if (employeeIds.length === 0) return "employee_id.is.null";
@@ -160,7 +165,9 @@ export async function listRecentGitHubActivities(
   const employeeIds = await listGitHubEmployeeIds();
   const { data } = await supabase
     .from("github_activities")
-    .select("*")
+    .select(
+      "id, activity_type, action, github_repository_id, github_username, employee_id, external_ref_number, external_ref_url, title, occurred_at",
+    )
     .or(employeeOrUnattributedFilter(employeeIds))
     .order("occurred_at", { ascending: false })
     .limit(limit);
@@ -183,7 +190,9 @@ export async function listRecentGitHubCommits(
   if (employeeId && !employeeIds.includes(employeeId)) return [];
   let query = supabase
     .from("github_activities")
-    .select("*")
+    .select(
+      "id, activity_type, action, github_repository_id, github_username, employee_id, external_ref_number, external_ref_url, title, occurred_at",
+    )
     .eq("activity_type", "commit")
     .order("occurred_at", { ascending: false });
   if (employeeId) {
@@ -195,6 +204,7 @@ export async function listRecentGitHubCommits(
   return (data ?? []) as GitHubActivityRow[];
 }
 
+/** Display columns only — deliberately excludes the raw `payload` JSONB. */
 export async function listRecentGitHubDeliveries(
   limit = 25,
 ): Promise<GitHubWebhookDeliveryRow[]> {
@@ -202,7 +212,9 @@ export async function listRecentGitHubDeliveries(
   if (!supabase) return [];
   const { data } = await supabase
     .from("github_webhook_deliveries")
-    .select("*")
+    .select(
+      "id, delivery_id, event_type, action, status, attempts, last_error, received_at",
+    )
     .order("received_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as GitHubWebhookDeliveryRow[];
@@ -215,7 +227,7 @@ export async function listGitHubSyncRuns(
   if (!supabase) return [];
   const { data } = await supabase
     .from("github_sync_runs")
-    .select("*")
+    .select("id, kind, status, started_at, error")
     .order("started_at", { ascending: false })
     .limit(limit);
   return (data ?? []) as GitHubSyncRunRow[];
@@ -239,7 +251,9 @@ export async function listEmployeeGitHubLinks(): Promise<
       .select("id, employee_number, first_name, last_name")
       .order("last_name", { ascending: true })
       .order("first_name", { ascending: true }),
-    supabase.from("employee_github_identities").select("*"),
+    supabase
+      .from("employee_github_identities")
+      .select("id, employee_id, github_user_id, github_username"),
   ]);
   const byEmployee = new Map<string, EmployeeGitHubIdentityRow>();
   for (const m of (mappings ?? []) as EmployeeGitHubIdentityRow[]) {
@@ -296,34 +310,38 @@ export async function listUnmappedGitHubActors(
   return [...grouped.values()];
 }
 
-export async function getMyGitHubIdentity(): Promise<EmployeeGitHubIdentityRow | null> {
-  const profile = await requireActiveProfile();
-  if (!profile) return null;
-  const supabase = await createClient();
-  if (!supabase) return null;
-  const { data } = await supabase
-    .from("employee_github_identities")
-    .select("*")
-    .eq("employee_id", profile.id)
-    .maybeSingle();
-  return (data as EmployeeGitHubIdentityRow | null) ?? null;
-}
+export const getMyGitHubIdentity = cache(
+  async (): Promise<EmployeeGitHubIdentityRow | null> => {
+    const profile = await requireActiveProfile();
+    if (!profile) return null;
+    const supabase = await createClient();
+    if (!supabase) return null;
+    const { data } = await supabase
+      .from("employee_github_identities")
+      .select("id, employee_id, github_user_id, github_username")
+      .eq("employee_id", profile.id)
+      .maybeSingle();
+    return (data as EmployeeGitHubIdentityRow | null) ?? null;
+  },
+);
 
 /** Identity labels via the restricted directory (manager-safe). */
-export async function listGitHubIdentityLabels(): Promise<Map<string, string>> {
-  const supabase = await createClient();
-  if (!supabase) return new Map();
-  const { data } = await supabase
-    .from("employee_directory")
-    .select("id, first_name, last_name, employee_number");
-  const labels = new Map<string, string>();
-  for (const row of (data ?? []) as Array<Record<string, unknown>>) {
-    const name =
-      [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
-      String(row.employee_number ?? "");
-    if (name) labels.set(String(row.id), name);
-  }
-  return labels;
-}
+export const listGitHubIdentityLabels = cache(
+  async (): Promise<Map<string, string>> => {
+    const supabase = await createClient();
+    if (!supabase) return new Map();
+    const { data } = await supabase
+      .from("employee_directory")
+      .select("id, first_name, last_name, employee_number");
+    const labels = new Map<string, string>();
+    for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+      const name =
+        [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+        String(row.employee_number ?? "");
+      if (name) labels.set(String(row.id), name);
+    }
+    return labels;
+  },
+);
 
 export type { GitHubIdentityRow };

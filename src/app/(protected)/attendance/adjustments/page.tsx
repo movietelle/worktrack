@@ -107,10 +107,12 @@ export default function AttendanceAdjustmentsPage() {
 
 async function AttendanceAdjustmentsPageInner() {
   await io();
-  const current = await getCurrentProfile();
+  const [current, timezone] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+  ]);
   if (!current.profile) return null;
   const actor = current.profile;
-  const timezone = await getOrganizationTimezone();
   const isManagement = canAccessManagement(actor);
 
   const today = todayInTimezone(timezone);

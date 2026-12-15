@@ -50,6 +50,13 @@ export function safeNextPath(
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  // Machine endpoints authenticate by signature/shared secret, never by
+  // session cookie — skip the session refresh (a network call to Supabase
+  // Auth) entirely for them.
+  if (isSessionBypassPath(request.nextUrl.pathname)) {
+    return response;
+  }
+
   if (!isSupabaseConfigured()) {
     return response;
   }
@@ -77,10 +84,6 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-
-  if (isSessionBypassPath(pathname)) {
-    return response;
-  }
 
   if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();

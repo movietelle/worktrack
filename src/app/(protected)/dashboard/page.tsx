@@ -39,26 +39,28 @@ async function DashboardPageInner() {
   let activeEmployees: number | null = null;
 
   if (supabase) {
-    const { data: org } = await supabase
-      .from("organization_settings")
-      .select("name, timezone")
-      .eq("id", 1)
-      .maybeSingle();
+    // Org settings and the active-employee count are independent.
+    const empCountQuery = canAccessManagement(profile)
+      ? // Managers cannot read the profiles table organization-wide; count
+        // active staff through the restricted directory view instead.
+        supabase
+          .from(isAdmin(profile) ? "profiles" : "employee_directory")
+          .select("id", { count: "exact", head: true })
+          .eq("employment_status", "active")
+      : null;
+    const [{ data: org }, empCount] = await Promise.all([
+      supabase
+        .from("organization_settings")
+        .select("name, timezone")
+        .eq("id", 1)
+        .maybeSingle(),
+      empCountQuery,
+    ]);
     if (org) {
       orgName = org.name;
       timezone = org.timezone;
     }
-
-    if (canAccessManagement(profile)) {
-      // Managers cannot read the profiles table organization-wide; count
-      // active staff through the restricted directory view instead.
-      const source = isAdmin(profile) ? "profiles" : "employee_directory";
-      const { count: empCount } = await supabase
-        .from(source)
-        .select("*", { count: "exact", head: true })
-        .eq("employment_status", "active");
-      activeEmployees = empCount;
-    }
+    activeEmployees = empCount?.count ?? null;
   }
 
   const displayName =

@@ -67,19 +67,20 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
   const mFrom = get("m_from") ?? todayWorkDate;
   const mTo = get("m_to") ?? todayWorkDate;
   const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
-  const mgmt = isManagement
-    ? await listAttendanceForManagement({
-        from: mFrom,
-        to: mTo,
-        employeeId: get("m_employee") || undefined,
-        status: get("m_status") || undefined,
-        search: get("m_search") || undefined,
-        page: mPage,
-        pageSize: MGMT_PAGE_SIZE,
-      })
-    : null;
-
-  const visibleEmployees = isManagement ? await listEmployeesForCaller() : [];
+  const [mgmt, visibleEmployees] = await Promise.all([
+    isManagement
+      ? listAttendanceForManagement({
+          from: mFrom,
+          to: mTo,
+          employeeId: get("m_employee") || undefined,
+          status: get("m_status") || undefined,
+          search: get("m_search") || undefined,
+          page: mPage,
+          pageSize: MGMT_PAGE_SIZE,
+        })
+      : Promise.resolve(null),
+    isManagement ? listEmployeesForCaller() : Promise.resolve([]),
+  ]);
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
       e.id,

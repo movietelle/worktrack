@@ -56,7 +56,7 @@ export async function updateEmployeeAction(
 
   const { data: target, error: targetError } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, role, employment_status")
     .eq("id", v.profile_id)
     .maybeSingle();
   if (targetError || !target) return { error: "Employee not found." };
@@ -108,7 +108,7 @@ export async function setEmploymentStatusAction(
 
   const { data: target } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, role, employment_status")
     .eq("id", parsed.data.profile_id)
     .maybeSingle();
   if (!target) return { error: "Employee not found." };
