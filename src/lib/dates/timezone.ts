@@ -2,10 +2,38 @@
 
 export const DEFAULT_TIMEZONE = "Asia/Manila";
 
+/**
+ * Intl.DateTimeFormat construction (plus timezone validation) is far more
+ * expensive than formatting itself, and tables format dozens of cells per
+ * request with the same few locale/timezone/option combinations. Cache both
+ * the validation result and the formatters; the caches are bounded by the
+ * small set of combinations callers actually use.
+ */
+const validTimezones = new Set<string>();
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+const MAX_FORMATTERS = 64;
+
+function getFormatter(
+  locale: string,
+  timeZone: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${timeZone}|${JSON.stringify(options)}`;
+  let formatter = formatterCache.get(key);
+  if (!formatter) {
+    if (formatterCache.size >= MAX_FORMATTERS) formatterCache.clear();
+    formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+    formatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function normalizeTimezone(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_TIMEZONE;
+  if (validTimezones.has(raw)) return raw;
   try {
     Intl.DateTimeFormat("en-US", { timeZone: raw }).format(new Date(0));
+    validTimezones.add(raw);
     return raw;
   } catch {
     return DEFAULT_TIMEZONE;
@@ -20,8 +48,7 @@ export function formatDateTimeInTimezone(
 ): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-PH", {
-    timeZone: normalizeTimezone(timezone),
+  return getFormatter("en-PH", normalizeTimezone(timezone), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -42,8 +69,7 @@ export function workDateInTimezone(
 ): string {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (Number.isNaN(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: normalizeTimezone(timezone),
+  const parts = getFormatter("en-CA", normalizeTimezone(timezone), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -63,8 +89,7 @@ export function todayInTimezone(
 
 /** Offset (ms) of `timezone` from UTC at the given instant (negative west of UTC). */
 function timezoneOffsetMs(timezone: string, instant: Date): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
+  const parts = getFormatter("en-US", timezone, {
     hour12: false,
     year: "numeric",
     month: "2-digit",

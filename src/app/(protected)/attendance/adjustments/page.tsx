@@ -154,7 +154,23 @@ async function AttendanceAdjustmentsPageInner() {
             />
           ) : (
             <CorrectionRequestForm
-              records={recentRecords.items}
+              // The form only reads the record scalars; don't serialize the
+              // attached breaks into the client payload.
+              records={recentRecords.items.map((r) => ({
+                id: r.id,
+                employee_id: r.employee_id,
+                work_date: r.work_date,
+                clock_in_at: r.clock_in_at,
+                clock_out_at: r.clock_out_at,
+                status: r.status,
+                acknowledged_by: r.acknowledged_by,
+                acknowledged_at: r.acknowledged_at,
+                clock_in_method: r.clock_in_method,
+                clock_out_method: r.clock_out_method,
+                notes: r.notes,
+                created_at: r.created_at,
+                updated_at: r.updated_at,
+              }))}
               timezone={timezone}
             />
           )}

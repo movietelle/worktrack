@@ -1,52 +1,19 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { roleLabel } from "@/lib/permissions/roles";
 import { initials } from "@/lib/utils/cn";
 import { logoutAction } from "@/modules/auth/actions";
 import type { ProfileRow } from "@/types/database";
+import { MobileMenu } from "./mobile-menu";
+import { type NavItem, NavList } from "./nav-list";
 
-export interface NavItem {
-  href: string;
-  label: string;
-}
+export type { NavItem };
 
-function NavList({
-  items,
-  onNavigate,
-}: {
-  items: NavItem[];
-  onNavigate?: () => void;
-}) {
-  const pathname = usePathname();
-  return (
-    <nav aria-label="Primary" className="flex flex-col gap-1">
-      {items.map((item) => {
-        const active =
-          pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={
-              active
-                ? "rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white dark:bg-slate-100 dark:text-slate-900"
-                : "rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-            }
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
+/**
+ * Server-rendered shell. Only the nav list (usePathname) and the mobile
+ * menu toggle are Client Components — the profile block, sidebar markup,
+ * and page children ship no JavaScript and don't hydrate.
+ */
 export function AppShell({
   profile,
   navItems,
@@ -56,12 +23,11 @@ export function AppShell({
   navItems: NavItem[];
   children: ReactNode;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const displayName =
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.email;
 
-  const userBlock = (
+  const renderUserBlock = () => (
     <div className="border-t border-slate-200 px-3 py-4 dark:border-slate-700">
       <div className="flex items-center gap-3">
         <span
@@ -102,34 +68,12 @@ export function AppShell({
         <div className="flex-1 px-3">
           <NavList items={navItems} />
         </div>
-        {userBlock}
+        {renderUserBlock()}
       </aside>
 
       {/* Mobile top bar */}
       <div className="flex-1">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">
-            WorkTrack
-          </p>
-          <button
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-800 dark:border-slate-600 dark:text-slate-100"
-          >
-            {menuOpen ? "Close" : "Menu"}
-          </button>
-        </header>
-        {menuOpen ? (
-          <div
-            id="mobile-nav"
-            className="border-b border-slate-200 bg-white px-3 py-3 md:hidden dark:border-slate-700 dark:bg-slate-900"
-          >
-            <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
-            {userBlock}
-          </div>
-        ) : null}
+        <MobileMenu navItems={navItems} userBlock={renderUserBlock()} />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
           {children}
         </main>

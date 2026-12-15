@@ -78,10 +78,16 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // IMPORTANT: do not run code between createServerClient and getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // IMPORTANT: do not run code between createServerClient and getClaims().
+  // This layer is optimistic routing only — the protected layout re-verifies
+  // with getUser() and RLS enforces identity on every query. getClaims()
+  // verifies the JWT signature/expiry locally (cached JWKS) for projects on
+  // asymmetric signing keys instead of a network round-trip to Supabase Auth
+  // on every request/prefetch; for symmetric-secret projects it falls back
+  // to the same server verification getUser() performs. An expired access
+  // token is refreshed first (rotating cookies via setAll above).
+  const { data, error } = await supabase.auth.getClaims();
+  const user = !error && data?.claims?.sub ? { id: data.claims.sub } : null;
 
   const { pathname } = request.nextUrl;
 

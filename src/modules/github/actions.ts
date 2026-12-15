@@ -213,7 +213,9 @@ export async function retryGitHubDeliveryAction(
   if (store) {
     const { data } = await supabase
       .from("github_webhook_deliveries")
-      .select("*")
+      .select(
+        "id, delivery_id, event_type, action, github_installation_id, github_repository_id, payload, payload_hash, attempts, status, received_at",
+      )
       .eq("id", parsed.data.delivery_uuid)
       .maybeSingle();
     if (data) {

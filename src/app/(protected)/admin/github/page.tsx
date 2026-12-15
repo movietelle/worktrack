@@ -114,7 +114,6 @@ async function GitHubAdminPageInner(props: {
     syncRuns,
     employeeLinks,
     unmappedActors,
-    employeeLabels,
   ] = await Promise.all([
     getGitHubOverview(),
     listGitHubRepositories(),
@@ -123,8 +122,16 @@ async function GitHubAdminPageInner(props: {
     isAdminUser ? listGitHubSyncRuns() : Promise.resolve([]),
     isAdminUser ? listEmployeeGitHubLinks() : Promise.resolve([]),
     isAdminUser ? listUnmappedGitHubActors() : Promise.resolve([]),
-    listGitHubIdentityLabels(),
   ]);
+
+  // Labels only need to cover the ≤25 displayed activities: admins reuse
+  // the identity-mapping query above; managers fetch just those ids
+  // instead of the whole directory.
+  const employeeLabels = isAdminUser
+    ? new Map(employeeLinks.map((l) => [l.employeeId, l.employeeLabel]))
+    : await listGitHubIdentityLabels(
+        activities.flatMap((a) => (a.employee_id ? [a.employee_id] : [])),
+      );
 
   const installation = overview?.installation ?? null;
 

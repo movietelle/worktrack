@@ -57,10 +57,12 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
   await io();
   const now = new Date();
   const params = await searchParams;
-  const current = await getCurrentProfile();
+  const [current, timezone] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+  ]);
   if (!current.profile) return null;
   const actor = current.profile;
-  const timezone = await getOrganizationTimezone();
 
   const today = todayInTimezone(timezone);
   const nowYear = Number(today.slice(0, 4));
@@ -75,11 +77,15 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
   );
 
   const isManagement = canAccessManagement(actor);
-  const visibleEmployees = isManagement
-    ? await listEmployeesForCaller()
-    : [actor];
   const employeeId =
     isManagement && params.employee_id ? params.employee_id : actor.id;
+
+  // The acknowledger directory and the DTR itself are independent reads.
+  const [visibleEmployees, dtr] = await Promise.all([
+    isManagement ? listEmployeesForCaller() : Promise.resolve([actor]),
+    getDTR(employeeId, year, month),
+  ]);
+
   const acknowledgerNames = new Map(
     visibleEmployees.map((e) => [
       e.id,
@@ -87,8 +93,6 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
         e.employee_number,
     ]),
   );
-
-  const dtr = await getDTR(employeeId, year, month);
   const backQs = `/attendance/dtr?year=${year}&month=${month}${
     isManagement ? `&employee_id=${employeeId}` : ""
   }`;

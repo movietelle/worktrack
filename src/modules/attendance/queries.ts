@@ -68,29 +68,22 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   const todayWorkDate = todayInTimezone(timezone);
   if (!supabase) return { record: null, timezone, todayWorkDate };
 
-  const { data: open } = await supabase
+  // One round-trip instead of probing for an open record and then (on a
+  // miss) today's record serially: open records (clock_out_at nulls first)
+  // win over today's closed record, matching the previous priority.
+  // todayWorkDate is generated internally (YYYY-MM-DD), never user input.
+  const { data } = await supabase
     .from("attendance_records")
     .select(
       "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
     )
     .eq("employee_id", current.profile.id)
-    .is("clock_out_at", null)
+    .or(`clock_out_at.is.null,work_date.eq.${todayWorkDate}`)
+    .order("clock_out_at", { ascending: true, nullsFirst: true })
     .order("clock_in_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-
-  let record = open ?? null;
-  if (!record) {
-    const { data: today } = await supabase
-      .from("attendance_records")
-      .select(
-        "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
-      )
-      .eq("employee_id", current.profile.id)
-      .eq("work_date", todayWorkDate)
-      .maybeSingle();
-    record = today ?? null;
-  }
+  const record = data ?? null;
 
   if (!record) return { record: null, timezone, todayWorkDate };
   const [withBreaks] = await attachBreaks([
@@ -174,27 +167,29 @@ export async function getDTR(
   const supabase = await createClient();
   if (!supabase) return null;
 
-  const [timezone, { data: profile }] = await Promise.all([
+  const { from, to, daysInMonth } = monthBounds(year, month);
+
+  // Timezone, identity, and the month's records are independent reads (RLS
+  // scopes the records either way), so fetch them concurrently instead of
+  // waiting for the identity lookup before starting the records query.
+  const [timezone, { data: profile }, { data: records }] = await Promise.all([
     getOrganizationTimezone(),
     supabase
       .from("employee_directory")
       .select("id, employee_number, first_name, last_name")
       .eq("id", employeeId)
       .maybeSingle(),
+    supabase
+      .from("attendance_records")
+      .select(
+        "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
+      )
+      .eq("employee_id", employeeId)
+      .gte("work_date", from)
+      .lte("work_date", to)
+      .order("work_date", { ascending: true }),
   ]);
   if (!profile) return null;
-
-  const { from, to, daysInMonth } = monthBounds(year, month);
-
-  const { data: records } = await supabase
-    .from("attendance_records")
-    .select(
-      "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
-    )
-    .eq("employee_id", employeeId)
-    .gte("work_date", from)
-    .lte("work_date", to)
-    .order("work_date", { ascending: true });
 
   const base = ((records ?? []) as unknown as AttendanceRecordRow[]).map(
     (r) => ({
@@ -202,22 +197,28 @@ export async function getDTR(
       breaks: [] as AttendanceBreakRow[],
     }),
   );
-  const withBreaks = await attachBreaks(base);
+
+  // Breaks and adjustment flags both depend only on the record IDs.
+  const [withBreaks, adjustmentsResult] = await Promise.all([
+    attachBreaks(base),
+    base.length > 0
+      ? supabase
+          .from("attendance_adjustments")
+          .select("attendance_id, status")
+          .in(
+            "attendance_id",
+            base.map((r) => r.id),
+          )
+      : Promise.resolve({
+          data: [] as Array<{ attendance_id: string; status: string }>,
+        }),
+  ]);
 
   const approvedIds = new Set<string>();
   const pendingIds = new Set<string>();
-  if (withBreaks.length > 0) {
-    const { data: adjustments } = await supabase
-      .from("attendance_adjustments")
-      .select("attendance_id, status")
-      .in(
-        "attendance_id",
-        withBreaks.map((r) => r.id),
-      );
-    for (const a of adjustments ?? []) {
-      if (a.status === "approved") approvedIds.add(a.attendance_id);
-      if (a.status === "pending") pendingIds.add(a.attendance_id);
-    }
+  for (const a of adjustmentsResult.data ?? []) {
+    if (a.status === "approved") approvedIds.add(a.attendance_id);
+    if (a.status === "pending") pendingIds.add(a.attendance_id);
   }
 
   return {

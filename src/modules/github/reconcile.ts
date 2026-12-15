@@ -1,4 +1,5 @@
 import type { GitHubClient } from "./client";
+import { mapWithConcurrency } from "./concurrency";
 import { normalizeApiCommit } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import { syncInstallationRepositories } from "./sync";
@@ -80,71 +81,93 @@ export async function reconcileInstallation(
   const seenActors = new Set<number>();
 
   let succeededRepos = 0;
-  for (const repo of repos) {
-    try {
-      const commits = await client.listRecentCommits(
-        installation.githubInstallationId,
-        repo.ownerLogin,
-        repo.name,
-        { sinceIso, maxCommits },
-      );
-      const drafts = commits.map((commit) =>
-        normalizeApiCommit(
-          commit,
-          repo.githubRepositoryId,
+  // Repositories are independent (same dedupe keys/upserts), so fetch with
+  // bounded concurrency instead of one round-trip chain per repository.
+  // The shared actor caches are only mutated between awaits; a rare
+  // concurrent miss repeats an idempotent upsert/lookup, never corrupts.
+  const repoOutcomes = await mapWithConcurrency(
+    repos,
+    5,
+    async (
+      repo,
+    ): Promise<
+      { ok: true; activities: number } | { ok: false; error: string }
+    > => {
+      try {
+        const commits = await client.listRecentCommits(
           installation.githubInstallationId,
-        ),
-      );
-      // Skip commits already stored (most hourly runs find none new):
-      // no identity writes or activity upserts for known dedupe keys.
-      const existingKeys = await store.listExistingActivityKeys(
-        drafts.map((d) => d.dedupeKey),
-      );
-      const rows: ActivityInsertRow[] = [];
-      for (const draft of drafts) {
-        if (existingKeys.has(draft.dedupeKey)) continue;
-        const hasActor =
-          draft.githubActorId !== null && Boolean(draft.githubUsername);
-        let employeeId: string | null = null;
-        if (hasActor && draft.githubActorId !== null) {
-          const actorId = draft.githubActorId;
-          if (!seenActors.has(actorId)) {
-            seenActors.add(actorId);
-            await store.upsertIdentity(actorId, draft.githubUsername as string);
+          repo.ownerLogin,
+          repo.name,
+          { sinceIso, maxCommits },
+        );
+        const drafts = commits.map((commit) =>
+          normalizeApiCommit(
+            commit,
+            repo.githubRepositoryId,
+            installation.githubInstallationId,
+          ),
+        );
+        // Skip commits already stored (most hourly runs find none new):
+        // no identity writes or activity upserts for known dedupe keys.
+        const existingKeys = await store.listExistingActivityKeys(
+          drafts.map((d) => d.dedupeKey),
+        );
+        const rows: ActivityInsertRow[] = [];
+        for (const draft of drafts) {
+          if (existingKeys.has(draft.dedupeKey)) continue;
+          const hasActor =
+            draft.githubActorId !== null && Boolean(draft.githubUsername);
+          let employeeId: string | null = null;
+          if (hasActor && draft.githubActorId !== null) {
+            const actorId = draft.githubActorId;
+            if (!seenActors.has(actorId)) {
+              seenActors.add(actorId);
+              await store.upsertIdentity(
+                actorId,
+                draft.githubUsername as string,
+              );
+            }
+            if (!employeeCache.has(actorId)) {
+              employeeCache.set(
+                actorId,
+                await store.findEmployeeIdByGitHubId(actorId),
+              );
+            }
+            employeeId = employeeCache.get(actorId) ?? null;
           }
-          if (!employeeCache.has(actorId)) {
-            employeeCache.set(
-              actorId,
-              await store.findEmployeeIdByGitHubId(actorId),
-            );
-          }
-          employeeId = employeeCache.get(actorId) ?? null;
+          rows.push({
+            dedupe_key: draft.dedupeKey,
+            activity_type: draft.activityType,
+            action: draft.action,
+            repository_id: repo.id,
+            github_repository_id: draft.githubRepositoryId,
+            github_installation_id: draft.githubInstallationId,
+            github_actor_id: hasActor ? draft.githubActorId : null,
+            github_username: hasActor ? draft.githubUsername : null,
+            employee_id: employeeId,
+            external_ref_type: draft.externalRefType,
+            external_ref_id: draft.externalRefId,
+            external_ref_number: draft.externalRefNumber,
+            external_ref_url: draft.externalRefUrl,
+            title: draft.title,
+            occurred_at: draft.occurredAt,
+            source: draft.source,
+            webhook_delivery_id: null,
+            metadata: draft.metadata,
+          });
         }
-        rows.push({
-          dedupe_key: draft.dedupeKey,
-          activity_type: draft.activityType,
-          action: draft.action,
-          repository_id: repo.id,
-          github_repository_id: draft.githubRepositoryId,
-          github_installation_id: draft.githubInstallationId,
-          github_actor_id: hasActor ? draft.githubActorId : null,
-          github_username: hasActor ? draft.githubUsername : null,
-          employee_id: employeeId,
-          external_ref_type: draft.externalRefType,
-          external_ref_id: draft.externalRefId,
-          external_ref_number: draft.externalRefNumber,
-          external_ref_url: draft.externalRefUrl,
-          title: draft.title,
-          occurred_at: draft.occurredAt,
-          source: draft.source,
-          webhook_delivery_id: null,
-          metadata: draft.metadata,
-        });
+        return { ok: true, activities: await store.upsertActivities(rows) };
+      } catch (error) {
+        return { ok: false, error: `${repo.fullName}: ${errorMessage(error)}` };
       }
-      activities += await store.upsertActivities(rows);
+    },
+  );
+  for (const outcome of repoOutcomes) {
+    if (outcome.ok) {
       succeededRepos += 1;
-    } catch (error) {
-      errors.push(`${repo.fullName}: ${errorMessage(error)}`);
+      activities += outcome.activities;
+    } else {
+      errors.push(outcome.error);
     }
   }
 

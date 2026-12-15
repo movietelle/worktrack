@@ -167,7 +167,9 @@ export class SupabaseGitHubStore implements GitHubStore {
   async getPendingDeliveries(limit: number): Promise<PendingDelivery[]> {
     const { data, error } = await this.db
       .from("github_webhook_deliveries")
-      .select("*")
+      .select(
+        "id, delivery_id, event_type, action, github_installation_id, github_repository_id, payload, payload_hash, attempts, status, received_at",
+      )
       .or("status.eq.received,and(status.eq.failed,attempts.lt.3)")
       .order("received_at", { ascending: true })
       .limit(limit);
@@ -592,7 +594,7 @@ export class SupabaseGitHubStore implements GitHubStore {
   ): Promise<SyncedRepositoryRef[]> {
     const { data, error } = await this.db
       .from("github_repositories")
-      .select("*")
+      .select("id, github_repository_id, full_name, owner_login, name")
       .eq("installation_id", installationUuid)
       .eq("sync_enabled", true)
       .eq("is_archived", false)

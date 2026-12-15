@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "./concurrency";
 import { normalizeWebhookEvent, SUPPORTED_WEBHOOK_EVENTS } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import type { PendingDelivery } from "./types";
@@ -50,36 +51,44 @@ export async function processDelivery(
     }
 
     const drafts = normalizeWebhookEvent(delivery.eventType, delivery.payload);
-    const repoUuidCache = new Map<number | null, string | null>();
-    const employeeCache = new Map<number, string | null>();
-    const seenActors = new Set<number>();
-    const rows: ActivityInsertRow[] = [];
 
+    // Resolve every distinct repository/actor once, concurrently, instead
+    // of awaiting each lookup inside the per-draft loop.
+    const repoIds = [...new Set(drafts.map((d) => d.githubRepositoryId))];
+    const actorUsernames = new Map<number, string>();
     for (const draft of drafts) {
-      if (!repoUuidCache.has(draft.githubRepositoryId)) {
-        repoUuidCache.set(
-          draft.githubRepositoryId,
-          await store.resolveRepositoryUuid(draft.githubRepositoryId),
-        );
+      if (
+        draft.githubActorId !== null &&
+        draft.githubUsername &&
+        !actorUsernames.has(draft.githubActorId)
+      ) {
+        actorUsernames.set(draft.githubActorId, draft.githubUsername);
       }
+    }
+    const [repoUuids, actorIds] = await Promise.all([
+      Promise.all(repoIds.map((id) => store.resolveRepositoryUuid(id))),
+      Promise.all(
+        [...actorUsernames.entries()].map(async ([actorId, username]) => {
+          await store.upsertIdentity(actorId, username);
+          return store.findEmployeeIdByGitHubId(actorId);
+        }),
+      ),
+    ]);
+    const repoUuidCache = new Map<number | null, string | null>(
+      repoIds.map((id, i) => [id, repoUuids[i] ?? null]),
+    );
+    const employeeCache = new Map<number, string | null>(
+      [...actorUsernames.keys()].map((id, i) => [id, actorIds[i] ?? null]),
+    );
+
+    const rows: ActivityInsertRow[] = [];
+    for (const draft of drafts) {
       const hasActor =
         draft.githubActorId !== null && Boolean(draft.githubUsername);
-      let employeeId: string | null = null;
-      if (hasActor && draft.githubActorId !== null) {
-        const actorId = draft.githubActorId;
-        const username = draft.githubUsername as string;
-        if (!seenActors.has(actorId)) {
-          seenActors.add(actorId);
-          await store.upsertIdentity(actorId, username);
-        }
-        if (!employeeCache.has(actorId)) {
-          employeeCache.set(
-            actorId,
-            await store.findEmployeeIdByGitHubId(actorId),
-          );
-        }
-        employeeId = employeeCache.get(actorId) ?? null;
-      }
+      const employeeId =
+        hasActor && draft.githubActorId !== null
+          ? (employeeCache.get(draft.githubActorId) ?? null)
+          : null;
       rows.push({
         dedupe_key: draft.dedupeKey,
         activity_type: draft.activityType,
@@ -126,11 +135,15 @@ export async function processPendingDeliveries(
   limit = 50,
 ): Promise<{ processed: number; ignored: number; failed: number }> {
   const pending = await store.getPendingDeliveries(limit);
+  // Deliveries are independent (all store writes are idempotent/upserts),
+  // so drain them with bounded concurrency instead of one at a time.
+  const outcomes = await mapWithConcurrency(pending, 5, (delivery) =>
+    processDelivery(delivery, store),
+  );
   let processed = 0;
   let ignored = 0;
   let failed = 0;
-  for (const delivery of pending) {
-    const outcome = await processDelivery(delivery, store);
+  for (const outcome of outcomes) {
     if (outcome.status === "processed") processed += 1;
     else if (outcome.status === "ignored") ignored += 1;
     else failed += 1;

@@ -2,8 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   formatDuration,
-  totalBreakMinutes,
-  workedMinutes,
+  workedAndBreakMinutes,
 } from "@/modules/attendance/calculations";
 import { AcknowledgeButton } from "@/modules/attendance/components/acknowledge-button";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
@@ -85,75 +84,75 @@ export function AttendanceTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr
-              key={r.id}
-              className="border-b border-slate-100 dark:border-slate-800"
-            >
-              <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-50">
-                {r.work_date}
-              </td>
-              {showEmployee ? (
-                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                  {employeeNames?.get(r.employee_id) ?? r.employee_id}
+          {rows.map((r) => {
+            const { worked, breaks } = workedAndBreakMinutes(r, r.breaks, asOf);
+            return (
+              <tr
+                key={r.id}
+                className="border-b border-slate-100 dark:border-slate-800"
+              >
+                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-50">
+                  {r.work_date}
                 </td>
-              ) : null}
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {timeOrDash(r.clock_in_at, timezone)}
-              </td>
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {timeOrDash(r.clock_out_at, timezone)}
-              </td>
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {formatDuration(
-                  totalBreakMinutes(
-                    r.breaks,
-                    r.clock_in_at,
-                    r.clock_out_at,
-                    asOf,
-                  ),
-                )}
-              </td>
-              <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                {formatDuration(workedMinutes(r, r.breaks, asOf))}
-              </td>
-              <td className="px-4 py-2.5">
-                <span className="flex flex-wrap gap-1">
-                  <Badge>{r.status.replace("_", " ")}</Badge>
-                  {r.hasApprovedAdjustment ? <Badge>Corrected</Badge> : null}
-                  {r.hasPendingAdjustment ? (
-                    <Badge>Correction pending</Badge>
-                  ) : null}
-                </span>
-              </td>
-              {showAckColumn ? (
+                {showEmployee ? (
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {employeeNames?.get(r.employee_id) ?? r.employee_id}
+                  </td>
+                ) : null}
                 <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
-                  {r.acknowledged_at ? (
-                    <div className="flex flex-col gap-1">
-                      <span>
-                        <Badge>Acknowledged</Badge>
-                      </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {r.acknowledged_by
-                          ? `${acknowledgerNames?.get(r.acknowledged_by) ?? "Manager/admin"} · `
-                          : ""}
-                        {formatDateTimeInTimezone(r.acknowledged_at, timezone, {
-                          hour: undefined,
-                          minute: undefined,
-                        })}
-                      </span>
-                    </div>
-                  ) : canAcknowledge &&
-                    (r.status === "completed" || r.status === "corrected") &&
-                    r.employee_id !== currentEmployeeId ? (
-                    <AcknowledgeButton attendanceId={r.id} />
-                  ) : (
-                    "—"
-                  )}
+                  {timeOrDash(r.clock_in_at, timezone)}
                 </td>
-              ) : null}
-            </tr>
-          ))}
+                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  {timeOrDash(r.clock_out_at, timezone)}
+                </td>
+                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  {formatDuration(breaks)}
+                </td>
+                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  {formatDuration(worked)}
+                </td>
+                <td className="px-4 py-2.5">
+                  <span className="flex flex-wrap gap-1">
+                    <Badge>{r.status.replace("_", " ")}</Badge>
+                    {r.hasApprovedAdjustment ? <Badge>Corrected</Badge> : null}
+                    {r.hasPendingAdjustment ? (
+                      <Badge>Correction pending</Badge>
+                    ) : null}
+                  </span>
+                </td>
+                {showAckColumn ? (
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                    {r.acknowledged_at ? (
+                      <div className="flex flex-col gap-1">
+                        <span>
+                          <Badge>Acknowledged</Badge>
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          {r.acknowledged_by
+                            ? `${acknowledgerNames?.get(r.acknowledged_by) ?? "Manager/admin"} · `
+                            : ""}
+                          {formatDateTimeInTimezone(
+                            r.acknowledged_at,
+                            timezone,
+                            {
+                              hour: undefined,
+                              minute: undefined,
+                            },
+                          )}
+                        </span>
+                      </div>
+                    ) : canAcknowledge &&
+                      (r.status === "completed" || r.status === "corrected") &&
+                      r.employee_id !== currentEmployeeId ? (
+                      <AcknowledgeButton attendanceId={r.id} />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                ) : null}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

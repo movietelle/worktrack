@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import {
+  formatDateTimeInTimezone,
+  todayInTimezone,
+} from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import {
   formatDuration,
@@ -17,6 +20,7 @@ import { AttendancePanel } from "@/modules/attendance/components/attendance-pane
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   getMyTodayAttendance,
+  getOrganizationTimezone,
   listAttendanceForManagement,
   listMyRecentAttendance,
 } from "@/modules/attendance/queries";
@@ -51,23 +55,26 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
     return Array.isArray(v) ? v[0] : v;
   };
 
-  const current = await getCurrentProfile();
+  const [current, timezone] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+  ]);
   if (!current.profile) return null;
   const actor = current.profile;
   const isManagement = canAccessManagement(actor);
 
-  const [today, recent] = await Promise.all([
-    getMyTodayAttendance(),
-    listMyRecentAttendance(7),
-  ]);
-  if (!today) return null;
-  const { record, timezone, todayWorkDate } = today;
-
   // Management monitoring state (m_ prefixed params keep the panel forms intact).
+  const todayWorkDate = todayInTimezone(timezone);
   const mFrom = get("m_from") ?? todayWorkDate;
   const mTo = get("m_to") ?? todayWorkDate;
   const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
-  const [mgmt, visibleEmployees] = await Promise.all([
+
+  // Today/recent and the management monitoring queries are independent once
+  // the actor and today's work date are known — run them concurrently
+  // instead of waiting for the personal panel before starting management.
+  const [today, recent, mgmt, visibleEmployees] = await Promise.all([
+    getMyTodayAttendance(),
+    listMyRecentAttendance(7),
     isManagement
       ? listAttendanceForManagement({
           from: mFrom,
@@ -81,6 +88,8 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
       : Promise.resolve(null),
     isManagement ? listEmployeesForCaller() : Promise.resolve([]),
   ]);
+  if (!today) return null;
+  const { record } = today;
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
       e.id,

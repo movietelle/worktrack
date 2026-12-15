@@ -11,8 +11,7 @@ import { ActivityList } from "@/modules/github/components/activity-list";
 import { canMonitorGitHub } from "@/modules/github/permissions";
 import {
   getMyGitHubIdentity,
-  listGitHubEmployeeIds,
-  listGitHubIdentityLabels,
+  listGitHubEmployeeDirectory,
   listRecentGitHubCommits,
 } from "@/modules/github/queries";
 import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
@@ -46,12 +45,10 @@ async function GitHubActivityPageInner({
   const actor = current.profile;
   const seesAll = canMonitorGitHub(actor);
 
-  const [labels, employeeIds] = await Promise.all([
-    seesAll
-      ? listGitHubIdentityLabels()
-      : Promise.resolve(new Map<string, string>()),
-    seesAll ? listGitHubEmployeeIds() : Promise.resolve([] as string[]),
-  ]);
+  // One directory fetch provides both the filter options and the labels.
+  const directory = seesAll ? await listGitHubEmployeeDirectory() : [];
+  const labels = new Map(directory.map((e) => [e.id, e.label]));
+  const employeeIds = directory.map((e) => e.id);
   const employeeIdSet = new Set(employeeIds);
   // Only managers/admins may filter, and only by a role=employee profile
   // (managers/admins do no GitHub work, so they are not filter options).

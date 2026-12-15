@@ -76,7 +76,9 @@ export async function updateEmployeeAction(
 
   if (error) return { error: "Could not update this employee." };
   revalidatePath("/employees");
-  revalidatePath("/", "layout");
+  // Only an actor editing their own profile changes the shell (name/role/
+  // status) — avoid invalidating every layout for other employees' updates.
+  if (v.profile_id === actor.id) revalidatePath("/", "layout");
   return { success: "Employee updated." };
 }
 
@@ -123,6 +125,6 @@ export async function setEmploymentStatusAction(
 
   if (error) return { error: "Could not update employment status." };
   revalidatePath("/employees");
-  revalidatePath("/", "layout");
+  if (parsed.data.profile_id === actor.id) revalidatePath("/", "layout");
   return { success: "Employment status updated." };
 }

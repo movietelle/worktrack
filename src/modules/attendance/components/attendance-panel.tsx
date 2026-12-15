@@ -16,8 +16,7 @@ import {
   activeBreak,
   formatDuration,
   getAttendancePhase,
-  totalBreakMinutes,
-  workedMinutes,
+  workedAndBreakMinutes,
 } from "@/modules/attendance/calculations";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 
@@ -65,15 +64,9 @@ export function AttendancePanel({
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
   const currentBreak = activeBreak(breaks);
-  const worked = record ? workedMinutes(record, breaks, asOfDate) : null;
-  const breakTotal = record
-    ? totalBreakMinutes(
-        breaks,
-        record.clock_in_at,
-        record.clock_out_at,
-        asOfDate,
-      )
-    : 0;
+  const { worked, breaks: breakTotal } = record
+    ? workedAndBreakMinutes(record, breaks, asOfDate)
+    : { worked: null, breaks: 0 };
 
   const error =
     inState.error ??

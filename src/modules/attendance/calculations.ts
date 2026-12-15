@@ -82,20 +82,46 @@ export function workedMinutes(
   breaks: BreakLike[],
   asOf: Date = new Date(),
 ): number | null {
-  const start = toTime(record.clock_in_at);
-  if (Number.isNaN(start)) return null;
-  const end = record.clock_out_at
-    ? toTime(record.clock_out_at)
-    : asOf.getTime();
-  if (Number.isNaN(end) || end < start) return null;
-  const gross = Math.floor((end - start) / MINUTE_MS);
+  return workedWithBreaks(
+    record,
+    totalBreakMinutes(breaks, record.clock_in_at, record.clock_out_at, asOf),
+    asOf,
+  );
+}
+
+/**
+ * Worked minutes and total break minutes computed together, so tables and
+ * summaries that need both don't merge the break intervals twice per row.
+ */
+export function workedAndBreakMinutes(
+  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
+  breaks: BreakLike[],
+  asOf: Date = new Date(),
+): { worked: number | null; breaks: number } {
   const breaksTotal = totalBreakMinutes(
     breaks,
     record.clock_in_at,
     record.clock_out_at,
     asOf,
   );
-  const net = gross - breaksTotal;
+  return {
+    worked: workedWithBreaks(record, breaksTotal, asOf),
+    breaks: breaksTotal,
+  };
+}
+
+function workedWithBreaks(
+  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
+  breaksTotal: number,
+  asOf: Date,
+): number | null {
+  const start = toTime(record.clock_in_at);
+  if (Number.isNaN(start)) return null;
+  const end = record.clock_out_at
+    ? toTime(record.clock_out_at)
+    : asOf.getTime();
+  if (Number.isNaN(end) || end < start) return null;
+  const net = Math.floor((end - start) / MINUTE_MS) - breaksTotal;
   return net >= 0 ? net : null;
 }
 
@@ -150,9 +176,9 @@ export function summarizeRecords(
   let incomplete = 0;
   let corrected = 0;
   for (const r of records) {
-    const w = workedMinutes(r, r.breaks, asOf);
+    const { worked: w, breaks: b } = workedAndBreakMinutes(r, r.breaks, asOf);
     if (w !== null) worked += w;
-    breaks += totalBreakMinutes(r.breaks, r.clock_in_at, r.clock_out_at, asOf);
+    breaks += b;
     if (r.status === "completed") completed += 1;
     else if (
       r.status === "incomplete" ||
