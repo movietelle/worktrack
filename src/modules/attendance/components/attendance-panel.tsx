@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   type AttendanceActionState,
   clockInAction,
@@ -13,7 +13,6 @@ import {
   startBreakAction,
 } from "@/modules/attendance/actions";
 import {
-  activeBreak,
   formatDuration,
   getAttendancePhase,
   workedAndBreakMinutes,
@@ -63,7 +62,6 @@ export function AttendancePanel({
 
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
-  const currentBreak = activeBreak(breaks);
   const { worked, breaks: breakTotal } = record
     ? workedAndBreakMinutes(record, breaks, asOfDate)
     : { worked: null, breaks: 0 };
@@ -81,7 +79,7 @@ export function AttendancePanel({
 
   const rows: Array<[string, string]> = record
     ? [
-        ["Work date", record.work_date],
+        ["Work date", formatDate(`${record.work_date}T12:00:00Z`, timezone)],
         ["Clock in", formatDateTimeInTimezone(record.clock_in_at, timezone)],
         [
           "Clock out",
@@ -102,85 +100,83 @@ export function AttendancePanel({
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{phaseLabels[phase]}</Badge>
         {record?.status === "corrected" ? <Badge>Corrected</Badge> : null}
-        {currentBreak ? (
-          <Badge>
-            Break since{" "}
-            {formatDateTimeInTimezone(currentBreak.break_start_at, timezone)}
-          </Badge>
-        ) : null}
       </div>
 
       {record ? (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
-              <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-50">
+              <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
+              <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
                 {value}
               </dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-stone-600 dark:text-stone-300">
           You have not clocked in for today ({todayWorkDate}, {timezone}).
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <form action={inAction}>
-          <Button type="submit" disabled={inPending || phase !== "not_started"}>
-            {inPending ? "Clocking in…" : "Clock in"}
-          </Button>
-        </form>
-        <form action={outAction}>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={outPending || phase !== "in_progress"}
-          >
-            {outPending ? "Clocking out…" : "Clock out"}
-          </Button>
-        </form>
-        <form action={breakStartAction} className="flex items-center gap-2">
-          <label htmlFor="break-type" className="sr-only">
-            Break type
-          </label>
-          <select
-            id="break-type"
-            name="break_type"
-            defaultValue="break"
-            className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-600 dark:bg-slate-900"
-          >
-            <option value="break">Break</option>
-            <option value="lunch">Lunch</option>
-            <option value="personal">Personal</option>
-          </select>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={breakStartPending || phase !== "in_progress"}
-          >
-            {breakStartPending ? "Starting…" : "Start break"}
-          </Button>
-        </form>
-        <form action={breakEndAction}>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={breakEndPending || phase !== "on_break"}
-          >
-            {breakEndPending ? "Ending…" : "End break"}
-          </Button>
-        </form>
-      </div>
+      {/* Only the actions valid for the current phase are shown — the rest
+          would just sit disabled (and unexplained) otherwise. */}
+      {phase === "not_started" ? (
+        <div className="flex flex-wrap gap-2">
+          <form action={inAction}>
+            <Button type="submit" disabled={inPending}>
+              {inPending ? "Clocking in…" : "Clock in"}
+            </Button>
+          </form>
+        </div>
+      ) : null}
+      {phase === "in_progress" ? (
+        <div className="flex flex-wrap gap-2">
+          <form action={outAction}>
+            <Button type="submit" variant="secondary" disabled={outPending}>
+              {outPending ? "Clocking out…" : "Clock out"}
+            </Button>
+          </form>
+          <form action={breakStartAction} className="flex items-center gap-2">
+            <label htmlFor="break-type" className="sr-only">
+              Break type
+            </label>
+            <select
+              id="break-type"
+              name="break_type"
+              defaultValue="break"
+              className="h-10 rounded-md border border-stone-300 bg-white px-2 text-sm dark:border-stone-600 dark:bg-stone-900"
+            >
+              <option value="break">Break</option>
+              <option value="lunch">Lunch</option>
+              <option value="personal">Personal</option>
+            </select>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={breakStartPending}
+            >
+              {breakStartPending ? "Starting…" : "Start break"}
+            </Button>
+          </form>
+        </div>
+      ) : null}
+      {phase === "on_break" ? (
+        <div className="flex flex-wrap gap-2">
+          <form action={breakEndAction}>
+            <Button type="submit" disabled={breakEndPending}>
+              {breakEndPending ? "Ending…" : "End break"}
+            </Button>
+          </form>
+        </div>
+      ) : null}
 
       {breaks.length > 0 ? (
         <div>
-          <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <h3 className="text-xs font-medium text-stone-500 dark:text-stone-400">
             Breaks today
           </h3>
-          <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-200">
+          <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-700 dark:text-stone-200">
             {breaks.map((b) => (
               <li key={b.id} className="flex flex-wrap gap-2">
                 <span className="capitalize">{b.break_type}</span>
@@ -203,7 +199,7 @@ export function AttendancePanel({
         </div>
       ) : null}
       {phase === "on_break" ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-stone-500 dark:text-stone-400">
           Clock-out is unavailable while a break is active. End the break first.
         </p>
       ) : null}

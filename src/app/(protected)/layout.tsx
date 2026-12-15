@@ -34,13 +34,13 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
 
   if (result.status === "missing_profile" || !result.profile) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+      <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 dark:bg-stone-950">
         <Card className="w-full max-w-md">
           <CardBody className="flex flex-col gap-3">
-            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+            <h1 className="text-base font-semibold text-stone-900 dark:text-stone-50">
               Profile not provisioned
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-stone-600 dark:text-stone-300">
               Your sign-in account exists, but no employee profile is linked to
               it yet. Ask an administrator to provision your profile, then sign
               in again.
@@ -58,13 +58,13 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
 
   if (result.status === "inactive") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
+      <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 dark:bg-stone-950">
         <Card className="w-full max-w-md">
           <CardBody className="flex flex-col gap-3">
-            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+            <h1 className="text-base font-semibold text-stone-900 dark:text-stone-50">
               Account access restricted
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-stone-600 dark:text-stone-300">
               Your employment status is{" "}
               <strong>{result.profile.employment_status}</strong>, so WorkTrack
               access is disabled. Contact your administrator if you believe this

@@ -32,7 +32,6 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           defaultValue={state.email ?? ""}
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "login-error" : undefined}
-          placeholder="you@organization.example"
         />
         {state.error ? (
           <span id="login-error" className="sr-only">

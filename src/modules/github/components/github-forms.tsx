@@ -85,17 +85,11 @@ export function LinkIdentityForm({ employeeId }: { employeeId: string }) {
             type="number"
             min="1"
             required
-            placeholder="Immutable numeric ID"
           />
         </div>
         <div>
           <Label htmlFor={usernameField}>GitHub username</Label>
-          <Input
-            id={usernameField}
-            name="github_username"
-            required
-            placeholder="octocat"
-          />
+          <Input id={usernameField} name="github_username" required />
         </div>
       </div>
       <div>

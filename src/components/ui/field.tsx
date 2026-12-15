@@ -7,10 +7,10 @@ import type {
 import { cn } from "@/lib/utils/cn";
 
 const controlClasses =
-  "h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-slate-900 " +
-  "disabled:bg-slate-100 disabled:text-slate-500 " +
-  "dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500";
+  "h-10 w-full rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 " +
+  "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-emerald-800 " +
+  "disabled:bg-stone-100 disabled:text-stone-500 " +
+  "dark:border-stone-600 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500";
 
 export function Input({
   className,
@@ -55,7 +55,7 @@ export function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-100"
+      className="mb-1.5 block text-sm font-medium text-stone-800 dark:text-stone-100"
     >
       {children}
       {required ? (

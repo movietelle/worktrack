@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
@@ -21,7 +25,7 @@ export const metadata: Metadata = { title: "Employees · WorkTrack" };
 
 export default function EmployeesPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <EmployeesPageInner />
     </Suspense>
   );
@@ -55,10 +59,10 @@ async function EmployeesPageInner() {
         {employees.length === 0 ? (
           <EmptyState
             title="No employees visible"
-            description="Employees appear here once accounts are provisioned. Ask an administrator to create employee accounts in Supabase Auth."
+            description="No employee accounts have been provisioned yet."
           />
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
             {employees.map((employee) => {
               const fullName =
                 [employee.first_name, employee.last_name]
@@ -72,10 +76,10 @@ async function EmployeesPageInner() {
                 <li key={employee.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                      <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
                         {fullName}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         {employee.employee_number}
                         {employee.email ? ` · ${employee.email}` : ""}
                         {` · ${jobTitleForRole(employee.role)}`}
@@ -97,10 +101,10 @@ async function EmployeesPageInner() {
 
                   {editable ? (
                     <details className="mt-3">
-                      <summary className="cursor-pointer text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200">
+                      <summary className="cursor-pointer text-sm font-medium text-stone-700 hover:text-stone-900 dark:text-stone-200">
                         Edit role &amp; status
                       </summary>
-                      <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                      <div className="mt-3 rounded-md border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800/50">
                         <EmployeeAdminForm
                           employee={employee}
                           actorIsSuperAdmin={actor.role === "super_admin"}

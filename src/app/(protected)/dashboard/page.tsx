@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense } from "react";
-import { PageHeader, Skeleton } from "@/components/shared/states";
-import { Badge, RoleBadge, StatusBadge } from "@/components/ui/badge";
+import { PageFallback, PageHeader } from "@/components/shared/states";
+import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Dashboard · WorkTrack" };
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <DashboardPageInner />
     </Suspense>
   );
@@ -34,7 +35,7 @@ async function DashboardPageInner() {
   const profile = current.profile;
 
   const supabase = await createClient();
-  let orgName = "WorkTrack Organization";
+  let orgName: string | null = null;
   let timezone = "Asia/Manila";
   let activeEmployees: number | null = null;
 
@@ -67,80 +68,109 @@ async function DashboardPageInner() {
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.email;
 
-  return (
-    <div>
-      <PageHeader
-        title={`Welcome, ${displayName.split(" ")[0]}`}
-        description={`${orgName} · times shown in ${timezone}`}
-      />
+  const headerDescription = [orgName, timezone].filter(Boolean).join(" · ");
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {activeEmployees !== null ? (
-          <Card>
-            <CardBody>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Active employees
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-50">
-                {activeEmployees}
-              </p>
-            </CardBody>
-          </Card>
-        ) : null}
+  const accountRows: Array<[string, string]> = [
+    ["Employee number", profile.employee_number],
+    [
+      "Member since",
+      formatDateTimeInTimezone(profile.created_at, timezone, {
+        hour: undefined,
+        minute: undefined,
+      }),
+    ],
+    ...(activeEmployees !== null
+      ? ([["Active employees", String(activeEmployees)]] as Array<
+          [string, string]
+        >)
+      : []),
+  ];
+
+  const attendanceLinks = [
+    {
+      href: "/attendance",
+      label: "Clock in / out",
+      detail: "Today's attendance",
+    },
+    {
+      href: "/attendance/dtr",
+      label: "Daily Time Record",
+      detail: "Monthly record for printing",
+    },
+    {
+      href: "/attendance/adjustments",
+      label: "Request a correction",
+      detail: "Fix incorrect times",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={displayName} description={headerDescription} />
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
+          <CardHeader title="Account" />
           <CardBody>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Your role
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <RoleBadge role={profile.role} label={roleLabel(profile.role)} />
-              <StatusBadge
-                status={profile.employment_status}
-                label={employmentStatusLabel(profile.employment_status)}
-              />
-            </div>
+            <dl className="flex flex-col gap-4 text-sm">
+              {accountRows.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-stone-500 dark:text-stone-400">
+                    {label}
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-stone-500 dark:text-stone-400">
+                  Role &amp; status
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap gap-2">
+                  <RoleBadge
+                    role={profile.role}
+                    label={roleLabel(profile.role)}
+                  />
+                  <StatusBadge
+                    status={profile.employment_status}
+                    label={employmentStatusLabel(profile.employment_status)}
+                  />
+                </dd>
+              </div>
+            </dl>
           </CardBody>
         </Card>
-      </div>
 
-      <Card className="mt-4">
-        <CardHeader
-          title="Manual attendance is live (M2)"
-          description="Authentication, profiles, attendance, and DTR are live."
-        />
-        <CardBody>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Manual clock-in/out, breaks, and your Daily Time Record are
-            available under Attendance. GitHub activity, AI accomplishment
-            reports, and approvals arrive in later milestones. Your account and
-            role are managed by administrators.
-          </p>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-slate-500 dark:text-slate-400">
-                Employee number
-              </dt>
-              <dd className="font-medium text-slate-900 dark:text-slate-50">
-                {profile.employee_number}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-500 dark:text-slate-400">
-                Member since
-              </dt>
-              <dd className="font-medium text-slate-900 dark:text-slate-50">
-                {formatDateTimeInTimezone(profile.created_at, timezone, {
-                  hour: undefined,
-                  minute: undefined,
-                })}
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex gap-2">
-            <Badge>M1 · Foundation</Badge>
-          </div>
-        </CardBody>
-      </Card>
+        <Card>
+          <CardHeader title="Attendance" />
+          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
+            {attendanceLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-stone-50 dark:hover:bg-stone-800"
+                >
+                  <span>
+                    <span className="block text-sm font-medium text-stone-900 dark:text-stone-50">
+                      {link.label}
+                    </span>
+                    <span className="block text-xs text-stone-500 dark:text-stone-400">
+                      {link.detail}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-stone-400 dark:text-stone-500"
+                  >
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }

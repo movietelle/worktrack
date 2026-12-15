@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -24,7 +28,7 @@ type GitHubActivityPageProps = {
 
 export default function GitHubActivityPage(props: GitHubActivityPageProps) {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <GitHubActivityPageInner {...props} />
     </Suspense>
   );
@@ -78,7 +82,7 @@ async function GitHubActivityPageInner({
         description={
           seesAll
             ? "The 10 most recent synchronized commits across the organization."
-            : "Your 10 most recent synchronized commits (linked by an administrator)."
+            : "Your 10 most recent synchronized commits."
         }
       />
 
@@ -89,16 +93,16 @@ async function GitHubActivityPageInner({
         />
         <CardBody>
           {identity ? (
-            <p className="text-sm text-slate-800 dark:text-slate-100">
-              <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:text-emerald-200">
+            <p className="text-sm text-stone-800 dark:text-stone-100">
+              <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                 @{identity.github_username} · ID {identity.github_user_id}
               </Badge>{" "}
-              <span className="ml-2 text-slate-500 dark:text-slate-400">
+              <span className="ml-2 text-stone-500 dark:text-stone-400">
                 Activity under this identity is attributed to you.
               </span>
             </p>
           ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-stone-600 dark:text-stone-300">
               No GitHub identity is linked to your account yet. Ask an
               administrator to link one from{" "}
               <span className="font-medium">Admin → GitHub integration</span>.
@@ -121,7 +125,7 @@ async function GitHubActivityPageInner({
           <form
             method="get"
             action="/github/activity"
-            className="flex flex-wrap items-end gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700"
+            className="flex flex-wrap items-end gap-3 border-b border-stone-200 px-5 py-4 dark:border-stone-700"
           >
             <div>
               <Label htmlFor="employee">Employee</Label>

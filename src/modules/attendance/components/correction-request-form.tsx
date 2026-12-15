@@ -74,7 +74,7 @@ export function CorrectionRequestForm({
           <Input id="adj-out-time" name="clock_out_time" type="time" />
         </div>
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-stone-500 dark:text-stone-400">
         Times are interpreted in the organization timezone. Leave a pair blank
         to keep the current value.
       </p>

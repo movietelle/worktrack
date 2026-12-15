@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { PageHeader, Skeleton } from "@/components/shared/states";
+import { PageFallback, PageHeader } from "@/components/shared/states";
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "My Profile · WorkTrack" };
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <ProfilePageInner />
     </Suspense>
   );
@@ -39,10 +39,7 @@ async function ProfilePageInner() {
 
   return (
     <div>
-      <PageHeader
-        title="My Profile"
-        description="Your personal details. Privileged fields are administrator-managed."
-      />
+      <PageHeader title="My Profile" />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
@@ -51,16 +48,16 @@ async function ProfilePageInner() {
             <dl className="flex flex-col gap-4 text-sm">
               {rows.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-slate-500 dark:text-slate-400">
+                  <dt className="text-stone-500 dark:text-stone-400">
                     {label}
                   </dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 dark:text-slate-50">
+                  <dd className="mt-0.5 font-medium text-stone-900 dark:text-stone-50">
                     {value}
                   </dd>
                 </div>
               ))}
               <div>
-                <dt className="text-slate-500 dark:text-slate-400">
+                <dt className="text-stone-500 dark:text-stone-400">
                   Role &amp; status
                 </dt>
                 <dd className="mt-1.5 flex flex-wrap gap-2">

@@ -11,7 +11,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900",
+        "rounded-md border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900",
         className,
       )}
     >
@@ -28,12 +28,12 @@ export function CardHeader({
   description?: string;
 }) {
   return (
-    <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-700">
-      <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+    <div className="border-b border-stone-200 px-5 py-4 dark:border-stone-700">
+      <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-50">
         {title}
       </h2>
       {description ? (
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
           {description}
         </p>
       ) : null}

@@ -107,7 +107,7 @@ export function EmployeeAdminForm({
 
       <form
         action={statusAction}
-        className="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700"
+        className="flex flex-wrap items-end gap-2 border-t border-stone-200 pt-3 dark:border-stone-700"
       >
         <input type="hidden" name="profile_id" value={employee.id} />
         <div>

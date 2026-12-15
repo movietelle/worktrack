@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import {
+  formatDate,
   formatDateTimeInTimezone,
   todayInTimezone,
 } from "@/lib/dates/timezone";
@@ -55,37 +60,39 @@ function AdjustmentRow({
   return (
     <li className="flex flex-col gap-2 px-5 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
-          {item.workDate ?? "Unknown day"}
+        <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
+          {item.workDate
+            ? formatDate(`${item.workDate}T12:00:00Z`, timezone)
+            : "Unknown day"}
           {item.employeeName ? (
-            <span className="font-normal text-slate-500 dark:text-slate-400">
+            <span className="font-normal text-stone-500 dark:text-stone-400">
               {" "}
               · {item.employeeName}
             </span>
           ) : null}
         </p>
-        <Badge>{a.status.replace("_", " ")}</Badge>
+        <Badge>{a.status.charAt(0).toUpperCase() + a.status.slice(1)}</Badge>
       </div>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        <span className="text-slate-500 dark:text-slate-400">Clock-in: </span>
+      <p className="text-sm text-stone-600 dark:text-stone-300">
+        <span className="text-stone-500 dark:text-stone-400">Clock-in: </span>
         {fmt(a.requested_clock_in)}
         {"  ·  "}
-        <span className="text-slate-500 dark:text-slate-400">Clock-out: </span>
+        <span className="text-stone-500 dark:text-stone-400">Clock-out: </span>
         {fmt(a.requested_clock_out)}
       </p>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        <span className="text-slate-500 dark:text-slate-400">Reason: </span>
+      <p className="text-sm text-stone-600 dark:text-stone-300">
+        <span className="text-stone-500 dark:text-stone-400">Reason: </span>
         {a.reason}
       </p>
       {a.reviewer_comments ? (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          <span className="text-slate-500 dark:text-slate-400">Reviewer: </span>
+        <p className="text-sm text-stone-600 dark:text-stone-300">
+          <span className="text-stone-500 dark:text-stone-400">Reviewer: </span>
           {a.reviewer_comments}
         </p>
       ) : null}
       {showReview && a.status === "pending" ? (
         isOwn ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             You submitted this request — a manager or administrator must review
             it.
           </p>
@@ -99,7 +106,7 @@ function AdjustmentRow({
 
 export default function AttendanceAdjustmentsPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <AttendanceAdjustmentsPageInner />
     </Suspense>
   );
@@ -138,13 +145,13 @@ async function AttendanceAdjustmentsPageInner() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Attendance corrections"
-        description="Request a fix for incorrect timestamps, or review pending requests in your scope."
+        description="Request a correction, or review pending requests."
       />
 
       <Card>
         <CardHeader
           title="Request a correction"
-          description="Original values stay in the audit history when a correction is approved."
+          description="The original times stay in the record history when a correction is approved."
         />
         <CardBody>
           {recentRecords.items.length === 0 ? (
@@ -185,7 +192,7 @@ async function AttendanceAdjustmentsPageInner() {
             description="Submitted requests and their review status will appear here."
           />
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
             {mine.map((item) => (
               <AdjustmentRow
                 key={item.adjustment.id}
@@ -212,7 +219,7 @@ async function AttendanceAdjustmentsPageInner() {
                 description="No correction requests are waiting for review in your scope."
               />
             ) : (
-              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                 {pendingReview.map((item) => (
                   <AdjustmentRow
                     key={item.adjustment.id}
@@ -233,7 +240,7 @@ async function AttendanceAdjustmentsPageInner() {
                 description="Approved and rejected requests will appear here."
               />
             ) : (
-              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                 {reviewedHistory.map((item) => (
                   <AdjustmentRow
                     key={item.adjustment.id}

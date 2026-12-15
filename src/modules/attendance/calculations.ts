@@ -126,6 +126,22 @@ function workedWithBreaks(
 }
 
 /** "7h 30m" / "45m" / "—" for null. */
+/** Display label for an attendance status (replaces raw enum text). */
+export function attendanceStatusLabel(status: string): string {
+  switch (status) {
+    case "in_progress":
+      return "In progress";
+    case "completed":
+      return "Completed";
+    case "incomplete":
+      return "Incomplete";
+    case "corrected":
+      return "Corrected";
+    default:
+      return status;
+  }
+}
+
 export function formatDuration(minutes: number | null): string {
   if (minutes === null || Number.isNaN(minutes) || minutes < 0) return "—";
   const h = Math.floor(minutes / 60);

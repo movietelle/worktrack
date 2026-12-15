@@ -47,14 +47,11 @@ export default function LoginPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 py-10 dark:bg-stone-950">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <p className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+          <p className="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-50">
             WorkTrack
-          </p>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Attendance, accomplishments, and progress — in one place.
           </p>
         </div>
         <Suspense

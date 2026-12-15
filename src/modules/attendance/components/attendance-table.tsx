@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
-import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
+  attendanceStatusLabel,
   formatDuration,
   workedAndBreakMinutes,
 } from "@/modules/attendance/calculations";
@@ -52,7 +53,7 @@ export function AttendanceTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <tr className="border-b border-stone-200 text-xs text-stone-500 dark:border-stone-700 dark:text-stone-400">
             <th scope="col" className="px-4 py-2 font-medium">
               Work date
             </th>
@@ -89,31 +90,31 @@ export function AttendanceTable({
             return (
               <tr
                 key={r.id}
-                className="border-b border-slate-100 dark:border-slate-800"
+                className="border-b border-stone-100 dark:border-stone-800"
               >
-                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-slate-50">
-                  {r.work_date}
+                <td className="px-4 py-2.5 font-medium text-stone-900 dark:text-stone-50">
+                  {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
                 </td>
                 {showEmployee ? (
-                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                     {employeeNames?.get(r.employee_id) ?? r.employee_id}
                   </td>
                 ) : null}
-                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                   {timeOrDash(r.clock_in_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                   {timeOrDash(r.clock_out_at, timezone)}
                 </td>
-                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                   {formatDuration(breaks)}
                 </td>
-                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                   {formatDuration(worked)}
                 </td>
                 <td className="px-4 py-2.5">
                   <span className="flex flex-wrap gap-1">
-                    <Badge>{r.status.replace("_", " ")}</Badge>
+                    <Badge>{attendanceStatusLabel(r.status)}</Badge>
                     {r.hasApprovedAdjustment ? <Badge>Corrected</Badge> : null}
                     {r.hasPendingAdjustment ? (
                       <Badge>Correction pending</Badge>
@@ -121,13 +122,13 @@ export function AttendanceTable({
                   </span>
                 </td>
                 {showAckColumn ? (
-                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200">
+                  <td className="px-4 py-2.5 text-stone-700 dark:text-stone-200">
                     {r.acknowledged_at ? (
                       <div className="flex flex-col gap-1">
                         <span>
                           <Badge>Acknowledged</Badge>
                         </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-stone-500 dark:text-stone-400">
                           {r.acknowledged_by
                             ? `${acknowledgerNames?.get(r.acknowledged_by) ?? "Manager/admin"} · `
                             : ""}

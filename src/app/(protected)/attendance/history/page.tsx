@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/field";
@@ -31,7 +35,7 @@ export default function AttendanceHistoryPage(
   props: AttendanceHistoryPageProps,
 ) {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <AttendanceHistoryPageInner {...props} />
     </Suspense>
   );
@@ -67,7 +71,7 @@ async function AttendanceHistoryPageInner({
       >
         <Link
           href="/attendance"
-          className="text-sm font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+          className="text-sm font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
         >
           Back to today
         </Link>
@@ -99,7 +103,7 @@ async function AttendanceHistoryPageInner({
         {result.items.length === 0 ? (
           <EmptyState
             title="No records in this range"
-            description="Try a wider date range. Missing days are shown honestly — no entries are fabricated."
+            description={`No attendance between ${from} and ${to}. Try a wider range.`}
           />
         ) : (
           <>
@@ -109,9 +113,10 @@ async function AttendanceHistoryPageInner({
               asOf={now}
               showAcknowledgement
             />
-            <div className="flex items-center justify-between px-5 py-3 text-sm text-slate-600 dark:text-slate-300">
+            <div className="flex items-center justify-between px-5 py-3 text-sm text-stone-600 dark:text-stone-300">
               <span>
-                Page {page} of {totalPages} · {result.total} record(s)
+                Page {page} of {totalPages} · {result.total}{" "}
+                {result.total === 1 ? "record" : "records"}
               </span>
               <span className="flex gap-2">
                 {page > 1 ? (

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -46,7 +50,7 @@ type DtrPageProps = {
 
 export default function DtrPage(props: DtrPageProps) {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <DtrPageInner {...props} />
     </Suspense>
   );
@@ -116,31 +120,27 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
         <div className="flex items-center gap-2 text-sm">
           <Link
             href={navQs(prev)}
-            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
           >
             ← Previous
           </Link>
           <Link
             href={navQs(next)}
-            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
           >
             Next →
           </Link>
           <Link
             href="/attendance"
-            className="font-medium text-slate-700 underline-offset-4 hover:underline dark:text-slate-200"
+            className="font-medium text-stone-700 underline-offset-4 hover:underline dark:text-stone-200"
           >
             Today
           </Link>
           {dtr ? (
             printBlocked ? (
-              <span
-                aria-disabled="true"
-                title="All recorded days must be acknowledged before printing"
-                className="inline-flex h-10 cursor-not-allowed items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-400 dark:border-slate-600 dark:bg-slate-900"
-              >
+              <Button type="button" variant="secondary" disabled>
                 Print DTR
-              </span>
+              </Button>
             ) : (
               <form method="get" action="/attendance/dtr/print">
                 <input type="hidden" name="year" value={year} />
@@ -158,11 +158,10 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
       </PageHeader>
 
       {dtr && printBlocked ? (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Printing is blocked until all recorded days are acknowledged:{" "}
-          {unacknowledged} of {dtr.rows.length} recorded day(s) still{" "}
-          {unacknowledged === 1 ? "needs" : "need"} acknowledgement by a
-          manager/admin.
+        <p className="text-sm text-stone-600 dark:text-stone-300">
+          Printing is available once every recorded day is acknowledged by a
+          manager or administrator — {unacknowledged} of {dtr.rows.length} still{" "}
+          {unacknowledged === 1 ? "needs" : "need"} it.
         </p>
       ) : null}
 
@@ -238,10 +237,10 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
             ].map(([label, value]) => (
               <Card key={label}>
                 <CardBody>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
                     {label}
                   </p>
-                  <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-slate-50">
+                  <p className="mt-1 text-xl font-semibold text-stone-900 dark:text-stone-50">
                     {value}
                   </p>
                 </CardBody>
@@ -252,7 +251,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
           <Card>
             <CardHeader
               title={`${MONTHS[month - 1]} ${year}`}
-              description={`Total break time: ${formatDuration(summary?.totalBreakMinutesAll ?? 0)}. Days without a record are counted above, not fabricated as entries.`}
+              description={`Total break time: ${formatDuration(summary?.totalBreakMinutesAll ?? 0)}`}
             />
             {dtr.rows.length === 0 ? (
               <EmptyState

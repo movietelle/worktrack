@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/shared/states";
+import {
+  EmptyState,
+  PageFallback,
+  PageHeader,
+} from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,7 +84,7 @@ export default function GitHubAdminPage(props: {
   searchParams: Promise<{ github_status?: string; github_error?: string }>;
 }) {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <Suspense fallback={<PageFallback />}>
       <GitHubAdminPageInner {...props} />
     </Suspense>
   );
@@ -168,42 +172,42 @@ async function GitHubAdminPageInner(props: {
             <div className="flex flex-col gap-4">
               <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium text-stone-500">
                     App credentials
                   </dt>
                   <dd className="mt-1">
                     {overview.appConfigured ? (
-                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:text-emerald-200">
+                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                         Configured (server-side)
                       </Badge>
                     ) : (
-                      <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:text-amber-200">
+                      <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
                         Not configured
                       </Badge>
                     )}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Health
-                  </dt>
-                  <dd className="mt-1 text-slate-800 dark:text-slate-100">
+                  <dt className="text-xs font-medium text-stone-500">Health</dt>
+                  <dd className="mt-1 text-stone-800 dark:text-stone-100">
                     {healthLabel(overview)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium text-stone-500">
                     Installation status
                   </dt>
-                  <dd className="mt-1 text-slate-800 dark:text-slate-100">
-                    {installation ? installation.status : "No installation"}
+                  <dd className="mt-1 text-stone-800 dark:text-stone-100">
+                    {installation
+                      ? installation.status.replaceAll("_", " ")
+                      : "No installation"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium text-stone-500">
                     GitHub organization
                   </dt>
-                  <dd className="mt-1 text-slate-800 dark:text-slate-100">
+                  <dd className="mt-1 text-stone-800 dark:text-stone-100">
                     {installation?.account_login ?? "—"}
                     {installation?.account_type
                       ? ` (${installation.account_type})`
@@ -211,18 +215,18 @@ async function GitHubAdminPageInner(props: {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium text-stone-500">
                     Last successful synchronization
                   </dt>
-                  <dd className="mt-1 text-slate-800 dark:text-slate-100">
+                  <dd className="mt-1 text-stone-800 dark:text-stone-100">
                     {formatManilaDateTime(installation?.last_synced_at)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium text-stone-500">
                     Repositories / activities
                   </dt>
-                  <dd className="mt-1 text-slate-800 dark:text-slate-100">
+                  <dd className="mt-1 text-stone-800 dark:text-stone-100">
                     {overview.repositoriesTotal} repositories (
                     {overview.repositoriesSyncEnabled} syncing) ·{" "}
                     {overview.activitiesTotal} activities (
@@ -238,7 +242,7 @@ async function GitHubAdminPageInner(props: {
                 </Alert>
               ) : null}
               {overview.lastSyncRun ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   Latest {overview.lastSyncRun.kind} run:{" "}
                   {overview.lastSyncRun.status} · started{" "}
                   {formatManilaDateTime(overview.lastSyncRun.started_at)}
@@ -268,7 +272,7 @@ async function GitHubAdminPageInner(props: {
                 </div>
               ) : null}
               {!overview.webhookConfigured ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-stone-500 dark:text-stone-400">
                   Webhook secret is not configured (GITHUB_WEBHOOK_SECRET) —
                   deliveries cannot be accepted yet.
                 </p>
@@ -289,17 +293,17 @@ async function GitHubAdminPageInner(props: {
             description="Install the GitHub App and run a sync to populate this list."
           />
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+          <ul className="divide-y divide-stone-200 dark:divide-stone-700">
             {repositories.map((repo) => (
               <li
                 key={repo.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                  <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
                     {repo.full_name}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
                     {repo.default_branch
                       ? `default: ${repo.default_branch} · `
                       : ""}
@@ -309,20 +313,20 @@ async function GitHubAdminPageInner(props: {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {repo.visibility ? <Badge>{repo.visibility}</Badge> : null}
                   {repo.is_archived ? (
-                    <Badge className="border-slate-300 bg-slate-100 text-slate-600 dark:text-slate-300">
+                    <Badge className="border-stone-300 bg-stone-100 text-stone-600 dark:text-stone-300">
                       Archived
                     </Badge>
                   ) : null}
                   {repo.removed_at ? (
-                    <Badge className="border-red-200 bg-red-50 text-red-800 dark:text-red-200">
+                    <Badge className="border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
                       Removed
                     </Badge>
                   ) : repo.sync_enabled ? (
-                    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:text-emerald-200">
+                    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                       Sync on
                     </Badge>
                   ) : (
-                    <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:text-amber-200">
+                    <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
                       Sync off
                     </Badge>
                   )}
@@ -370,18 +374,18 @@ async function GitHubAdminPageInner(props: {
                 description="GitHub webhook deliveries appear here once the app is installed."
               />
             ) : (
-              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                 {deliveries.map((delivery) => (
                   <li
                     key={delivery.id}
                     className="flex flex-wrap items-start justify-between gap-3 px-5 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                      <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
                         {delivery.event_type}
                         {delivery.action ? ` · ${delivery.action}` : ""}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         {formatManilaDateTime(delivery.received_at)} · delivery{" "}
                         {delivery.delivery_id.slice(0, 8)}… · attempts{" "}
                         {delivery.attempts} · status {delivery.status}
@@ -410,10 +414,10 @@ async function GitHubAdminPageInner(props: {
             <CardBody className="flex flex-col gap-6">
               {unmappedActors.length > 0 ? (
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-50">
                     Unmapped GitHub activity
                   </h3>
-                  <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-200">
+                  <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-700 dark:text-stone-200">
                     {unmappedActors.map((unmapped) => (
                       <li key={unmapped.githubUserId}>
                         @{unmapped.githubUsername} (ID {unmapped.githubUserId})
@@ -435,22 +439,22 @@ async function GitHubAdminPageInner(props: {
                   {employeeLinks.map((link) => (
                     <li
                       key={link.employeeId}
-                      className="border-t border-slate-200 pt-4 first:border-t-0 first:pt-0 dark:border-slate-700"
+                      className="border-t border-stone-200 pt-4 first:border-t-0 first:pt-0 dark:border-stone-700"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+                        <p className="text-sm font-medium text-stone-900 dark:text-stone-50">
                           {link.employeeLabel}
                         </p>
                         {link.mapping ? (
                           <span className="flex items-center gap-2">
-                            <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:text-emerald-200">
+                            <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
                               @{link.mapping.github_username} · ID{" "}
                               {link.mapping.github_user_id}
                             </Badge>
                             <UnlinkIdentityForm employeeId={link.employeeId} />
                           </span>
                         ) : (
-                          <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:text-amber-200">
+                          <Badge className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
                             Not linked
                           </Badge>
                         )}
@@ -473,13 +477,13 @@ async function GitHubAdminPageInner(props: {
                 title="Synchronization runs"
                 description="Recent repository sync and reconciliation runs."
               />
-              <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+              <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                 {syncRuns.map((run) => (
                   <li key={run.id} className="px-5 py-3 text-sm">
-                    <span className="font-medium text-slate-900 dark:text-slate-50">
+                    <span className="font-medium text-stone-900 dark:text-stone-50">
                       {run.kind} — {run.status}
                     </span>{" "}
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="text-stone-500 dark:text-stone-400">
                       {formatManilaDateTime(run.started_at)}
                       {run.error ? ` · ${run.error}` : ""}
                     </span>
