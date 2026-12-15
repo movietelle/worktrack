@@ -41,7 +41,6 @@ describe("profile resolution states", () => {
     email: "employee@worktrack.test",
     first_name: "Eve",
     last_name: "Emp",
-    display_name: null,
     phone: null,
     job_title: null,
     avatar_url: null,

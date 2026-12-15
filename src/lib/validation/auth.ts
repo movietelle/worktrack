@@ -21,7 +21,6 @@ export const ownProfileUpdateSchema = z
   .object({
     first_name: z.string().trim().min(1, "First name is required").max(100),
     last_name: z.string().trim().min(1, "Last name is required").max(100),
-    display_name: z.string().trim().max(100).optional().or(z.literal("")),
     phone: z.string().trim().max(30).optional().or(z.literal("")),
     job_title: z.string().trim().max(100).optional().or(z.literal("")),
   })

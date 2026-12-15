@@ -176,7 +176,7 @@ export async function listEmployeeGitHubLinks(): Promise<
   const [{ data: profiles }, { data: mappings }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, employee_number, first_name, last_name, display_name")
+      .select("id, employee_number, first_name, last_name")
       .order("last_name", { ascending: true })
       .order("first_name", { ascending: true }),
     supabase.from("employee_github_identities").select("*"),
@@ -189,7 +189,7 @@ export async function listEmployeeGitHubLinks(): Promise<
     const id = String(p.id);
     const label =
       [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
-      String(p.display_name ?? p.employee_number ?? id);
+      String(p.employee_number ?? id);
     return {
       employeeId: id,
       employeeLabel: label,
@@ -249,18 +249,18 @@ export async function getMyGitHubIdentity(): Promise<EmployeeGitHubIdentityRow |
   return (data as EmployeeGitHubIdentityRow | null) ?? null;
 }
 
-/** Identity display names via the restricted directory (manager-safe). */
+/** Identity labels via the restricted directory (manager-safe). */
 export async function listGitHubIdentityLabels(): Promise<Map<string, string>> {
   const supabase = await createClient();
   if (!supabase) return new Map();
   const { data } = await supabase
     .from("employee_directory")
-    .select("id, first_name, last_name, display_name, employee_number");
+    .select("id, first_name, last_name, employee_number");
   const labels = new Map<string, string>();
   for (const row of (data ?? []) as Array<Record<string, unknown>>) {
     const name =
       [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
-      String(row.display_name ?? row.employee_number ?? "");
+      String(row.employee_number ?? "");
     if (name) labels.set(String(row.id), name);
   }
   return labels;

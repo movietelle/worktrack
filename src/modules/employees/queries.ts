@@ -32,7 +32,7 @@ export async function listEmployeesForCaller(): Promise<ProfileRow[]> {
   const { data, error } = await supabase
     .from("employee_directory")
     .select(
-      "id, employee_number, first_name, last_name, display_name, job_title, role, employment_status",
+      "id, employee_number, first_name, last_name, job_title, role, employment_status",
     )
     .order("last_name", { ascending: true })
     .order("first_name", { ascending: true });

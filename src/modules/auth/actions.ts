@@ -65,7 +65,6 @@ export async function updateOwnProfileAction(
   const parsed = ownProfileUpdateSchema.safeParse({
     first_name: formData.get("first_name"),
     last_name: formData.get("last_name"),
-    display_name: formData.get("display_name") ?? "",
     phone: formData.get("phone") ?? "",
     job_title: formData.get("job_title") ?? "",
   });
@@ -92,7 +91,6 @@ export async function updateOwnProfileAction(
     .update({
       first_name: v.first_name,
       last_name: v.last_name,
-      display_name: v.display_name?.trim() ? v.display_name.trim() : null,
       phone: v.phone?.trim() ? v.phone.trim() : null,
       job_title: v.job_title?.trim() ? v.job_title.trim() : null,
     })

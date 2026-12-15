@@ -154,7 +154,7 @@ export async function getDTR(
 
   const { data: profile } = await supabase
     .from("employee_directory")
-    .select("id, employee_number, first_name, last_name, display_name")
+    .select("id, employee_number, first_name, last_name")
     .eq("id", employeeId)
     .maybeSingle();
   if (!profile) return null;
@@ -194,12 +194,10 @@ export async function getDTR(
   return {
     employeeId,
     employeeName:
-      profile.display_name?.trim() ||
       [profile.first_name, profile.last_name]
         .filter(Boolean)
         .join(" ")
-        .trim() ||
-      profile.employee_number,
+        .trim() || profile.employee_number,
     employeeNumber: profile.employee_number,
     timezone,
     year,
@@ -320,13 +318,12 @@ async function loadAdjustmentItems(
   if (employeeIds.length > 0) {
     const { data: profiles } = await supabase
       .from("employee_directory")
-      .select("id, first_name, last_name, display_name, employee_number")
+      .select("id, first_name, last_name, employee_number")
       .in("id", employeeIds);
     for (const p of profiles ?? []) {
       nameById.set(
         p.id,
-        p.display_name?.trim() ||
-          [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
+        [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
           p.employee_number,
       );
     }

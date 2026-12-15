@@ -52,17 +52,6 @@ export function ProfileForm({ profile }: { profile: ProfileRow }) {
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="display_name">Display name</Label>
-        <Input
-          id="display_name"
-          name="display_name"
-          maxLength={100}
-          defaultValue={profile.display_name ?? ""}
-          placeholder="Optional"
-        />
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="phone">Phone</Label>

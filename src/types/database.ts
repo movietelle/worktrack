@@ -47,7 +47,6 @@ export interface ProfileRow {
   email: string;
   first_name: string;
   last_name: string;
-  display_name: string | null;
   phone: string | null;
   job_title: string | null;
   avatar_url: string | null;
@@ -64,7 +63,6 @@ export interface EmployeeDirectoryRow {
   employee_number: string;
   first_name: string;
   last_name: string;
-  display_name: string | null;
   job_title: string | null;
   role: AppRole;
   employment_status: EmploymentStatus;

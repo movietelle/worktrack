@@ -62,7 +62,6 @@ async function DashboardPageInner() {
   }
 
   const displayName =
-    profile.display_name?.trim() ||
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.email;
 
