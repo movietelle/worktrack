@@ -1,4 +1,4 @@
--- WorkTrack M2: manual attendance and Daily Time Record (DTR).
+-- WorkTrack: manual attendance and Daily Time Record (DTR).
 -- MVP limitation: exactly one attendance record per employee per workday
 -- (unique employee_id + work_date). Multiple shifts per day arrive later.
 -- All mutations happen through SECURITY DEFINER RPCs in the public schema;

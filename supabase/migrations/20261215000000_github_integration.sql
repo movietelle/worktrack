@@ -1,4 +1,4 @@
--- WorkTrack M3: GitHub App integration and activity synchronization.
+-- WorkTrack: GitHub App integration and activity synchronization.
 -- Single-organization GitHub App: one installation is expected in practice,
 -- but installations are keyed by GitHub's stable installation ID so a
 -- reconnect/removal never collides with employee/profile data.
@@ -222,7 +222,7 @@ create table if not exists public.github_install_states (
 create index if not exists github_install_states_expires_idx
   on public.github_install_states (expires_at);
 
--- updated_at maintenance (reuses the M1 trigger function)
+-- updated_at maintenance (reuses the existing trigger function)
 create trigger trg_github_installations_updated_at
   before update on public.github_installations
   for each row execute function private.set_updated_at();

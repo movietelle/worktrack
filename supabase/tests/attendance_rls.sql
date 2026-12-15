@@ -1,4 +1,4 @@
--- pgTAP tests for WorkTrack M2 attendance RLS, controlled RPCs, and the
+-- pgTAP tests for WorkTrack attendance RLS, controlled RPCs, and the
 -- correction workflow. Run with: supabase test db  (requires local stack/Docker)
 -- All fixtures run inside one transaction and roll back at the end.
 -- NOTE: now() is constant within the transaction, which keeps timestamps

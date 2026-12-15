@@ -1,4 +1,4 @@
--- pgTAP tests for WorkTrack M1 RLS policies.
+-- pgTAP tests for WorkTrack RLS policies.
 -- Run with: supabase test db   (requires the local Supabase stack / Docker)
 --
 -- Fixture users are created as auth.users rows with matching profiles.

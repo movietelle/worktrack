@@ -1,4 +1,4 @@
--- WorkTrack M2 hardening: make attendance_breaks visibility explicit.
+-- WorkTrack hardening: make attendance_breaks visibility explicit.
 -- The previous policy relied on RLS of the referenced attendance_records
 -- table applying inside the EXISTS subquery. Check can_view_employee
 -- directly (SECURITY DEFINER, already used by the records policy) so the

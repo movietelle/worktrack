@@ -2,7 +2,7 @@
 
 WorkTrack is an internal web app for a single organization: attendance and Daily Time Records (DTR), employee management, GitHub activity, and (later) AI accomplishment reports and analytics. There are no departments. Managers oversee attendance organization-wide; employees see only their own records.
 
-Status: M2 (attendance/DTR) is live. M3 (GitHub App sync) is implemented and tested against mocked GitHub responses; verification against a real installation is still pending. See [`docs/github.md`](docs/github.md). M4 (AI reports, approvals) and M5 (projects, analytics) are planned.
+Status: Attendance/DTR is live. GitHub App sync is implemented and tested against mocked GitHub responses; verification against a real installation is still pending. See [`docs/github.md`](docs/github.md). AI reports/approvals and M5 (projects, analytics) are planned.
 
 ## Stack
 
@@ -59,7 +59,7 @@ After that, admins manage roles and employment status on the Employees page. Emp
 | `npm run db:test` | pgTAP RLS tests in `supabase/tests/` |
 | `npm run db:types` | Regenerate DB types into `src/types/database.ts` |
 
-## Attendance and DTR (M2)
+## Attendance and DTR
 
 Routes: `/attendance`, `/attendance/history`, `/attendance/dtr`, `/attendance/adjustments`. Managers and admins also get an organization-wide monitoring panel on `/attendance`.
 
@@ -81,7 +81,7 @@ Managers and admins can acknowledge a completed day's hours, never their own. Th
 
 RLS is on for all three tables, with SELECT-only grants for authenticated users. Every write is an RPC that re-checks the actor, ownership, and reviewer role. Inactive or suspended accounts cannot read or change attendance data. Clock events and adjustment decisions are written to `audit_logs`.
 
-## GitHub integration (M3)
+## GitHub integration
 
 Routes: `/admin/github` (admins configure; managers get read-only monitoring) and `/github/activity` (employees see their own attributed activity; managers and admins see all).
 
@@ -89,9 +89,9 @@ GitHub access is through a GitHub App only. App JWTs and installation tokens are
 
 Setup, webhook handling, reconciliation, troubleshooting, and secret rotation are documented in [`docs/github.md`](docs/github.md).
 
-## Database and security (M1)
+## Database and security
 
-Tables: `organization_settings` (one row, default timezone `Asia/Manila`), `profiles`, `audit_logs`, the three attendance tables, and the M3 `github_*` tables (installations, repositories, identities and mappings, webhook deliveries, activities, sync runs, install states). There is no `tenant_id` and there are no departments.
+Tables: `organization_settings` (one row, default timezone `Asia/Manila`), `profiles`, `audit_logs`, the three attendance tables, and the `github_*` tables (installations, repositories, identities and mappings, webhook deliveries, activities, sync runs, install states). There is no `tenant_id` and there are no departments.
 
 - RLS is enabled on every table with explicit grants and policies. `anon` has no access.
 - Authorization helpers (`private.is_admin()`, `private.is_super_admin()`, `private.is_manager()`, and so on) are `SECURITY DEFINER` functions in the private schema, with a pinned `search_path`, schema-qualified objects, and restricted `EXECUTE` grants.
@@ -139,7 +139,7 @@ See `.env.example`. The service-role key is a secret. It stays server-side and i
 
 ## Roadmap
 
-- M2 attendance: done. Deferred: QR attendance, per-employee schedules (needed before any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
-- M3 GitHub sync: done, mocked tests only. Real-installation verification is pending deployment with real credentials.
-- M4: AI accomplishment reports and manager approvals.
+- Attendance: done. Deferred: QR attendance, per-employee schedules (needed before any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
+- GitHub sync: done, mocked tests only. Real-installation verification is pending deployment with real credentials.
+- AI accomplishment reports and manager approvals.
 - M5: projects and analytics.

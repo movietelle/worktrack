@@ -86,12 +86,12 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 - `SESSION_BYPASS_PREFIXES` in `middleware.ts` skips session checks only for `/api/github/webhook` and `/api/github/cron` (they verify HMAC/shared secret themselves). The GitHub callback is deliberately *not* bypassed — it requires a signed-in admin. Don't widen bypasses casually.
 - Roles: `super_admin`, `admin`, `manager`, `employee`. Managers are org-wide for attendance but cannot read others' `profiles` rows (no email/phone/avatar); use the `employee_directory` view for names in manager attendance/DTR/dashboard queries. Inactive/suspended users lose table access via RLS, including getting no self-row from `employee_directory`. `anon` has no DB access.
 
-## Attendance (M2)
+## Attendance
 
 - All writes go through transactional RPCs (`clock_in`, `clock_out`, `start_break`, `end_break`, `request_attendance_adjustment`, `approve_attendance_adjustment`, `reject_attendance_adjustment`). Server Actions validate with Zod, re-check the active actor, then call the RPC. Never write attendance tables directly, never use the browser clock — timestamps are DB `now()`, and `work_date` derives from `organization_settings.timezone` (default `Asia/Manila`) inside `clock_in()` (helpers: `src/lib/dates/timezone.ts`).
 - Attendance tables are SELECT-only for `authenticated`; RLS + RPCs re-check actor/ownership/reviewer. One record per employee/day, one active break at a time; clock-out is blocked during a break. No QR/camera attendance and no per-employee schedules exist — don't invent late/undertime/overtime calculations. Duration math lives in `src/modules/attendance/calculations.ts`.
 
-## GitHub (M3) — see `docs/github.md`
+## GitHub — see `docs/github.md`
 
 - GitHub App only: no PATs, no GitHub OAuth. App JWTs and installation tokens are minted server-side in `src/modules/github/`, per operation, never stored or sent to the browser. All `GITHUB_*` vars and `SUPABASE_SERVICE_ROLE_KEY` are server-only secrets.
 - Webhook route verifies HMAC over the raw body first (401 persists nothing), dedupes on `X-GitHub-Delivery`, persists, then processes via Next `after()`; cron (`/api/github/cron/reconcile`, Bearer secret, fails closed when unconfigured) drains retries. UI reads normalized tables (`dedupe_key` upserts), never raw payloads.

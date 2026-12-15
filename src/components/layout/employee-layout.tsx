@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { ProfileRow } from "@/types/database";
 import { AppShell } from "./app-shell";
 
-/** Layout for regular employees (personal dashboard and profile only, for M1). */
+/** Layout for regular employees (personal dashboard and profile only). */
 export function EmployeeLayout({
   profile,
   children,

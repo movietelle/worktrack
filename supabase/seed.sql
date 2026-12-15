@@ -1,4 +1,4 @@
--- WorkTrack M1 seed data (local development and first deployment).
+-- WorkTrack seed data (local development and first deployment).
 -- Idempotent: safe to re-run. Profiles are NOT seeded here because they depend
 -- on Supabase Auth users; see "Bootstrap" in README.md for provisioning the
 -- first super_admin.

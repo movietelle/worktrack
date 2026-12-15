@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * E2E coverage for the M1 authentication surface.
+ * E2E coverage for the authentication surface.
  * Runs against `next dev` (webServer in playwright.config.ts).
  * Full sign-in flows additionally require a running Supabase instance with a
  * seeded user (see README) — those cases are marked fixme until a local stack

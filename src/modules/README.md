@@ -4,13 +4,13 @@ Business logic lives in modules under `src/modules/`. Keep presentation, data ac
 
 | Module | Status | Responsibility |
 | --- | --- | --- |
-| `auth` | M1, done | Sign-in/out, session and profile resolution, protected layouts |
-| `employees` | M1, done | Employee listing, admin role and status administration |
-| `attendance` | M2, done | Manual clock-in/out, breaks, Daily Time Records, correction workflow. No QR attendance: no tables, components, or routes for it |
-| `github` | M3, done | GitHub App installation, repository sync, webhook activity ingestion, identity attribution, reconciliation. See `docs/github.md` |
-| `accomplishments` | Planned (M4) | Daily and weekly accomplishment drafts |
-| `reports` | Planned (M4) | AI-generated report review flow |
-| `approvals` | Planned (M4) | Manager approval workflows |
+| `auth` | Done | Sign-in/out, session and profile resolution, protected layouts |
+| `employees` | Done | Employee listing, admin role and status administration |
+| `attendance` | Done | Manual clock-in/out, breaks, Daily Time Records, correction workflow. No QR attendance: no tables, components, or routes for it |
+| `github` | Done | GitHub App installation, repository sync, webhook activity ingestion, identity attribution, reconciliation. See `docs/github.md` |
+| `accomplishments` | Planned | Daily and weekly accomplishment drafts |
+| `reports` | Planned | AI-generated report review flow |
+| `approvals` | Planned | Manager approval workflows |
 | `projects` | Planned (M5) | Project progress tracking |
 | `analytics` | Planned (M5) | Organizational and project analytics |
 

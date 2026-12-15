@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * M2 attendance E2E coverage.
+ * Attendance E2E coverage.
  * Unauthenticated redirect cases run anywhere. Signed-in interactive flows
  * require a running Supabase instance with seeded employees/managers
  * (see README) and are marked fixme until that infrastructure is wired in CI.

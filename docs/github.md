@@ -1,4 +1,4 @@
-# GitHub App integration (M3)
+# GitHub App integration
 
 WorkTrack reads the organization's GitHub repositories through a GitHub App (never personal access tokens) and stores commits, pull requests, reviews, issues, comments, and releases in normalized tables. Later milestones build reports on those tables instead of raw webhook payloads.
 

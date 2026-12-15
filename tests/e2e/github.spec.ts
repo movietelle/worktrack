@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * E2E coverage for the M3 GitHub surface. Unauthenticated redirects run
+ * E2E coverage for the GitHub surface. Unauthenticated redirects run
  * anywhere; signed-in flows require a running Supabase instance with a
  * seeded admin (mocked GitHub responses are covered at unit level).
  */

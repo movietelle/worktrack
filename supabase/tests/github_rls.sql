@@ -1,4 +1,4 @@
--- pgTAP tests for WorkTrack M3 GitHub integration RLS + RPC authorization.
+-- pgTAP tests for WorkTrack GitHub integration RLS + RPC authorization.
 -- Run with: supabase test db   (requires the local Supabase stack / Docker)
 
 begin;

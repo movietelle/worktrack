@@ -1,4 +1,4 @@
--- WorkTrack M1: core foundation
+-- WorkTrack: core foundation
 -- Single organization (no tenant_id). All exposed tables have RLS enabled.
 -- Authorization helpers live in the private schema and are never exposed via PostgREST.
 
