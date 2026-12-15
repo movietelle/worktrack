@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { jobTitleForRole } from "@/lib/permissions/roles";
 import { safeNextPath } from "@/lib/supabase/middleware";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
@@ -66,7 +67,6 @@ export async function updateOwnProfileAction(
     first_name: formData.get("first_name"),
     last_name: formData.get("last_name"),
     phone: formData.get("phone") ?? "",
-    job_title: formData.get("job_title") ?? "",
   });
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -92,7 +92,7 @@ export async function updateOwnProfileAction(
       first_name: v.first_name,
       last_name: v.last_name,
       phone: v.phone?.trim() ? v.phone.trim() : null,
-      job_title: v.job_title?.trim() ? v.job_title.trim() : null,
+      job_title: jobTitleForRole(current.profile.role),
     })
     .eq("id", current.profile.id);
 

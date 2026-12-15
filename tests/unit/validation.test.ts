@@ -38,6 +38,7 @@ describe("ownProfileUpdateSchema (employee self-service)", () => {
     ["employee_number", "EMP-00001"],
     ["employment_status", "active"],
     ["email", "attacker@example.com"],
+    ["job_title", "Manager"],
     ["id", "10000000-0000-4000-8000-000000000099"],
   ])("rejects privileged field %s", (field, value) => {
     const result = ownProfileUpdateSchema.safeParse({
@@ -63,6 +64,14 @@ describe("admin schemas", () => {
       employment_status: "active",
     });
     expect(bad.success).toBe(false);
+
+    const withJobTitle = adminProfileUpdateSchema.safeParse({
+      profile_id: "10000000-0000-4000-8000-000000000004",
+      role: "manager",
+      employment_status: "active",
+      job_title: "Manager",
+    });
+    expect(withJobTitle.success).toBe(false);
   });
 
   it("setEmploymentStatusSchema only accepts known statuses", () => {

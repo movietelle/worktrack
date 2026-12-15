@@ -5,6 +5,7 @@ import {
   canAdministrateProfile,
   isActive,
   isAdmin,
+  jobTitleForRole,
 } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -42,7 +43,6 @@ export async function updateEmployeeAction(
     profile_id: formData.get("profile_id"),
     role: formData.get("role"),
     employment_status: formData.get("employment_status"),
-    job_title: formData.get("job_title") ?? "",
   });
   if (!parsed.success) {
     return {
@@ -70,7 +70,7 @@ export async function updateEmployeeAction(
     .update({
       role: v.role,
       employment_status: v.employment_status,
-      job_title: v.job_title?.trim() ? v.job_title.trim() : null,
+      job_title: jobTitleForRole(v.role),
     })
     .eq("id", v.profile_id);
 

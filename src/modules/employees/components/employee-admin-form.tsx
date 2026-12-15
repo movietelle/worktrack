@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/field";
+import { jobTitleForRole } from "@/lib/permissions/roles";
 import {
   type EmployeeAdminState,
   setEmploymentStatusAction,
@@ -41,6 +42,7 @@ export function EmployeeAdminForm({
     setEmploymentStatusAction,
     initialState,
   );
+  const [role, setRole] = useState<AppRole>(employee.role);
 
   return (
     <div className="flex flex-col gap-4">
@@ -57,7 +59,8 @@ export function EmployeeAdminForm({
           <Select
             id={`role-${employee.id}`}
             name="role"
-            defaultValue={employee.role}
+            value={role}
+            onChange={(e) => setRole(e.target.value as AppRole)}
           >
             {ROLES.map((r) => (
               <option
@@ -91,8 +94,8 @@ export function EmployeeAdminForm({
           <Label htmlFor={`job-${employee.id}`}>Job title</Label>
           <Input
             id={`job-${employee.id}`}
-            name="job_title"
-            defaultValue={employee.job_title ?? ""}
+            disabled
+            value={jobTitleForRole(role)}
           />
         </div>
         <div className="sm:col-span-2">

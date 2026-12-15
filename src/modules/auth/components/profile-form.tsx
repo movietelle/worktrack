@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
+import { jobTitleForRole } from "@/lib/permissions/roles";
 import {
   type ProfileState,
   updateOwnProfileAction,
@@ -68,16 +69,16 @@ export function ProfileForm({ profile }: { profile: ProfileRow }) {
           <Label htmlFor="job_title">Job title</Label>
           <Input
             id="job_title"
-            name="job_title"
-            maxLength={100}
-            defaultValue={profile.job_title ?? ""}
+            disabled
+            value={jobTitleForRole(profile.role)}
           />
         </div>
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400">
-        Email, employee number, role, and employment status are managed by an
-        administrator and cannot be changed here.
+        Job title is set automatically from your role. Email, employee number,
+        role, and employment status are managed by an administrator and cannot
+        be changed here.
       </p>
 
       <div>

@@ -10,6 +10,7 @@ import {
   canAdministrateProfile,
   employmentStatusLabel,
   isAdmin,
+  jobTitleForRole,
   roleLabel,
 } from "@/lib/permissions/roles";
 import { getCurrentProfile } from "@/modules/auth/queries";
@@ -77,7 +78,7 @@ async function EmployeesPageInner() {
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {employee.employee_number}
                         {employee.email ? ` · ${employee.email}` : ""}
-                        {employee.job_title ? ` · ${employee.job_title}` : ""}
+                        {` · ${jobTitleForRole(employee.role)}`}
                       </p>
                     </div>
                     <div className="flex gap-2">

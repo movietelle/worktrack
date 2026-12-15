@@ -13,7 +13,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 /**
  * Fields an employee may edit on their own profile. Deliberately excludes
- * role, employee_number, email, and employment_status —
+ * role, employee_number, email, employment_status, and job_title (derived
+ * automatically from role server-side) —
  * `.strict()` rejects any attempt to smuggle them in, and RLS + the database
  * trigger enforce the same rule if this validation is ever bypassed.
  */
@@ -22,7 +23,6 @@ export const ownProfileUpdateSchema = z
     first_name: z.string().trim().min(1, "First name is required").max(100),
     last_name: z.string().trim().min(1, "Last name is required").max(100),
     phone: z.string().trim().max(30).optional().or(z.literal("")),
-    job_title: z.string().trim().max(100).optional().or(z.literal("")),
   })
   .strict();
 

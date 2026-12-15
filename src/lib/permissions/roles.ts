@@ -68,6 +68,13 @@ export function employmentStatusLabel(status: EmploymentStatus): string {
   }
 }
 
+export type JobTitle = "IT Intern" | "Manager";
+
+/** Job title is derived from role, never chosen freely. */
+export function jobTitleForRole(role: AppRole): JobTitle {
+  return role === "employee" ? "IT Intern" : "Manager";
+}
+
 export function roleLabel(role: AppRole): string {
   switch (role) {
     case "super_admin":

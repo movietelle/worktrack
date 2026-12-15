@@ -53,8 +53,9 @@ where email = 'you@example.com';
 ```
 
 Administrators then manage roles and employment status from the Employees page. Employees can
-only edit their own name/phone/job title — role, employee number, email, and employment
-status are enforced by RLS + a database trigger.
+only edit their own name/phone — role, employee number, email, and employment status are
+enforced by RLS + a database trigger, and job title is derived automatically from role
+(`IT Intern` for employees, `Manager` for manager/admin roles).
 
 ## Scripts
 

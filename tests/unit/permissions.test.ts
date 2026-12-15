@@ -8,6 +8,7 @@ import {
   isActive,
   isAdmin,
   isSuperAdmin,
+  jobTitleForRole,
 } from "@/lib/permissions/roles";
 import type { AppRole } from "@/types/database";
 
@@ -38,6 +39,15 @@ describe("role hierarchy", () => {
   it("management access starts at manager", () => {
     expect(canAccessManagement(profile("manager"))).toBe(true);
     expect(canAccessManagement(profile("employee"))).toBe(false);
+  });
+});
+
+describe("jobTitleForRole", () => {
+  it("is IT Intern for employees and Manager for manager/admin roles", () => {
+    expect(jobTitleForRole("employee")).toBe("IT Intern");
+    expect(jobTitleForRole("manager")).toBe("Manager");
+    expect(jobTitleForRole("admin")).toBe("Manager");
+    expect(jobTitleForRole("super_admin")).toBe("Manager");
   });
 });
 

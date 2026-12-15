@@ -18,7 +18,6 @@ export const adminProfileUpdateSchema = z
     profile_id: z.string().uuid("Invalid employee"),
     role: appRoleSchema,
     employment_status: employmentStatusSchema,
-    job_title: z.string().trim().max(100).optional().or(z.literal("")),
   })
   .strict();
 
