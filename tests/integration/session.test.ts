@@ -3,12 +3,6 @@ import { isActive } from "@/lib/permissions/roles";
 import { isPublicPath, safeNextPath } from "@/lib/supabase/middleware";
 import type { ProfileRow } from "@/types/database";
 
-/**
- * Integration tests for session/route-resolution logic that can run without a
- * live Supabase instance. Database-level RLS behavior is covered by the
- * pgTAP suite in supabase/tests/rls_policies.sql (`supabase test db`).
- */
-
 describe("safeNextPath", () => {
   it("allows internal paths", () => {
     expect(safeNextPath("/employees")).toBe("/employees");

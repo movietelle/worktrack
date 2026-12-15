@@ -35,7 +35,6 @@ import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Attendance" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 const MGMT_PAGE_SIZE = 20;
@@ -53,9 +52,8 @@ export default function AttendancePage(props: AttendancePageProps) {
 }
 
 async function AttendancePageInner({ searchParams }: AttendancePageProps) {
-  // Cache Components: gate every clock read below (today's work date and
-  // in-progress duration math) behind io() inside this Suspense boundary so
-  // prerendering defers them to request time instead of baking in build time.
+  // Cache Components: clock reads must sit behind io() so prerendering
+  // defers them to request time instead of baking in build time.
   await io();
   const now = new Date();
   const params = await searchParams;
@@ -72,15 +70,11 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
   const actor = current.profile;
   const isManagement = canAccessManagement(actor);
 
-  // Management monitoring state (m_ prefixed params keep the panel forms intact).
   const todayWorkDate = todayInTimezone(timezone);
   const mFrom = get("m_from") ?? todayWorkDate;
   const mTo = get("m_to") ?? todayWorkDate;
   const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
 
-  // Today/recent and the management monitoring queries are independent once
-  // the actor and today's work date are known — run them concurrently
-  // instead of waiting for the personal panel before starting management.
   const [today, recent, mgmt, visibleEmployees] = await Promise.all([
     getMyTodayAttendance(),
     listMyRecentAttendance(7),

@@ -3,7 +3,6 @@ import { canAccessManagement, isActive } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileRow } from "@/types/database";
 
-/** Columns every caller actually reads (avatar_url/hired_on are unused). */
 const PROFILE_COLUMNS =
   "id, employee_number, email, first_name, last_name, phone, job_title, role, employment_status, created_at, updated_at";
 
@@ -14,16 +13,6 @@ export type CurrentProfileResult =
     }
   | { status: "active" | "inactive"; profile: ProfileRow };
 
-/**
- * Resolve the signed-in employee profile via RLS-scoped query.
- * Returns a discriminated result instead of throwing so layouts can render
- * the right state (login redirect handled by the proxy; here we handle
- * missing/inactive profiles).
- *
- * Memoized with React cache(): the layout and every page/query helper in
- * the same request share one auth round-trip + profile query instead of
- * repeating them.
- */
 export const getCurrentProfile = cache(
   async (): Promise<CurrentProfileResult> => {
     const supabase = await createClient();

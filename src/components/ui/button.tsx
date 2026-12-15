@@ -5,8 +5,6 @@ type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 type Size = "sm" | "md";
 
-// Flat professional controls: one solid primary, outlined secondaries, a
-// quiet ghost. State is a background step only; nothing lifts or sinks.
 const variantClasses: Record<Variant, string> = {
   primary:
     "border border-accent-edge bg-accent text-accent-ink hover:bg-accent-deep active:bg-accent-edge focus-visible:outline-focus",

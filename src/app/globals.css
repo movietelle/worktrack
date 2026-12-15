@@ -1,9 +1,3 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Cobalt (by request)
- * nav: the project sidebar and mobile top bar, unchanged · signature: the ruled DTR and attendance tables
- * states: default, hover, focus-visible, active, disabled, loading, empty, error · axes: light/grotesk-sans/cool
- * posture: restrained, professional register for a DTR app · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, same Cobalt tokens as the prior pass by request; the difference is earned by removing bevels, keycap edges and loud fills instead of re-picking the theme */
-/* Hallmark · finish-review: subagent · 3 findings · 2 resolved 1 unresolved · gap: authenticated shell captures need a provisioned login */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
@@ -13,7 +7,6 @@ button:not(:disabled):active {
   filter: brightness(0.97);
 }
 
-/* Printable DTR: drop the app shell chrome, keep only the document. */
 @media print {
   aside,
   header {

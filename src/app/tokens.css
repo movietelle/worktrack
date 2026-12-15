@@ -103,7 +103,6 @@
     --color-warning-wash: oklch(32% 0.06 75);
   }
 }
-/* Printed documents stay on light paper in either scheme. */
 @media print {
   :root {
     color-scheme: light;

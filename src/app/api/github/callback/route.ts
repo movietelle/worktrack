@@ -5,12 +5,6 @@ import { completeInstallationCallback } from "@/modules/github/install";
 import { createGitHubServerDeps } from "@/modules/github/server";
 import { syncInstallationRepositories } from "@/modules/github/sync";
 
-/**
- * GitHub App installation callback. Requires a signed-in active admin;
- * the one-time state is consumed atomically and the installation is
- * verified through the GitHub API before it is persisted. This route is
- * intentionally NOT bypassed by the proxy middleware.
- */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const redirectTo = (params: Record<string, string>) => {

@@ -25,10 +25,6 @@ export function Badge({
   );
 }
 
-/**
- * Roles are labels, not states — they all render the same. (Previously each
- * role had its own candy color, which carried no information.)
- */
 export function RoleBadge({
   role: _role,
   label,

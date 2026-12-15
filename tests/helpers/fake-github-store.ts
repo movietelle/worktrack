@@ -30,16 +30,11 @@ interface FakeRun {
   stats: Record<string, unknown>;
 }
 
-/**
- * In-memory GitHubStore fake for deterministic unit/integration tests.
- * Mirrors the real store's idempotency semantics (stable GitHub IDs and
- * activity dedupe keys) without any database or network.
- */
 export class FakeGitHubStore implements GitHubStore {
   deliveries = new Map<string, PendingDelivery>();
   activities = new Map<string, ActivityInsertRow>();
   identities = new Map<number, string>();
-  mappings = new Map<number, string>(); // githubUserId -> employeeId
+  mappings = new Map<number, string>();
   repos = new Map<number, FakeRepo>();
   installations = new Map<number, InstallationRef & { status: string }>();
   installStates = new Map<
@@ -47,7 +42,6 @@ export class FakeGitHubStore implements GitHubStore {
     { initiator: string; expiresAt: string; consumed: boolean }
   >();
   syncRuns: FakeRun[] = [];
-  /** When set, the next upsertActivities call throws (failure/retry tests). */
   failNextUpsert = false;
 
   private counter = 0;
@@ -318,9 +312,7 @@ export class FakeGitHubStore implements GitHubStore {
     _installationUuid: string,
     _status: GitHubSyncStatus,
     _error?: string | null,
-  ): Promise<void> {
-    // No-op in the fake.
-  }
+  ): Promise<void> {}
 
   async createSyncRun(input: SyncRunInput): Promise<string | null> {
     const run: FakeRun = {

@@ -7,11 +7,6 @@ export const SITE_DESCRIPTION =
 
 const LOCAL_URL = "http://localhost:3000";
 
-/**
- * Absolute origin used for metadataBase, canonical URLs, Open Graph,
- * robots.txt, and sitemap.xml. Production must set NEXT_PUBLIC_SITE_URL;
- * Vercel preview deployments fall back to VERCEL_URL, local dev to localhost.
- */
 export function getSiteUrl(
   env: Record<string, string | undefined> = process.env,
 ): string {
@@ -31,7 +26,6 @@ export function getSiteUrl(
 
 export const siteUrl = getSiteUrl();
 
-/** WorkTrack is private: every authenticated surface stays out of search results. */
 export const NOINDEX_ROBOTS: Metadata["robots"] = {
   index: false,
   follow: false,
@@ -42,7 +36,6 @@ export const NOINDEX_ROBOTS: Metadata["robots"] = {
   },
 };
 
-/** First path segments that require a session. Keep in sync with `next.config.ts` headers. */
 export const PROTECTED_PREFIXES = [
   "/dashboard",
   "/employees",

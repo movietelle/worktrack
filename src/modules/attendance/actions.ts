@@ -172,7 +172,6 @@ export async function requestAdjustmentAction(
   return { success: "Correction request submitted for review." };
 }
 
-/** Acknowledge a completed day's reported hours (managers/admins, not own records). */
 export async function acknowledgeAttendanceAction(
   _prev: AttendanceActionState,
   formData: FormData,

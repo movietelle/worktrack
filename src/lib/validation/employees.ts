@@ -12,7 +12,6 @@ export const employmentStatusSchema = z.enum([
   "suspended",
 ]);
 
-/** Admin-only employee administration payload (role/status). */
 export const adminProfileUpdateSchema = z
   .object({
     profile_id: z.string().uuid("Invalid employee"),

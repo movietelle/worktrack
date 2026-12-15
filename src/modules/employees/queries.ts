@@ -4,14 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import type { EmployeeDirectoryRow, ProfileRow } from "@/types/database";
 
-/**
- * List employees visible to the caller.
- * - Admins read full profiles organization-wide (RLS: is_admin).
- * - Managers read the restricted employee_directory view organization-wide
- *   (identity fields only — no email/phone/contact details); rows are mapped
- *   onto ProfileRow with empty contact fields so shared UI keeps one shape.
- * - Employees see only themselves.
- */
 export const listEmployeesForCaller = cache(async (): Promise<ProfileRow[]> => {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];

@@ -1,11 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-/**
- * E2E coverage for the GitHub surface. Unauthenticated redirects run
- * anywhere; signed-in flows require a running Supabase instance with a
- * seeded admin (mocked GitHub responses are covered at unit level).
- */
-
 test("unauthenticated requests to GitHub pages redirect to /login", async ({
   page,
 }) => {
@@ -27,10 +21,6 @@ test("webhook endpoint does not redirect to /login when signed out", async ({
   expect([400, 401, 500, 503]).toContain(response.status());
 });
 
-test.fixme("admin sees GitHub integration overview and can open install flow", async () => {
-  // Requires: supabase start + seeded admin + non-production GitHub config.
-});
+test.fixme("admin sees GitHub integration overview and can open install flow", async () => {});
 
-test.fixme("manager sees read-only monitoring without configuration controls", async () => {
-  // Requires: supabase start + seeded manager.
-});
+test.fixme("manager sees read-only monitoring without configuration controls", async () => {});

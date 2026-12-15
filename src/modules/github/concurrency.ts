@@ -1,8 +1,3 @@
-/**
- * Map over items with a bounded number of concurrent tasks, preserving
- * input order in the results. Used to parallelize per-repository/per-
- * delivery work without overwhelming the GitHub API or the database.
- */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],
   limit: number,

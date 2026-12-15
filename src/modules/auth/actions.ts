@@ -58,7 +58,6 @@ export interface ProfileState {
   success?: string;
 }
 
-/** Self-service profile update. Privileged fields are rejected by zod (.strict) and by RLS/trigger. */
 export async function updateOwnProfileAction(
   _prevState: ProfileState,
   formData: FormData,

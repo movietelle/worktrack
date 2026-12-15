@@ -1,10 +1,5 @@
 import type { AppRole, EmploymentStatus, ProfileRow } from "@/types/database";
 
-/**
- * Pure, framework-free authorization predicates shared by UI gating and
- * server-side checks. These never replace RLS — the database enforces the
- * same rules independently (see supabase/migrations + private helpers).
- */
 export const ROLE_RANK: Record<AppRole, number> = {
   employee: 0,
   manager: 1,
@@ -40,7 +35,6 @@ export function isManager(profile: ProfileSummary | null | undefined): boolean {
   return profile?.role === "manager";
 }
 
-/** Management surfaces (employees, organization-wide attendance) are visible to managers and above. Managers get no administrative privileges from this alone. */
 export function canAccessManagement(
   profile: ProfileSummary | null | undefined,
 ): boolean {
@@ -70,7 +64,6 @@ export function employmentStatusLabel(status: EmploymentStatus): string {
 
 export type JobTitle = "IT Intern" | "Manager";
 
-/** Job title is derived from role, never chosen freely. */
 export function jobTitleForRole(role: AppRole): JobTitle {
   return role === "employee" ? "IT Intern" : "Manager";
 }
@@ -88,11 +81,6 @@ export function roleLabel(role: AppRole): string {
   }
 }
 
-/**
- * Whether `actor` may change `target`'s role/status.
- * Mirrors the database trigger: only admins, never a lower-privileged
- * actor touching a super_admin, and super_admin role grants are super-only.
- */
 export function canAdministrateProfile(
   actor: ProfileSummary | null | undefined,
   target: ProfileSummary,

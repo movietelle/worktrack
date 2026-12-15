@@ -1,13 +1,6 @@
 import type { RawCommit } from "./client";
 import type { ActivityDraft, GitHubActorRef } from "./types";
 
-/**
- * Pure normalization from raw GitHub payloads to activity drafts.
- * Dedupe keys are derived from stable GitHub object IDs plus the event
- * action/timestamp, so webhook redelivery and reconciliation backfill of
- * the same event collapse onto one row (unique constraint on dedupe_key).
- */
-
 export const SUPPORTED_WEBHOOK_EVENTS = new Set([
   "push",
   "pull_request",
@@ -118,8 +111,6 @@ export function normalizeWebhookEvent(
             distinct: commit.distinct === true,
           },
         });
-        // Prefer the commit author's GitHub identity when present;
-        // otherwise attribute the push to the sender.
         const authorActor = actorOf(commit.author);
         applyActor(draft, authorActor ?? sender);
         drafts.push(draft);
@@ -264,7 +255,6 @@ export function normalizeWebhookEvent(
   }
 }
 
-/** Normalize a commit fetched during reconciliation (same dedupe key as push). */
 export function normalizeApiCommit(
   commit: RawCommit,
   githubRepositoryId: number,

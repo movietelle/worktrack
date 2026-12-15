@@ -11,7 +11,6 @@ import type {
   WebhookDeliveryInput,
 } from "./types";
 
-/** Snake-case row shape for github_activities upserts. */
 export interface ActivityInsertRow {
   dedupe_key: string;
   activity_type: ActivityDraft["activityType"];
@@ -42,13 +41,7 @@ export interface SyncRunInput {
   stats?: Record<string, unknown>;
 }
 
-/**
- * Persistence port for GitHub processing. The Supabase implementation
- * below uses the service-role client; tests substitute a fake. All
- * methods are idempotent (keyed by stable GitHub IDs / dedupe keys).
- */
 export interface GitHubStore {
-  // webhook ingestion / processing
   insertDelivery(
     input: WebhookDeliveryInput,
   ): Promise<{ id: string; duplicate: boolean }>;
@@ -64,7 +57,6 @@ export interface GitHubStore {
     githubRepositoryId: number | null,
   ): Promise<string | null>;
   upsertActivities(rows: ActivityInsertRow[]): Promise<number>;
-  /** Dedupe keys already stored, so syncs can skip rewriting known rows. */
   listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>>;
   applyInstallationEvent(payload: Record<string, unknown>): Promise<void>;
   applyInstallationRepositoriesEvent(
@@ -72,14 +64,12 @@ export interface GitHubStore {
   ): Promise<void>;
   applyRepositoryEvent(payload: Record<string, unknown>): Promise<void>;
   purgeOldPayloads(retentionDays: number): Promise<number>;
-  /** Atomically consume a one-time install state; returns initiator ID. */
   consumeInstallState(stateHash: string): Promise<string | null>;
   createInstallState(
     stateHash: string,
     initiatedBy: string,
     expiresAtIso: string,
   ): Promise<void>;
-  // synchronization / reconciliation
   upsertInstallation(
     info: NormalizedInstallation,
     githubAppId: string | null,
@@ -150,7 +140,6 @@ export class SupabaseGitHubStore implements GitHubStore {
       .select("id")
       .single();
     if (error) {
-      // Unique-violation race with a concurrent redelivery.
       if (error.code === "23505") {
         const { data: raced } = await this.db
           .from("github_webhook_deliveries")
@@ -246,7 +235,6 @@ export class SupabaseGitHubStore implements GitHubStore {
 
   async upsertActivities(rows: ActivityInsertRow[]): Promise<number> {
     if (rows.length === 0) return 0;
-    // Enforce the actor-consistency check defensively.
     const sanitized = rows.map((r) =>
       r.github_actor_id === null || !r.github_username
         ? { ...r, github_actor_id: null, github_username: null }
@@ -390,9 +378,6 @@ export class SupabaseGitHubStore implements GitHubStore {
     const cutoff = new Date(
       Date.now() - retentionDays * 24 * 60 * 60 * 1000,
     ).toISOString();
-    // Filter already-blanked payloads in the database (payload <> '{}')
-    // and select only IDs, so repeated runs don't re-transfer (or stall
-    // on) rows that were purged by earlier runs.
     const { data, error } = await this.db
       .from("github_webhook_deliveries")
       .select("id")

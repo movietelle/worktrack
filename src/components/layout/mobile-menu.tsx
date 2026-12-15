@@ -4,7 +4,6 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NavItem, NavList } from "./nav-list";
 
-/** Mobile header + collapsible nav — the only stateful shell piece. */
 export function MobileMenu({
   navItems,
   userBlock,

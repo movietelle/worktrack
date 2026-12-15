@@ -31,7 +31,6 @@ async function requireAdminActor(): Promise<ProfileRow | null> {
   return current.profile;
 }
 
-/** Admin-controlled role/status changes. RLS + trigger re-enforce. */
 export async function updateEmployeeAction(
   _prev: EmployeeAdminState,
   formData: FormData,
@@ -76,13 +75,12 @@ export async function updateEmployeeAction(
 
   if (error) return { error: "Could not update this employee." };
   revalidatePath("/employees");
-  // Only an actor editing their own profile changes the shell (name/role/
-  // status) — avoid invalidating every layout for other employees' updates.
+  // Only self-edits change the shell (name/role/status); avoid
+  // invalidating every layout for other employees' updates.
   if (v.profile_id === actor.id) revalidatePath("/", "layout");
   return { success: "Employee updated." };
 }
 
-/** Activate / deactivate / suspend an employee (admin only). */
 export async function setEmploymentStatusAction(
   _prev: EmployeeAdminState,
   formData: FormData,

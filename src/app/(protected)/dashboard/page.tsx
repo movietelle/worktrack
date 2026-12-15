@@ -18,7 +18,6 @@ import { getCurrentProfile } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 export default function DashboardPage() {
@@ -30,9 +29,8 @@ export default function DashboardPage() {
 }
 
 async function DashboardPageInner() {
-  // Cache Components: cookies() resolving during runtime prerender does not
-  // by itself defer later synchronous reads (incl. inside auth helpers), so
-  // gate the whole request-data path behind io() inside this Suspense.
+  // Cache Components: cookies() resolving at prerender does not defer
+  // later sync reads, so gate the whole request path behind io().
   await io();
   const current = await getCurrentProfile();
   if (!current.profile) return null;
@@ -44,10 +42,8 @@ async function DashboardPageInner() {
   let activeEmployees: number | null = null;
 
   if (supabase) {
-    // Org settings and the active-employee count are independent.
     const empCountQuery = canAccessManagement(profile)
-      ? // Managers cannot read the profiles table organization-wide; count
-        // active staff through the restricted directory view instead.
+      ? // Managers cannot read profiles org-wide; count via the directory view.
         supabase
           .from(isAdmin(profile) ? "profiles" : "employee_directory")
           .select("id", { count: "exact", head: true })

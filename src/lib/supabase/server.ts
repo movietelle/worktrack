@@ -5,15 +5,6 @@ import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
-/**
- * Server client bound to the request cookies (Server Components, Actions,
- * Route Handlers). RLS applies with the signed-in user's identity.
- * Returns null when Supabase env vars are missing so pages can render a
- * configuration error instead of crashing at build/request time.
- *
- * Memoized with React cache(): one client per request, however many query
- * helpers ask for it.
- */
 export const createClient = cache(async () => {
   if (!isSupabaseConfigured()) return null;
   const cookieStore = await cookies();

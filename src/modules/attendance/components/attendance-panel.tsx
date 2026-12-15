@@ -38,8 +38,6 @@ export function AttendancePanel({
   record: AttendanceWithBreaks | null;
   timezone: string;
   todayWorkDate: string;
-  /** Server-computed request time (ISO string). Passed in so this Client
-   * Component never reads the clock itself during SSR/prerender. */
   asOf: string;
 }) {
   const asOfDate = new Date(asOf);
@@ -121,8 +119,6 @@ export function AttendancePanel({
         </p>
       )}
 
-      {/* Only the actions valid for the current phase are shown — the rest
-          would just sit disabled (and unexplained) otherwise. */}
       {phase === "not_started" ? (
         <div className="flex flex-wrap gap-2">
           <form action={inAction}>

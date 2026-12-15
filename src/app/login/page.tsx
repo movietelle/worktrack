@@ -14,7 +14,6 @@ const LOGIN_DESCRIPTION =
 export const metadata: Metadata = {
   title: "Sign in",
   description: LOGIN_DESCRIPTION,
-  // The only public page. Canonical consolidates /login?next=... variants.
   alternates: { canonical: "/login" },
   robots: {
     index: true,

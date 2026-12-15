@@ -20,13 +20,6 @@ export interface CronSummary {
   skippedReason?: string;
 }
 
-/**
- * Scheduled maintenance run (invoked by Supabase Cron / pg_net or any
- * external scheduler with the cron secret):
- * 1. drain pending webhook deliveries,
- * 2. purge raw payloads beyond the retention window,
- * 3. reconcile each active installation (repo metadata + recent commits).
- */
 export async function runGitHubCron(
   store: GitHubStore,
   client: GitHubClient | null,

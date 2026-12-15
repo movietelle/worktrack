@@ -49,7 +49,6 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  // Private app: noindex by default. The public /login page opts back in.
   robots: NOINDEX_ROBOTS,
   openGraph: {
     type: "website",

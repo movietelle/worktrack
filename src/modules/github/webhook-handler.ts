@@ -12,7 +12,6 @@ export interface WebhookRequestInput {
 export interface WebhookHandlerDeps {
   webhookSecret: string;
   store: Pick<GitHubStore, "insertDelivery">;
-  /** Schedule asynchronous processing (e.g. Next.js after()). */
   scheduleProcessing?: (delivery: PendingDelivery) => void;
   now?: () => Date;
 }
@@ -26,14 +25,6 @@ function numOf(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/**
- * Secure webhook ingestion:
- * 1. HMAC-SHA256 signature verified against the raw body (timing-safe).
- * 2. Delivery ID + event type required; payload must parse as JSON.
- * 3. The delivery is persisted (deduplicated by GitHub delivery ID)
- *    before acknowledgement, and processing is scheduled asynchronously.
- * Payload contents are never treated as authorization evidence.
- */
 export async function handleGitHubWebhook(
   input: WebhookRequestInput,
   deps: WebhookHandlerDeps,

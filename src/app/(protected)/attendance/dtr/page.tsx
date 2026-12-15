@@ -25,7 +25,6 @@ import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Daily Time Record" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 const MONTHS = [
@@ -86,7 +85,6 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   const employeeId =
     isManagement && params.employee_id ? params.employee_id : actor.id;
 
-  // The acknowledger directory and the DTR itself are independent reads.
   const [visibleEmployees, dtr] = await Promise.all([
     isManagement ? listEmployeesForCaller() : Promise.resolve([actor]),
     getDTR(employeeId, year, month),

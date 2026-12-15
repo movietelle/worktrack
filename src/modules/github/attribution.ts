@@ -1,11 +1,5 @@
-/**
- * Employee attribution is by GitHub's immutable user ID only — never by
- * username (mutable) or email (never auto-matched, per spec).
- */
-
 export type GitHubMappingMap = ReadonlyMap<number, string>;
 
-/** Resolve a GitHub user ID to an employee profile ID, if mapped. */
 export function resolveEmployeeId(
   githubUserId: number | null | undefined,
   mappings: GitHubMappingMap,
@@ -14,12 +8,6 @@ export function resolveEmployeeId(
   return mappings.get(githubUserId) ?? null;
 }
 
-/**
- * Validate a proposed mapping set before persistence: one employee per
- * GitHub identity and one GitHub identity per employee. Returns an error
- * message, or null when the set is consistent. The database enforces the
- * same rules with unique constraints; this gives fast, friendly failures.
- */
 export function validateMappingSet(
   mappings: Iterable<{ employeeId: string; githubUserId: number }>,
 ): string | null {

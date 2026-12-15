@@ -19,7 +19,6 @@ import {
 
 export const metadata: Metadata = { title: "Attendance History" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 const PAGE_SIZE = 20;

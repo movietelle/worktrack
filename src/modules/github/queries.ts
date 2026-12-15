@@ -15,13 +15,6 @@ import { getGitHubConfig, isGitHubAppConfigured } from "./config";
 import { canMonitorGitHub } from "./permissions";
 import { RECENT_COMMIT_LIMIT } from "./types";
 
-/**
- * RLS-scoped reads for the GitHub pages. The signed-in user's client is
- * used throughout, so the database (not these functions) decides what
- * each role can see; the profile checks below only gate the queries
- * for pointless work and shape empty states.
- */
-
 export interface GitHubOverview {
   appConfigured: boolean;
   webhookConfigured: boolean;
@@ -130,22 +123,11 @@ export async function listGitHubRepositories(
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * IDs of profiles with role=employee visible to the caller (via the
- * restricted directory view). Managers/admins do no GitHub work, so
- * activity feeds only include commits attributed to these employees
- * (plus unattributed commits, which may belong to not-yet-linked staff).
- */
 export interface GitHubEmployeeDirectoryEntry {
   id: string;
   label: string;
 }
 
-/**
- * One directory fetch serves both the employee-id set (commit filtering)
- * and the display labels (dropdown options, activity attribution) —
- * previously each page fetched the whole directory twice per request.
- */
 export const listGitHubEmployeeDirectory = cache(
   async (): Promise<GitHubEmployeeDirectoryEntry[]> => {
     const profile = await requireActiveProfile();
@@ -187,20 +169,6 @@ type SupabaseServerClient = NonNullable<
   Awaited<ReturnType<typeof createClient>>
 >;
 
-/**
- * "Attributed to a role=employee profile, or unattributed" feed.
- *
- * The previous shape inlined every employee UUID into an `.or()` URL filter
- * — one full directory scan plus a URL that grows past safe lengths as the
- * organization grows. For administrators (the profiles RLS policy lets
- * admins read every profile, so the embedded profiles join can evaluate
- * role=employee; managers keep the UUID-list path below because their
- * profiles visibility is self-only) the same predicate is expressed as two
- * indexed, partitioned queries merged in memory: top-N of each partition
- * always covers the global top-N because the partitions are disjoint. If
- * the embedded join is unavailable the function falls back to the UUID-list
- * filter, preserving the previous behavior.
- */
 async function listEmployeeOrUnattributedActivities(
   supabase: SupabaseServerClient,
   opts: { limit: number; activityType?: string },
@@ -267,10 +235,6 @@ export async function listRecentGitHubActivities(
   return (data ?? []) as GitHubActivityRow[];
 }
 
-/**
- * Most recent commits only, filtered in the database so at most `limit`
- * rows are transferred (used by the GitHub Activity page).
- */
 export async function listRecentGitHubCommits(
   limit = RECENT_COMMIT_LIMIT,
   employeeId?: string,
@@ -308,7 +272,6 @@ export async function listRecentGitHubCommits(
   return (data ?? []) as GitHubActivityRow[];
 }
 
-/** Display columns only — deliberately excludes the raw `payload` JSONB. */
 export async function listRecentGitHubDeliveries(
   limit = 25,
 ): Promise<GitHubWebhookDeliveryRow[]> {
@@ -343,7 +306,6 @@ export interface EmployeeGitHubLinkRow {
   mapping: EmployeeGitHubIdentityRow | null;
 }
 
-/** Admin-only: every profile plus its current GitHub link (if any). */
 export async function listEmployeeGitHubLinks(): Promise<
   EmployeeGitHubLinkRow[]
 > {
@@ -383,7 +345,6 @@ export interface UnmappedActorRow {
   activityCount: number;
 }
 
-/** Distinct GitHub actors with unattributed activity (admin/manager RLS). */
 export async function listUnmappedGitHubActors(
   limit = 200,
 ): Promise<UnmappedActorRow[]> {
@@ -429,11 +390,6 @@ export const getMyGitHubIdentity = cache(
   },
 );
 
-/**
- * Identity labels via the restricted directory (manager-safe). Pass the
- * employee ids actually being displayed to fetch only those rows instead
- * of the whole directory; omit to fetch every visible identity.
- */
 export const listGitHubIdentityLabels = cache(
   async (employeeIds?: string[]): Promise<Map<string, string>> => {
     if (employeeIds && employeeIds.length === 0) return new Map();

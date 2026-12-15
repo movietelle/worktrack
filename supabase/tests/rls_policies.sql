@@ -8,7 +8,7 @@
 begin;
 select plan(36);
 
--- ---------------------------------------------------------------- fixtures
+-- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
 values
   ('10000000-0000-0000-0000-000000000001', 'super@worktrack.test', '', now(), '{}'::jsonb),
@@ -38,7 +38,7 @@ insert into public.organization_settings (id, name, timezone)
 values (1, 'WorkTrack Test Org', 'Asia/Manila')
 on conflict (id) do nothing;
 
--- ---------------------------------------------------------------- helpers
+-- helpers
 -- Switch the acting user the way PostgREST does.
 create or replace function pg_temp.act_as(uid uuid) returns void
 language plpgsql as $$
@@ -48,7 +48,7 @@ begin
 end
 $$;
 
--- ------------------------------------------------------------- employee
+-- employee
 select pg_temp.act_as('10000000-0000-0000-0000-000000000004');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
@@ -84,7 +84,7 @@ select results_eq(
   $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000005' $$,
   $$ values (0) $$, 'employee cannot see others in directory view');
 
--- -------------------------------------------------------------- manager
+-- manager
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.profiles where id = '10000000-0000-0000-0000-000000000004' $$,
@@ -111,7 +111,7 @@ select throws_ok(
   $$ update public.profiles set role = 'admin' where id = '10000000-0000-0000-0000-000000000003' $$,
   '42501', null, 'manager cannot escalate own role');
 
--- ---------------------------------------------------------------- admin
+-- admin
 select pg_temp.act_as('10000000-0000-0000-0000-000000000002');
 select results_eq(
   $$ select count(*)::int from public.profiles $$,
@@ -129,7 +129,7 @@ select throws_ok(
   $$ update public.profiles set first_name = 'X' where id = '10000000-0000-0000-0000-000000000001' $$,
   '42501', null, 'admin cannot modify a super_admin profile');
 
--- ----------------------------------------------------------- super_admin
+-- super_admin
 select pg_temp.act_as('10000000-0000-0000-0000-000000000001');
 select lives_ok(
   $$ update public.organization_settings set name = 'WorkTrack Test Org' where id = 1 $$,
@@ -138,7 +138,7 @@ select throws_ok(
   $$ update public.profiles set role = 'employee' where id = '10000000-0000-0000-0000-000000000001' $$,
   '42501', null, 'last active super_admin cannot be demoted');
 
--- -------------------------------------------------------------- inactive
+-- inactive
 select pg_temp.act_as('10000000-0000-0000-0000-000000000006');
 select results_eq(
   $$ select count(*)::int from public.organization_settings $$,
@@ -156,7 +156,7 @@ select results_eq(
   $$ select count(*)::int from public.employee_directory $$,
   $$ values (0) $$, 'inactive employee has no directory access');
 
--- ------------------------------------------------------------- suspended
+-- suspended
 select pg_temp.act_as('10000000-0000-0000-0000-000000000007');
 select results_eq(
   $$ select count(*)::int from public.employee_directory where id = '10000000-0000-0000-0000-000000000007' $$,
@@ -168,7 +168,7 @@ select results_eq(
   $$ select count(*)::int from public.organization_settings $$,
   $$ values (0) $$, 'suspended employee cannot read organization settings');
 
--- ------------------------------------------------------------------ anon
+-- anon
 select set_config('role', 'anon', true);
 select set_config('request.jwt.claims', '', true);
 -- anon has no table grants at all, so the query itself is rejected.
@@ -179,7 +179,7 @@ select throws_ok(
   $$ select count(*)::int from public.employee_directory $$,
   '42501', null, 'anon cannot read employee directory');
 
--- ----------------------------------------------------------- super_admin directory
+-- super_admin directory
 select pg_temp.act_as('10000000-0000-0000-0000-000000000001');
 select results_eq(
   $$ select count(*)::int from public.employee_directory $$,

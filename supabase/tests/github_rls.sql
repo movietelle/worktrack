@@ -4,7 +4,7 @@
 begin;
 select plan(33);
 
--- ------------------------------------------------------------------ fixtures
+-- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
 values
   ('20000000-0000-0000-0000-000000000001', 'gh-admin@worktrack.test', '', now(), '{}'::jsonb),
@@ -65,7 +65,7 @@ begin
 end
 $$;
 
--- ------------------------------------------------------------------- admin
+-- admin
 select pg_temp.act_as('20000000-0000-0000-0000-000000000001');
 select results_eq(
   $$ select count(*)::int from public.github_installations $$, $$ values (1) $$,
@@ -83,7 +83,7 @@ select results_eq(
   $$ select count(*)::int from public.github_sync_runs $$, $$ values (1) $$,
   'admin can read sync runs');
 
--- ------------------------------------------------------------------ manager
+-- manager
 select pg_temp.act_as('20000000-0000-0000-0000-000000000002');
 select results_eq(
   $$ select count(*)::int from public.github_installations $$, $$ values (0) $$,
@@ -110,7 +110,7 @@ select throws_ok(
   $$ select public.retry_github_webhook_delivery('30000000-0000-0000-0000-000000000002') $$,
   '42501', null, 'manager cannot retry deliveries');
 
--- ----------------------------------------------------------------- employee
+-- employee
 select pg_temp.act_as('20000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.github_activities $$, $$ values (1) $$,
@@ -136,7 +136,7 @@ select results_eq(
   $$ select count(*)::int from public.employee_github_identities $$, $$ values (0) $$,
   'employee cannot see another employee mapping');
 
--- ----------------------------------------------------------------- inactive
+-- inactive
 select pg_temp.act_as('20000000-0000-0000-0000-000000000005');
 select results_eq(
   $$ select count(*)::int from public.github_activities $$, $$ values (0) $$,
@@ -148,14 +148,14 @@ select throws_ok(
   $$ select public.set_employee_github_identity('20000000-0000-0000-0000-000000000005', 4242, 'ina-gh') $$,
   '42501', null, 'inactive account cannot link identities');
 
--- --------------------------------------------------------------------- anon
+-- anon
 select set_config('role', 'anon', true);
 select set_config('request.jwt.claims', '', true);
 select throws_ok(
   $$ select count(*)::int from public.github_activities $$,
   '42501', null, 'anon cannot read GitHub activity');
 
--- ------------------------------------------------------- admin RPC behavior
+-- admin RPC behavior
 select pg_temp.act_as('20000000-0000-0000-0000-000000000001');
 select lives_ok(
   $$ select public.set_employee_github_identity('20000000-0000-0000-0000-000000000004', 777, 'otto-gh') $$,

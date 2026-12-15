@@ -15,12 +15,6 @@ function errorMessage(error: unknown): string {
   return raw.length > 1000 ? `${raw.slice(0, 999)}…` : raw;
 }
 
-/**
- * Synchronize the repositories visible to one installation. Keyed by
- * GitHub's immutable repository ID: renames update the same row,
- * repositories that disappear are marked removed (never deleted, so
- * historical activity keeps its reference). Safe to re-run.
- */
 export async function syncInstallationRepositories(
   client: GitHubClient,
   store: GitHubStore,

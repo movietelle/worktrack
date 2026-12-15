@@ -1,26 +1,13 @@
-/**
- * Server-only GitHub App configuration. Never import from client
- * components: every value here is a credential or privileged setting.
- *
- * Ordinary tests and local development do not require real values — the
- * integration reports "not configured" and tests use mocked responses.
- */
-
 export interface GitHubConfig {
   appId: string;
   privateKey: string;
   webhookSecret: string;
-  /** Expected installation owner login (e.g. the GitHub organization). */
   expectedOrgLogin: string | null;
-  /** App slug used to build the public installation URL. */
   appSlug: string | null;
-  /** Full installation URL template; `{state}` is replaced when present. */
   installUrlTemplate: string | null;
   apiBaseUrl: string;
   cronSecret: string | null;
-  /** Webhook payload retention in days (default 30). */
   payloadRetentionDays: number;
-  /** Reconciliation look-back window in days (default 7). */
   reconciliationWindowDays: number;
 }
 
@@ -65,10 +52,6 @@ export function isWebhookConfigured(config = getGitHubConfig()): boolean {
   return Boolean(config.webhookSecret);
 }
 
-/**
- * Public URL an admin is sent to in order to install (or re-install) the
- * app. Supports an org-scoped URL, an app-slug URL, or an explicit template.
- */
 export function buildInstallationUrl(
   state: string,
   config = getGitHubConfig(),
@@ -81,8 +64,7 @@ export function buildInstallationUrl(
     return url;
   }
   if (config.appSlug) {
-    // GitHub's documented install URL format for an app slug. This is the
-    // reliable path: the org-settings URL can 404 for the install flow.
+    // App-slug install URL: the org-settings URL below can 404 here.
     return `https://github.com/apps/${encodeURIComponent(config.appSlug)}/installations/new?${suffix}`;
   }
   if (config.expectedOrgLogin) {

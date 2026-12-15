@@ -7,12 +7,6 @@ import {
 } from "./config";
 import { type GitHubStore, SupabaseGitHubStore } from "./store";
 
-/**
- * Server-only assembly of GitHub dependencies. The service-role client
- * bypasses RLS, so callers must perform their own authorization checks
- * first (admin server actions) or use signature/secret verification
- * (webhook/cron handlers).
- */
 export interface GitHubServerDeps {
   config: GitHubConfig;
   store: GitHubStore | null;

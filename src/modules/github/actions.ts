@@ -35,11 +35,6 @@ function revalidateGitHubPaths() {
   revalidatePath("/github/activity");
 }
 
-/**
- * Start (or restart) installation: mint a one-time state bound to this
- * admin, then send them to GitHub. The callback consumes the state and
- * verifies the installation through the GitHub API.
- */
 export async function initiateGitHubInstallAction(): Promise<void> {
   const actor = await requireGitHubAdmin();
   if (!actor) redirect("/admin/github?github_error=forbidden");
@@ -67,7 +62,6 @@ export async function initiateGitHubInstallAction(): Promise<void> {
   redirect(installUrl);
 }
 
-/** Manual repository synchronization for every active installation. */
 export async function syncGitHubRepositoriesAction(): Promise<void> {
   const actor = await requireGitHubAdmin();
   if (!actor) redirect("/admin/github?github_error=forbidden");
@@ -189,7 +183,6 @@ export async function unlinkGitHubIdentityAction(
   return { success: "GitHub identity unlinked." };
 }
 
-/** Retry a failed delivery: requeue via RPC, then process immediately. */
 export async function retryGitHubDeliveryAction(
   _prev: GitHubActionState,
   formData: FormData,

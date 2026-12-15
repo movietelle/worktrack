@@ -140,7 +140,6 @@ td.num {
     scroll-behavior: auto !important;
   }
 }
-/* photographs: duotone graphite paper */
 [data-slot]:has(> img) {
   isolation: isolate;
   background: var(--color-paper);

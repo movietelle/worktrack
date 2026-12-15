@@ -11,11 +11,6 @@ const timeField = z
   .optional()
   .or(z.literal(""));
 
-/**
- * Correction request payload. Date+time pairs are wall-clock values in the
- * organization timezone; the server action converts them to instants.
- * Strict: privileged fields (status, reviewer, employee) cannot be smuggled in.
- */
 export const correctionRequestSchema = z
   .object({
     attendance_id: z.string().uuid("Select an attendance record"),

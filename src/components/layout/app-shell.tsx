@@ -10,11 +10,6 @@ import { type NavItem, NavList } from "./nav-list";
 
 export type { NavItem };
 
-/**
- * Server-rendered shell. Only the nav list (usePathname) and the mobile
- * menu toggle are Client Components — the profile block, sidebar markup,
- * and page children ship no JavaScript and don't hydrate.
- */
 export function AppShell({
   profile,
   navItems,
@@ -54,7 +49,6 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-paper-2 md:flex-row">
-      {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-paper md:flex">
         <div className="flex items-center gap-2.5 border-b border-rule px-5 py-4">
           <BrandMark className="h-6 w-6 shrink-0" />
@@ -68,7 +62,6 @@ export function AppShell({
         {renderUserBlock()}
       </aside>
 
-      {/* Mobile top bar */}
       <div className="flex-1">
         <MobileMenu navItems={navItems} userBlock={renderUserBlock()} />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">

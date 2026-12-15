@@ -16,12 +16,6 @@ function errorMessage(error: unknown): string {
   return raw.length > 1000 ? `${raw.slice(0, 999)}…` : raw;
 }
 
-/**
- * Process one persisted webhook delivery. Idempotent: activities are
- * upserted by dedupe_key and non-activity events apply state transitions
- * that are safe to replay (installation suspend/remove, repo rename...).
- * Failures are recorded on the delivery for the retry path, never thrown.
- */
 export async function processDelivery(
   delivery: PendingDelivery,
   store: GitHubStore,
@@ -52,8 +46,6 @@ export async function processDelivery(
 
     const drafts = normalizeWebhookEvent(delivery.eventType, delivery.payload);
 
-    // Resolve every distinct repository/actor once, concurrently, instead
-    // of awaiting each lookup inside the per-draft loop.
     const repoIds = [...new Set(drafts.map((d) => d.githubRepositoryId))];
     const actorUsernames = new Map<number, string>();
     for (const draft of drafts) {
@@ -123,20 +115,17 @@ export async function processDelivery(
         error: message,
       });
     } catch {
-      // The original failure is the one worth reporting.
+      // Original failure below is the one worth reporting.
     }
     return { status: "failed", activities: 0, error: message };
   }
 }
 
-/** Drain a bounded batch of pending deliveries (used by the cron endpoint). */
 export async function processPendingDeliveries(
   store: GitHubStore,
   limit = 50,
 ): Promise<{ processed: number; ignored: number; failed: number }> {
   const pending = await store.getPendingDeliveries(limit);
-  // Deliveries are independent (all store writes are idempotent/upserts),
-  // so drain them with bounded concurrency instead of one at a time.
   const outcomes = await mapWithConcurrency(pending, 5, (delivery) =>
     processDelivery(delivery, store),
   );

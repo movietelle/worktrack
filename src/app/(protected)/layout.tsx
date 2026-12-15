@@ -12,34 +12,16 @@ import { NOINDEX_ROBOTS } from "@/lib/seo/site";
 import { logoutAction } from "@/modules/auth/actions";
 import { getCurrentProfile } from "@/modules/auth/queries";
 
-// Authenticated pages must never appear in search results.
 export const metadata: Metadata = { robots: NOINDEX_ROBOTS };
 
-// Auth-gated segment: unauthenticated validation renders hit the redirect
-// below instead of rendering {children}, so instant navigation into the
-// protected area cannot be validated (and legitimately blocks on the
-// session/profile lookup). Each protected page also exports
-// `instant = false`: the layout opt-out alone does not exempt the child
-// page segment that the redirect drops from rendering, which is what
-// "Could not validate `instant` because the target segment was prevented
-// from rendering" reports. New protected pages must do the same.
+// instant = false: unauthenticated validation renders hit the redirect
+// below instead of {children}, so the layout opt-out alone does not exempt
+// child segments. New protected pages must do the same.
 export const instant = false;
 
-/**
- * Protected layout: resolves the employee profile server-side.
- * - No session -> proxy already redirects to /login; belt-and-braces redirect here.
- * - Session but no profile row -> provisioning problem screen.
- * - Inactive/suspended -> access restricted screen (no app data is rendered).
- * - Managers/admins get the management shell; employees get the employee shell.
- *
- * Profile resolution reads cookies, so it lives inside a Suspense boundary
- * (Cache Components): the static shell prerenders and the authenticated
- * content streams in per request.
- */
 async function ProtectedContent({ children }: { children: ReactNode }) {
-  // Gate profile resolution behind io(): cookies() can resolve during
-  // runtime prerendering, after which synchronous reads inside auth
-  // helpers would trip the blocking-prerender-current-time error.
+  // Gate behind io(): cookies() can resolve during runtime prerendering,
+  // after which sync reads in auth helpers trip blocking-prerender errors.
   await io();
   const result = await getCurrentProfile();
 

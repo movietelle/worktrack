@@ -7,7 +7,7 @@
 begin;
 select plan(48);
 
--- ---------------------------------------------------------------- fixtures
+-- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
 values
   ('10000000-0000-0000-0000-000000000001', 'super@worktrack.test', '', now(), '{}'::jsonb),
@@ -42,7 +42,7 @@ begin
 end
 $$;
 
--- ------------------------------------------------- employee clock workflow
+-- employee clock workflow
 select pg_temp.act_as('10000000-0000-0000-0000-000000000004');
 select lives_ok($$ select public.clock_in() $$, 'employee can clock in');
 select throws_ok($$ select public.clock_in() $$, '23514', null, 'duplicate clock-in rejected');
@@ -70,7 +70,7 @@ select throws_ok(
      where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   '42501', null, 'employee cannot directly modify attendance timestamps');
 
--- ------------------------------------------------------- correction request
+-- correction request
 -- now() is transaction-constant, so correct clock-in earlier (forgotten on-time arrival).
 select lives_ok(
   $$ select public.request_attendance_adjustment(
@@ -87,7 +87,7 @@ select throws_ok(
        (select id from public.attendance_adjustments where status = 'pending'), 'self approve') $$,
   '42501', null, 'employee cannot approve own correction');
 
--- ------------------------------------------------------------- manager flow
+-- manager flow
 select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
 select results_eq(
   $$ select count(*)::int from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
@@ -99,7 +99,7 @@ select lives_ok(
 select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values ('corrected') $$, 'approved correction marks the record corrected');
--- --------------------------------------- other employee + manager org-wide
+-- other employee + manager org-wide
 select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
 select results_eq(
   $$ select count(*)::int from public.attendance_breaks b
@@ -144,7 +144,7 @@ select results_eq(
   $$ select status::text from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000005' $$,
   $$ values ('corrected') $$, 'rejected correction leaves the record unchanged');
 
--- ------------------------------------------------------- acknowledgement
+-- acknowledgement
 select pg_temp.act_as('10000000-0000-0000-0000-000000000005');
 select throws_ok(
   $$ select public.acknowledge_attendance(
@@ -198,7 +198,7 @@ select results_eq(
   $$ select acknowledged_by is null and acknowledged_at is null from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values (true) $$, 'approved correction clears acknowledgement');
 
--- ------------------------------------------------------------------ inactive
+-- inactive
 select pg_temp.act_as('10000000-0000-0000-0000-000000000006');
 select throws_ok($$ select public.clock_in() $$, '42501', null, 'inactive employee cannot clock in');
 select results_eq(
@@ -209,7 +209,7 @@ select throws_ok(
        gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
   '42501', null, 'inactive employee cannot request attendance correction');
 
--- ------------------------------------------------------------- suspended
+-- suspended
 select pg_temp.act_as('10000000-0000-0000-0000-000000000007');
 select throws_ok($$ select public.clock_in() $$, '42501', null, 'suspended employee cannot clock in');
 select results_eq(

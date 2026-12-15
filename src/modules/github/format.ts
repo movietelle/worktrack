@@ -1,5 +1,3 @@
-/** Display helpers. Activity timestamps are always shown in Asia/Manila. */
-
 const MANILA_FORMATTER = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
   year: "numeric",

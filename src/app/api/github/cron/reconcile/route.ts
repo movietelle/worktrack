@@ -2,12 +2,6 @@ import { runGitHubCron } from "@/modules/github/cron";
 import { createGitHubServerDeps } from "@/modules/github/server";
 import { timingSafeSecretEquals } from "@/modules/github/verify";
 
-/**
- * Scheduled reconciliation endpoint. Invoked by Supabase Cron (pg_cron +
- * pg_net) or any external scheduler with the shared cron secret in the
- * `Authorization: Bearer …` or `x-cron-secret` header. Fails closed when
- * GITHUB_CRON_SECRET is not configured.
- */
 async function handle(request: Request) {
   const { config, store, client } = createGitHubServerDeps();
   if (!store) {

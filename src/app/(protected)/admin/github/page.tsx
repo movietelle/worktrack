@@ -41,7 +41,6 @@ import {
 
 export const metadata: Metadata = { title: "GitHub integration" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -131,9 +130,6 @@ async function GitHubAdminPageInner(props: {
     isAdminUser ? listUnmappedGitHubActors() : Promise.resolve([]),
   ]);
 
-  // Labels only need to cover the ≤25 displayed activities: admins reuse
-  // the identity-mapping query above; managers fetch just those ids
-  // instead of the whole directory.
   const employeeLabels = isAdminUser
     ? new Map(employeeLinks.map((l) => [l.employeeId, l.employeeLabel]))
     : await listGitHubIdentityLabels(

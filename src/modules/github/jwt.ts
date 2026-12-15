@@ -1,12 +1,5 @@
 import { createSign, createVerify } from "node:crypto";
 
-/**
- * GitHub App JSON Web Tokens (RS256), minted server-side from the app
- * private key. GitHub requires iat/exp with a maximum 10-minute lifetime;
- * we use a 9-minute window backdated 60s for clock skew. No third-party
- * dependency is needed — Node's built-in crypto signs RS256 directly.
- */
-
 function base64Url(input: Buffer | string): string {
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(input, "utf8");
   return buf
@@ -42,7 +35,6 @@ export function createGitHubAppJwt(
   return `${signingInput}.${signature}`;
 }
 
-/** Test/verification helper: returns true when `token` verifies under `publicKeyPem`. */
 export function verifyGitHubAppJwt(
   token: string,
   publicKeyPem: string,

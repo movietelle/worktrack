@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** GitHub usernames: 1-39 chars, alphanumerics and single hyphens. */
 export const GITHUB_USERNAME_RE =
   /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 

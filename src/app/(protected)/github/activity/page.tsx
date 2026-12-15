@@ -22,7 +22,6 @@ import { RECENT_COMMIT_LIMIT } from "@/modules/github/types";
 
 export const metadata: Metadata = { title: "GitHub activity" };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 type GitHubActivityPageProps = {
@@ -52,13 +51,10 @@ async function GitHubActivityPageInner({
   const actor = current.profile;
   const seesAll = canMonitorGitHub(actor);
 
-  // One directory fetch provides both the filter options and the labels.
   const directory = seesAll ? await listGitHubEmployeeDirectory() : [];
   const labels = new Map(directory.map((e) => [e.id, e.label]));
   const employeeIds = directory.map((e) => e.id);
   const employeeIdSet = new Set(employeeIds);
-  // Only managers/admins may filter, and only by a role=employee profile
-  // (managers/admins do no GitHub work, so they are not filter options).
   const selectedEmployeeId =
     seesAll && employeeIdParam && employeeIdSet.has(employeeIdParam)
       ? employeeIdParam

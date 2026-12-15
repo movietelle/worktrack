@@ -1,14 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { InstallationRef, NormalizedInstallation } from "./types";
 
-/**
- * Installation callback handling. The one-time `state` issued to the
- * initiating admin is stored only as a SHA-256 hash, is single-use, and
- * expires after 15 minutes; the installation itself is always re-read
- * through the GitHub API before anything is persisted, and (when
- * GITHUB_ORG_LOGIN is configured) must belong to that organization.
- */
-
 export function hashInstallState(state: string): string {
   return createHash("sha256").update(state, "utf8").digest("hex");
 }
@@ -19,14 +11,11 @@ export function generateInstallState(): { state: string; stateHash: string } {
 }
 
 export interface InstallationCallbackDeps {
-  /** Atomically consume a state hash; returns the initiator's profile ID. */
   consumeState(stateHash: string): Promise<string | null>;
-  /** Fetch and verify the installation through the GitHub API. */
   fetchInstallation(
     githubInstallationId: number,
   ): Promise<NormalizedInstallation>;
   upsertInstallation(info: NormalizedInstallation): Promise<InstallationRef>;
-  /** Best-effort initial repository sync. */
   syncNow?: (installation: InstallationRef) => Promise<void>;
   expectedOrgLogin?: string | null;
   githubAppId?: string | null;

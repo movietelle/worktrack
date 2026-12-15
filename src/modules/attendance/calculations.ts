@@ -19,7 +19,6 @@ function toTime(value: string | Date): number {
   return t;
 }
 
-/** Whole minutes between two instants; null when either is invalid or end < start. */
 export function durationMinutes(
   start: string | Date,
   end: string | Date,
@@ -30,11 +29,6 @@ export function durationMinutes(
   return Math.floor((e - s) / MINUTE_MS);
 }
 
-/**
- * Total break minutes within [windowStart, windowEnd], merging overlapping
- * intervals so inconsistent data cannot double-count. Open breaks run to
- * windowEnd (defaults to `asOf`).
- */
 export function totalBreakMinutes(
   breaks: BreakLike[],
   windowStart: string | Date,
@@ -72,11 +66,6 @@ export function totalBreakMinutes(
   return Math.floor(totalMs / MINUTE_MS);
 }
 
-/**
- * Worked duration: (clock_out or asOf) − clock_in − total breaks.
- * Returns null for invalid/inconsistent timestamps (e.g. out before in)
- * so callers can display "—" instead of a fabricated number.
- */
 export function workedMinutes(
   record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
   breaks: BreakLike[],
@@ -89,10 +78,6 @@ export function workedMinutes(
   );
 }
 
-/**
- * Worked minutes and total break minutes computed together, so tables and
- * summaries that need both don't merge the break intervals twice per row.
- */
 export function workedAndBreakMinutes(
   record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
   breaks: BreakLike[],
@@ -125,8 +110,6 @@ function workedWithBreaks(
   return net >= 0 ? net : null;
 }
 
-/** "7h 30m" / "45m" / "—" for null. */
-/** Display label for an attendance status (replaces raw enum text). */
 export function attendanceStatusLabel(status: string): string {
   switch (status) {
     case "in_progress":
@@ -154,11 +137,6 @@ export function hasActiveBreak(breaks: BreakLike[]): boolean {
   return breaks.some((b) => b.break_end_at === null);
 }
 
-/**
- * Authoritative UI phase derived from server-fetched state.
- * A still-open record from an earlier work date is reported as incomplete
- * (forgotten clock-out) rather than in progress.
- */
 export function getAttendancePhase(
   record: AttendanceRecordRow | null,
   breaks: BreakLike[],
@@ -181,7 +159,6 @@ export interface AttendanceSummary {
   totalBreakMinutesAll: number;
 }
 
-/** Monthly totals over fetched records. Invalid records contribute 0 worked minutes. */
 export function summarizeRecords(
   records: Array<AttendanceRecordRow & { breaks: AttendanceBreakRow[] }>,
   asOf: Date = new Date(),
@@ -213,21 +190,12 @@ export function summarizeRecords(
   };
 }
 
-/**
- * Recorded days not yet acknowledged by a manager/admin. A monthly DTR
- * may be printed only when this is 0 (days without records don't count —
- * they are not entries and can never be acknowledged).
- */
 export function unacknowledgedDays(
   records: Array<Pick<AttendanceRecordRow, "acknowledged_at">>,
 ): number {
   return records.filter((r) => !r.acknowledged_at).length;
 }
 
-/**
- * Printing is gated only for employees viewing their own DTR: managers and
- * admins may print any visible DTR regardless of acknowledgement status.
- */
 export function canPrintDtr(
   records: Array<Pick<AttendanceRecordRow, "acknowledged_at">>,
   isManagementViewer: boolean,
@@ -235,7 +203,6 @@ export function canPrintDtr(
   return isManagementViewer || unacknowledgedDays(records) === 0;
 }
 
-/** First/last calendar dates (YYYY-MM-DD) for a month. */
 export function monthBounds(
   year: number,
   month: number,

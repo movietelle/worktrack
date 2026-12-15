@@ -1,4 +1,3 @@
-/** Translate database RPC errors into safe, user-facing messages. */
 export function attendanceErrorMessage(
   error: { message?: string } | null,
 ): string {

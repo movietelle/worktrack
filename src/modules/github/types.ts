@@ -1,10 +1,3 @@
-/** Shared GitHub integration types. Raw payloads stay server-side. */
-
-/**
- * Usage bounds: the activity page shows only the most recent commits and
- * reconciliation pulls only the most recent commits per repository, so
- * GitHub API responses and Supabase writes stay small.
- */
 export const RECENT_COMMIT_LIMIT = 10;
 export const MAX_COMMITS_PER_REPO = 10;
 
@@ -31,7 +24,6 @@ export interface NormalizedInstallation {
   accountType: string;
 }
 
-/** One normalized activity, ready to persist (see github_activities). */
 export interface ActivityDraft {
   dedupeKey: string;
   activityType:

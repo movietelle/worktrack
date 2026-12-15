@@ -57,7 +57,6 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Parse an RFC 5988 Link header into a rel -> url map. */
 export function parseLinkHeader(header: string | null): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
@@ -74,18 +73,12 @@ interface RequestResult {
   linkHeader: string | null;
 }
 
-/**
- * Minimal GitHub App API client. All calls are server-side; installation
- * tokens are minted per operation (short-lived, ~1h) and never persisted.
- * The fetch function is injectable so tests can use mocked responses.
- */
 export class GitHubClient {
   private readonly appId: string;
   private readonly privateKey: string;
   private readonly apiBaseUrl: string;
   private readonly fetchFn: FetchFn;
   private readonly nowSeconds: () => number;
-  /** Installation tokens minted by this client instance, reused until expiry. */
   private readonly installationTokens = new Map<
     number,
     { token: string; expiresAtMs: number }
@@ -144,7 +137,7 @@ export class GitHubClient {
         const apiMessage = str(data.message);
         if (apiMessage) message = apiMessage;
       } catch {
-        // keep the generic message
+        // Keep the generic message.
       }
       throw new GitHubApiError(response.status, message);
     }
@@ -157,7 +150,6 @@ export class GitHubClient {
     };
   }
 
-  /** Verify an installation through the API (never trust callback params). */
   async getInstallation(
     githubInstallationId: number,
   ): Promise<NormalizedInstallation> {
@@ -200,11 +192,6 @@ export class GitHubClient {
     return (await this.mintInstallationToken(githubInstallationId)).token;
   }
 
-  /**
-   * Reuse a cached installation token until shortly before it expires, so
-   * a sync run touching many repositories mints one token instead of one
-   * per repository/operation. Pass `forceRefresh` after a 401.
-   */
   private async installationToken(
     githubInstallationId: number,
     forceRefresh = false,
@@ -223,10 +210,6 @@ export class GitHubClient {
     return minted.token;
   }
 
-  /**
-   * Run `fn` with a cached installation token; on a 401 (expired token /
-   * permission change) force-refresh the token and retry exactly once.
-   */
   private async withInstallationToken<T>(
     githubInstallationId: number,
     fn: (token: string) => Promise<T>,
@@ -281,8 +264,6 @@ export class GitHubClient {
       const commits: RawCommit[] = [];
       let page = 1;
       while (commits.length < max && page <= 10) {
-        // Ask GitHub for only what is still needed (default: one request
-        // with per_page=10) instead of paging through 100 commits at a time.
         const perPage = Math.min(100, max - commits.length);
         const path = `/repos/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repoName)}/commits?since=${encodeURIComponent(opts.sinceIso)}&per_page=${perPage}&page=${page}`;
         const result = await this.request(path, { token });

@@ -30,11 +30,6 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-/**
- * Page-level loading placeholder: title lines over a content block, so the
- * layout doesn't jump when the real page streams in. (A single full-size
- * pulsing rectangle was the previous fallback on every page.)
- */
 export function PageFallback() {
   return (
     <div aria-busy="true" aria-label="Loading">

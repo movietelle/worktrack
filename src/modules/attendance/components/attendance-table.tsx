@@ -17,14 +17,12 @@ function timeOrDash(iso: string | null, timezone: string): string {
     : "—";
 }
 
-// Status tone: the label always carries the meaning; tone only adds hierarchy.
 const statusToneClasses: Record<string, string> = {
   completed: "border-success bg-success-wash text-success-deep",
   corrected: "border-accent bg-accent-wash text-accent-deep",
   incomplete: "border-warning bg-warning-wash text-warning-deep",
 };
 
-/** Shared attendance rows table (history + DTR reuse the same presentation). */
 export function AttendanceTable({
   rows,
   timezone,
@@ -43,14 +41,10 @@ export function AttendanceTable({
     }
   >;
   timezone: string;
-  /** Request time supplied by the parent Server Component (after `await io()`)
-   * so duration math never reads the clock in the prerendered shell. */
   asOf: Date;
   showEmployee?: boolean;
   employeeNames?: Map<string, string>;
-  /** Render the Acknowledgement column (badge/status for viewers). */
   showAcknowledgement?: boolean;
-  /** Render Acknowledge buttons where eligible (never on own records). */
   canAcknowledge?: boolean;
   currentEmployeeId?: string;
   acknowledgerNames?: Map<string, string>;

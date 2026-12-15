@@ -15,9 +15,7 @@ export interface ReconcileOutcome {
 }
 
 export interface ReconcileOptions {
-  /** Look-back window in days (default 7). */
   windowDays?: number;
-  /** Hard cap on commits fetched per repository (default 10). */
   maxCommitsPerRepo?: number;
   actorId?: string | null;
   now?: Date;
@@ -28,13 +26,6 @@ function errorMessage(error: unknown): string {
   return raw.length > 500 ? `${raw.slice(0, 499)}…` : raw;
 }
 
-/**
- * Reconciliation: refresh repository metadata, then backfill recent
- * commits for sync-enabled repositories within a bounded window. Commit
- * activities use the same dedupe keys as push webhooks, so anything a
- * webhook already delivered is not duplicated. Per-repository failures
- * are collected (partial status) instead of aborting the whole run.
- */
 export async function reconcileInstallation(
   client: GitHubClient,
   store: GitHubStore,
@@ -75,16 +66,12 @@ export async function reconcileInstallation(
   }
   repoCount = repos.length;
 
-  // Run-wide caches: identity upserts and employee lookups are shared
-  // across repositories instead of repeating per repo.
   const employeeCache = new Map<number, string | null>();
   const seenActors = new Set<number>();
 
   let succeededRepos = 0;
-  // Repositories are independent (same dedupe keys/upserts), so fetch with
-  // bounded concurrency instead of one round-trip chain per repository.
-  // The shared actor caches are only mutated between awaits; a rare
-  // concurrent miss repeats an idempotent upsert/lookup, never corrupts.
+  // Shared actor caches mutate only between awaits; a rare concurrent
+  // miss repeats an idempotent upsert/lookup, never corrupts.
   const repoOutcomes = await mapWithConcurrency(
     repos,
     5,
@@ -107,8 +94,6 @@ export async function reconcileInstallation(
             installation.githubInstallationId,
           ),
         );
-        // Skip commits already stored (most hourly runs find none new):
-        // no identity writes or activity upserts for known dedupe keys.
         const existingKeys = await store.listExistingActivityKeys(
           drafts.map((d) => d.dedupeKey),
         );

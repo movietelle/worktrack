@@ -1,14 +1,7 @@
-/** Organization timezone helpers. WorkTrack defaults to Asia/Manila. */
-
 export const DEFAULT_TIMEZONE = "Asia/Manila";
 
-/**
- * Intl.DateTimeFormat construction (plus timezone validation) is far more
- * expensive than formatting itself, and tables format dozens of cells per
- * request with the same few locale/timezone/option combinations. Cache both
- * the validation result and the formatters; the caches are bounded by the
- * small set of combinations callers actually use.
- */
+// Intl.DateTimeFormat construction is far more expensive than formatting;
+// these caches stay bounded by the few combinations callers actually use.
 const validTimezones = new Set<string>();
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 const MAX_FORMATTERS = 64;
@@ -40,7 +33,6 @@ export function normalizeTimezone(raw: string | null | undefined): string {
   }
 }
 
-/** Format an instant (ISO string or Date) in the organization timezone. */
 export function formatDateTimeInTimezone(
   value: string | Date,
   timezone: string | null | undefined,
@@ -58,11 +50,6 @@ export function formatDateTimeInTimezone(
   }).format(date);
 }
 
-/**
- * Calendar date (YYYY-MM-DD) of an instant in the given timezone — the
- * "work date" used for attendance. Display/default logic only: the database
- * computes the authoritative work date for clock-in using the same rule.
- */
 export function workDateInTimezone(
   instant: Date | string,
   timezone?: string | null,
@@ -87,7 +74,6 @@ export function todayInTimezone(
   return workDateInTimezone(now, timezone);
 }
 
-/** Offset (ms) of `timezone` from UTC at the given instant (negative west of UTC). */
 function timezoneOffsetMs(timezone: string, instant: Date): number {
   const parts = getFormatter("en-US", timezone, {
     hour12: false,
@@ -111,11 +97,6 @@ function timezoneOffsetMs(timezone: string, instant: Date): number {
   return asUTC - Math.floor(instant.getTime() / 1000) * 1000;
 }
 
-/**
- * Convert a wall-clock date+time in `timezone` (e.g. from form inputs) to the
- * corresponding UTC instant. Handles DST by iterating the offset once.
- * Returns null for invalid input.
- */
 export function zonedWallTimeToInstant(
   date: string,
   time: string,

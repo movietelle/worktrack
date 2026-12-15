@@ -29,7 +29,6 @@ export const metadata: Metadata = {
   title: "Attendance Corrections",
 };
 
-// Auth-gated by the (protected) layout; see layout.tsx.
 export const instant = false;
 
 function shiftDate(iso: string, days: number): string {
@@ -164,8 +163,6 @@ async function AttendanceAdjustmentsPageInner() {
             />
           ) : (
             <CorrectionRequestForm
-              // The form only reads the record scalars; don't serialize the
-              // attached breaks into the client payload.
               records={recentRecords.items.map((r) => ({
                 id: r.id,
                 employee_id: r.employee_id,

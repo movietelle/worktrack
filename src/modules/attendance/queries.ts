@@ -12,10 +12,6 @@ import type {
   PaginatedResult,
 } from "./types";
 
-/**
- * Organization timezone from organization_settings (Asia/Manila default).
- * Memoized per request: pages and query helpers share one round-trip.
- */
 export const getOrganizationTimezone = cache(async (): Promise<string> => {
   const supabase = await createClient();
   if (!supabase) return "Asia/Manila";
@@ -56,9 +52,7 @@ export interface TodayAttendance {
   todayWorkDate: string;
 }
 
-/** The signed-in employee's open record (any date), else today's record if closed. */
 export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
-  // Profile and timezone are independent — fetch them concurrently.
   const [current, timezone] = await Promise.all([
     getCurrentProfile(),
     getOrganizationTimezone(),
@@ -68,10 +62,6 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   const todayWorkDate = todayInTimezone(timezone);
   if (!supabase) return { record: null, timezone, todayWorkDate };
 
-  // One round-trip instead of probing for an open record and then (on a
-  // miss) today's record serially: open records (clock_out_at nulls first)
-  // win over today's closed record, matching the previous priority.
-  // todayWorkDate is generated internally (YYYY-MM-DD), never user input.
   const { data } = await supabase
     .from("attendance_records")
     .select(
@@ -99,7 +89,6 @@ export interface MyAttendancePage {
   pageSize: number;
 }
 
-/** Signed-in employee's attendance within a work-date range, paginated (newest first). */
 export async function listMyAttendancePage(opts: {
   from: string;
   to: string;
@@ -156,9 +145,6 @@ export interface DtrData {
   >;
 }
 
-/** DTR for one employee/month. Identity comes from the restricted
- * employee_directory view (self, manager, or admin); attendance rows are
- * RLS-scoped independently. */
 export async function getDTR(
   employeeId: string,
   year: number,
@@ -169,9 +155,6 @@ export async function getDTR(
 
   const { from, to, daysInMonth } = monthBounds(year, month);
 
-  // Timezone, identity, and the month's records are independent reads (RLS
-  // scopes the records either way), so fetch them concurrently instead of
-  // waiting for the identity lookup before starting the records query.
   const [timezone, { data: profile }, { data: records }] = await Promise.all([
     getOrganizationTimezone(),
     supabase
@@ -198,7 +181,6 @@ export async function getDTR(
     }),
   );
 
-  // Breaks and adjustment flags both depend only on the record IDs.
   const [withBreaks, adjustmentsResult] = await Promise.all([
     attachBreaks(base),
     base.length > 0
@@ -241,10 +223,6 @@ export async function getDTR(
   };
 }
 
-/**
- * Management attendance listing. RLS scopes rows organization-wide for
- * managers and admins; employees never reach this query.
- */
 export async function listAttendanceForManagement(
   filters: AttendanceFilters,
 ): Promise<PaginatedResult<AttendanceWithBreaks>> {
@@ -269,16 +247,14 @@ export async function listAttendanceForManagement(
     ? [filters.employeeId]
     : null;
 
-  // Strip PostgREST filter-syntax and LIKE-wildcard characters so the search
-  // term can never break out of the ilike patterns below or widen the match.
+  // Strip PostgREST filter-syntax and LIKE wildcards so the term cannot
+  // break out of the ilike patterns below or widen the match.
   const sanitizedSearch = filters.search
     ?.replace(/[%_,()"\\]/g, " ")
     .trim()
     .slice(0, 100);
   if (sanitizedSearch) {
     const q = sanitizedSearch;
-    // Search via the restricted directory view (no email column): name or
-    // employee number only, for managers and admins alike.
     const { data: matches } = await supabase
       .from("employee_directory")
       .select("id, first_name, last_name, employee_number")
@@ -378,7 +354,6 @@ async function loadAdjustmentItems(
   });
 }
 
-/** Correction requests submitted by the signed-in employee. */
 export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];
@@ -396,7 +371,6 @@ export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
   return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
 
-/** Correction requests visible for review (RLS: organization-wide managers/admins). */
 export async function listReviewableAdjustments(): Promise<
   AdjustmentListItem[]
 > {
@@ -417,7 +391,6 @@ export async function listReviewableAdjustments(): Promise<
   return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
 
-/** Most recent records for the signed-in employee (newest work date first). */
 export async function listMyRecentAttendance(
   limit = 7,
 ): Promise<AttendanceWithBreaks[]> {
