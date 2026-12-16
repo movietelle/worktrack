@@ -3,8 +3,8 @@ import {
   buildContributionGrid,
   countWeekdays,
   gitHubByRepository,
+  gitHubCommitTotalsByEmployee,
   gitHubCountsByType,
-  gitHubTotalsByEmployee,
   perEmployeeAnalytics,
   summarizeForAnalytics,
   weeklyBuckets,
@@ -32,6 +32,12 @@ const record = (
   ...over,
 });
 
+const commitOn = (workDate: string) => ({
+  activity_type: "commit" as const,
+  employee_id: "e1",
+  workDate,
+});
+
 describe("countWeekdays", () => {
   it("counts Monday to Friday only", () => {
     expect(countWeekdays("2026-01-05", "2026-01-11")).toBe(5);
@@ -55,6 +61,12 @@ describe("summarizeForAnalytics", () => {
       record(),
       record({ work_date: "2026-01-06", acknowledged_at: null }),
       record({ work_date: "2026-01-10" }),
+      record({
+        work_date: "2026-01-07",
+        clock_in_at: "2026-01-07T00:00:00.000Z",
+        clock_out_at: null,
+        status: "incomplete",
+      }),
     ];
     const summary = summarizeForAnalytics(
       records,
@@ -63,24 +75,83 @@ describe("summarizeForAnalytics", () => {
       "2026-01-11",
       new Date("2026-01-11T00:00:00.000Z"),
     );
-    expect(summary.daysPresent).toBe(3);
+    expect(summary.daysPresent).toBe(4);
     expect(summary.totalWorkedMinutes).toBe(540 * 3);
     expect(summary.avgWorkedMinutesPerDay).toBe(540);
     expect(summary.unacknowledgedDays).toBe(1);
-    expect(summary.weekdayPresent).toBe(2);
+    expect(summary.weekdayPresent).toBe(3);
     expect(summary.weekdayTotal).toBe(5);
   });
 
-  it("caps weekday totals at today", () => {
+  it("excludes in-progress days from the average and strict incomplete count", () => {
     const summary = summarizeForAnalytics(
+      [
+        record(),
+        record({
+          work_date: "2026-01-06",
+          clock_in_at: "2026-01-06T00:00:00.000Z",
+          clock_out_at: null,
+          status: "in_progress",
+          acknowledged_at: null,
+        }),
+      ],
+      "2026-01-05",
+      "2026-01-11",
+      "2026-01-11",
+      new Date("2026-01-06T03:00:00.000Z"),
+    );
+    expect(summary.avgWorkedMinutesPerDay).toBe(540);
+    expect(summary.incompleteDays).toBe(0);
+    expect(summary.unacknowledgedDays).toBe(0);
+    expect(summary.totalWorkedMinutes).toBe(540);
+  });
+
+  it("excludes stale open records from worked totals", () => {
+    const summary = summarizeForAnalytics(
+      [
+        record(),
+        record({
+          work_date: "2026-01-06",
+          clock_in_at: "2026-01-06T00:00:00.000Z",
+          clock_out_at: null,
+          status: "in_progress",
+        }),
+      ],
+      "2026-01-05",
+      "2026-01-11",
+      "2026-01-11",
+      new Date("2026-01-11T00:00:00.000Z"),
+    );
+    expect(summary.totalWorkedMinutes).toBe(540);
+    expect(summary.totalBreakMinutesAll).toBe(0);
+  });
+
+  it("caps weekday totals at today and at the first record", () => {
+    const empty = summarizeForAnalytics(
       [],
       "2026-01-05",
       "2026-01-31",
       "2026-01-07",
       new Date("2026-01-07T00:00:00.000Z"),
     );
+    expect(empty.weekdayTotal).toBe(0);
+    expect(empty.avgWorkedMinutesPerDay).toBeNull();
+
+    const summary = summarizeForAnalytics(
+      [
+        record({
+          work_date: "2026-01-07",
+          clock_in_at: "2026-01-07T00:00:00.000Z",
+          clock_out_at: "2026-01-07T09:00:00.000Z",
+        }),
+      ],
+      "2026-01-05",
+      "2026-01-31",
+      "2026-01-09",
+      new Date("2026-01-09T00:00:00.000Z"),
+    );
     expect(summary.weekdayTotal).toBe(3);
-    expect(summary.avgWorkedMinutesPerDay).toBeNull();
+    expect(summary.weekdayPresent).toBe(1);
   });
 });
 
@@ -103,6 +174,7 @@ describe("weeklyBuckets", () => {
     const buckets = weeklyBuckets(
       records,
       "2026-01-05",
+      "2026-01-18",
       "2026-01-18",
       new Date("2026-01-18T00:00:00.000Z"),
     );
@@ -137,25 +209,30 @@ describe("gitHub aggregation", () => {
     ]);
   });
 
-  it("totals attributed activity per employee", () => {
-    const totals = gitHubTotalsByEmployee(activities);
+  it("totals attributed commits per employee, ignoring other types", () => {
+    const totals = gitHubCommitTotalsByEmployee(activities);
     expect(totals.get("emp-1")).toBe(2);
-    expect(totals.get("emp-2")).toBe(1);
-    expect(totals.size).toBe(2);
+    expect(totals.has("emp-2")).toBe(false);
+    expect(totals.size).toBe(1);
   });
 });
 
 describe("buildContributionGrid", () => {
-  it("aligns weeks Sunday-first and flags future days", () => {
+  it("aligns weeks Sunday-first and blanks days outside the range", () => {
     const grid = buildContributionGrid(
       [
-        { workDate: "2026-01-05" },
-        { workDate: "2026-01-05" },
-        { workDate: "2026-01-06" },
-        { workDate: "2025-12-01" },
+        commitOn("2026-01-05"),
+        commitOn("2026-01-05"),
+        commitOn("2026-01-06"),
+        commitOn("2025-12-01"),
+        {
+          activity_type: "pull_request" as const,
+          employee_id: "e1",
+          workDate: "2026-01-05",
+        },
       ],
+      "2026-01-05",
       "2026-01-11",
-      2,
     );
     expect(grid.weeks).toHaveLength(2);
     expect(grid.weeks[0]?.weekStart).toBe("2026-01-04");
@@ -165,13 +242,21 @@ describe("buildContributionGrid", () => {
     expect(monday).toMatchObject({ date: "2026-01-05", count: 2, level: 4 });
     const tuesday = grid.weeks[0]?.days[2];
     expect(tuesday?.level).toBe(2);
+    const beforeStart = grid.weeks[0]?.days[0];
+    expect(beforeStart).toMatchObject({
+      date: "2026-01-04",
+      blank: true,
+      count: 0,
+    });
     const last = grid.weeks[1]?.days[6];
-    expect(last).toMatchObject({ date: "2026-01-17", future: true, count: 0 });
+    expect(last).toMatchObject({ date: "2026-01-17", blank: true, count: 0 });
   });
 
-  it("defaults to 53 weeks ending at the given date", () => {
-    const grid = buildContributionGrid([], "2026-01-11");
-    expect(grid.weeks).toHaveLength(53);
+  it("spans only the weeks covering a 30-day window", () => {
+    const grid = buildContributionGrid([], "2026-01-05", "2026-02-03");
+    expect(grid.weeks).toHaveLength(5);
+    expect(grid.weeks[0]?.weekStart).toBe("2026-01-04");
+    expect(grid.weeks[4]?.weekStart).toBe("2026-02-01");
     expect(grid.total).toBe(0);
     expect(grid.maxDaily).toBe(0);
   });
@@ -211,13 +296,12 @@ describe("gitHubByRepository", () => {
         repositoryName: null,
       },
     ]);
-    expect(result.rows.map((r) => [r.label, r.total, r.commits])).toEqual([
-      ["acme/api", 2, 1],
-      ["acme/web", 1, 1],
-      ["Repository 99", 1, 1],
-      ["Unknown repository", 1, 0],
+    expect(result.rows.map((r) => [r.label, r.commits])).toEqual([
+      ["acme/api", 1],
+      ["acme/web", 1],
+      ["Repository 99", 1],
     ]);
-    expect(result.otherActivities).toBe(0);
+    expect(result.otherCommits).toBe(0);
   });
 
   it("rolls repositories past the limit into other counts", () => {
@@ -230,7 +314,7 @@ describe("gitHubByRepository", () => {
     const result = gitHubByRepository(activities, 10);
     expect(result.rows).toHaveLength(10);
     expect(result.otherRepositories).toBe(2);
-    expect(result.otherActivities).toBe(2);
+    expect(result.otherCommits).toBe(2);
   });
 });
 
@@ -261,7 +345,7 @@ describe("perEmployeeAnalytics", () => {
     expect(rows.map((r) => r.employeeId)).toEqual(["emp-1", "emp-2"]);
     expect(rows[0]?.employeeName).toBe("Ana Cruz");
     expect(rows[0]?.summary.daysPresent).toBe(2);
-    expect(rows[1]?.gitHubTotal).toBe(7);
+    expect(rows[1]?.commitTotal).toBe(7);
     expect(rows[1]?.summary.unacknowledgedDays).toBe(1);
   });
 });

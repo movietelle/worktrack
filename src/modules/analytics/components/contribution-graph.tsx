@@ -11,8 +11,8 @@ const LEVEL_CLASSES = [
 
 function cellTitle(date: string, count: number, timezone: string): string {
   const label = formatDate(`${date}T12:00:00.000Z`, timezone);
-  if (count === 0) return `No activity on ${label}`;
-  return `${count} ${count === 1 ? "activity" : "activities"} on ${label}`;
+  if (count === 0) return `No commits on ${label}`;
+  return `${count} ${count === 1 ? "commit" : "commits"} on ${label}`;
 }
 
 function monthLabel(isoDate: string, timezone: string): string {
@@ -31,11 +31,12 @@ export function ContributionGraph({
 }) {
   return (
     <div>
-      <span className="sr-only">
-        {grid.total} GitHub activities in the last year
-      </span>
+      <span className="sr-only">{grid.total} commits in the last 30 days</span>
       <div className="pb-1">
-        <div className="mx-auto w-full max-w-[720px]">
+        <div
+          className="mx-auto w-full"
+          style={{ maxWidth: `${grid.weeks.length * 22}px` }}
+        >
           <div
             className="hidden gap-[2px] px-1 pb-1.5 sm:flex"
             aria-hidden="true"
@@ -62,7 +63,7 @@ export function ContributionGraph({
                 className="flex min-w-0 flex-1 flex-col gap-[2px]"
               >
                 {week.days.map((day) =>
-                  day.future ? (
+                  day.blank ? (
                     <span key={day.date} className="aspect-square w-full" />
                   ) : (
                     <span
@@ -79,8 +80,8 @@ export function ContributionGraph({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-muted">
         <span>
-          {grid.total} {grid.total === 1 ? "activity" : "activities"} in the
-          last year
+          {grid.total} {grid.total === 1 ? "commit" : "commits"} in the last 30
+          days
         </span>
         <span className="flex items-center gap-1">
           Less

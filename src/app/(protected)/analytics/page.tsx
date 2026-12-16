@@ -122,7 +122,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
   const { attendance, gitHub } = data;
   const weekdayDetail =
     attendance.weekdayTotal > 0
-      ? `${attendance.weekdayPresent} of ${attendance.weekdayTotal} weekdays`
+      ? `${attendance.weekdayPresent} of ${attendance.weekdayTotal} weekdays with attendance`
       : undefined;
 
   return (
@@ -160,7 +160,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
 
       <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
         <Stat
-          label="Days present"
+          label={data.scope === "org" ? "Employee days" : "Days present"}
           value={String(attendance.daysPresent)}
           detail={weekdayDetail}
         />
@@ -170,8 +170,9 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
           detail={`${attendance.completedDays} completed days`}
         />
         <Stat
-          label="Avg per present day"
+          label="Avg per worked day"
           value={formatDuration(attendance.avgWorkedMinutesPerDay)}
+          detail="Finished days only"
         />
         <Stat
           label="Break time"
@@ -207,7 +208,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
       <Card>
         <CardHeader
           title="Contribution graph"
-          description="GitHub activity per day over the last year, regardless of the filter above."
+          description="Commits per day over the last 30 days, regardless of the filter above."
         />
         <CardBody>
           <ContributionGraph
@@ -250,19 +251,19 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
         <Card>
           <CardHeader
             title="Repositories"
-            description="GitHub activity by repository in this range."
+            description="Commits by repository in this range."
           />
           <CardBody>
             {data.repositories.rows.length === 0 ? (
               <EmptyState
                 title="No repository activity"
-                description="Activity will appear here once GitHub events are recorded in this range."
+                description="Commits will appear here once GitHub events are recorded in this range."
               />
             ) : (
               <>
                 <ul className="flex flex-col gap-4">
                   {data.repositories.rows.map((repo) => {
-                    const max = data.repositories.rows[0]?.total ?? 1;
+                    const max = data.repositories.rows[0]?.commits ?? 1;
                     return (
                       <li key={repo.repositoryId ?? repo.label}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -270,8 +271,6 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                             {repo.label}
                           </span>
                           <span className="shrink-0 text-muted tabular-nums">
-                            {repo.total}{" "}
-                            {repo.total === 1 ? "activity" : "activities"} ·{" "}
                             {repo.commits}{" "}
                             {repo.commits === 1 ? "commit" : "commits"}
                           </span>
@@ -280,7 +279,10 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                           <div
                             className="h-2 rounded bg-accent"
                             style={{
-                              width: `${Math.max(2, (repo.total / max) * 100)}%`,
+                              width: `${Math.max(
+                                2,
+                                (repo.commits / max) * 100,
+                              )}%`,
                             }}
                           />
                         </div>
@@ -288,12 +290,12 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                     );
                   })}
                 </ul>
-                {data.repositories.otherActivities > 0 ? (
+                {data.repositories.otherCommits > 0 ? (
                   <p className="pt-4 text-xs text-muted">
-                    +{data.repositories.otherActivities}{" "}
-                    {data.repositories.otherActivities === 1
-                      ? "activity"
-                      : "activities"}{" "}
+                    +{data.repositories.otherCommits}{" "}
+                    {data.repositories.otherCommits === 1
+                      ? "commit"
+                      : "commits"}{" "}
                     across {data.repositories.otherRepositories} more{" "}
                     {data.repositories.otherRepositories === 1
                       ? "repository"
@@ -364,7 +366,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                       scope="col"
                       className="whitespace-nowrap px-4 py-2.5 font-medium"
                     >
-                      GitHub
+                      Commits
                     </th>
                   </tr>
                 </thead>
@@ -398,7 +400,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                         {row.summary.unacknowledgedDays}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5">
-                        {row.gitHubTotal}
+                        {row.commitTotal}
                       </td>
                     </tr>
                   ))}

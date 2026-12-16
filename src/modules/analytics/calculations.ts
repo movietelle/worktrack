@@ -1,7 +1,7 @@
 import {
   type AttendanceSummary,
   summarizeRecords,
-  unacknowledgedDays,
+  workedAndBreakMinutes,
 } from "@/modules/attendance/calculations";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 import type { GitHubActivityType } from "@/types/database";
@@ -85,15 +85,43 @@ export function summarizeForAnalytics(
   const weekdayDates = new Set(
     records.filter((r) => isWeekday(r.work_date)).map((r) => r.work_date),
   );
+  const finished = records.filter((r) => r.clock_out_at !== null);
+  const finishedWorkedMinutes = finished.reduce(
+    (sum, r) => sum + (workedAndBreakMinutes(r, r.breaks, asOf).worked ?? 0),
+    0,
+  );
+  const countable = records.filter(
+    (r) => !(r.clock_out_at === null && r.work_date < todayWorkDate),
+  );
+  const countableTotals = countable.reduce(
+    (acc, r) => {
+      const { worked, breaks } = workedAndBreakMinutes(r, r.breaks, asOf);
+      return {
+        worked: acc.worked + (worked ?? 0),
+        breaks: acc.breaks + breaks,
+      };
+    },
+    { worked: 0, breaks: 0 },
+  );
+  const firstRecordDate = records.reduce(
+    (min, r) => (r.work_date < min ? r.work_date : min),
+    to,
+  );
+  const weekdayStart = firstRecordDate > from ? firstRecordDate : from;
   return {
     ...base,
+    totalWorkedMinutes: countableTotals.worked,
+    totalBreakMinutesAll: countableTotals.breaks,
+    incompleteDays: records.filter((r) => r.status === "incomplete").length,
     avgWorkedMinutesPerDay:
-      base.daysPresent > 0
-        ? Math.round(base.totalWorkedMinutes / base.daysPresent)
+      finished.length > 0
+        ? Math.round(finishedWorkedMinutes / finished.length)
         : null,
-    unacknowledgedDays: unacknowledgedDays(records),
+    unacknowledgedDays: finished.filter((r) => r.acknowledged_at === null)
+      .length,
     weekdayPresent: weekdayDates.size,
-    weekdayTotal: countWeekdays(from, weekdayEnd),
+    weekdayTotal:
+      records.length > 0 ? countWeekdays(weekdayStart, weekdayEnd) : 0,
   };
 }
 
@@ -101,6 +129,7 @@ export function weeklyBuckets(
   records: AttendanceWithBreaks[],
   from: string,
   to: string,
+  todayWorkDate: string,
   asOf: Date = new Date(),
 ): WeeklyBucket[] {
   if (to < from) return [];
@@ -118,12 +147,24 @@ export function weeklyBuckets(
     week = shiftWorkDate(week, 7)
   ) {
     const rows = byWeek.get(week) ?? [];
-    const summary = summarizeRecords(rows, asOf);
+    const countable = rows.filter(
+      (r) => !(r.clock_out_at === null && r.work_date < todayWorkDate),
+    );
+    const totals = countable.reduce(
+      (acc, r) => {
+        const { worked, breaks } = workedAndBreakMinutes(r, r.breaks, asOf);
+        return {
+          worked: acc.worked + (worked ?? 0),
+          breaks: acc.breaks + breaks,
+        };
+      },
+      { worked: 0, breaks: 0 },
+    );
     buckets.push({
       weekStart: week,
-      daysPresent: summary.daysPresent,
-      workedMinutes: summary.totalWorkedMinutes,
-      breakMinutes: summary.totalBreakMinutesAll,
+      daysPresent: rows.length,
+      workedMinutes: totals.worked,
+      breakMinutes: totals.breaks,
     });
   }
   return buckets;
@@ -150,7 +191,7 @@ export interface ContributionCell {
   date: string;
   count: number;
   level: 0 | 1 | 2 | 3 | 4;
-  future: boolean;
+  blank: boolean;
 }
 
 export interface ContributionWeek {
@@ -165,17 +206,29 @@ export interface ContributionGrid {
 }
 
 export function buildContributionGrid(
-  activities: Array<{ workDate: string }>,
+  activities: GitHubActivityLike[],
+  startDate: string,
   endDate: string,
-  weeksCount = 53,
 ): ContributionGrid {
   const counts = new Map<string, number>();
   for (const activity of activities) {
+    if (activity.activity_type !== "commit" || !activity.workDate) continue;
     counts.set(activity.workDate, (counts.get(activity.workDate) ?? 0) + 1);
   }
-  const endOffset = parseWorkDate(endDate).getUTCDay();
-  const lastSunday = shiftWorkDate(endDate, -endOffset);
-  const firstSunday = shiftWorkDate(lastSunday, -(weeksCount - 1) * 7);
+  const firstSunday = shiftWorkDate(
+    startDate,
+    -parseWorkDate(startDate).getUTCDay(),
+  );
+  const lastSunday = shiftWorkDate(
+    endDate,
+    -parseWorkDate(endDate).getUTCDay(),
+  );
+  const weeksCount =
+    Math.round(
+      (parseWorkDate(lastSunday).getTime() -
+        parseWorkDate(firstSunday).getTime()) /
+        (7 * 24 * 60 * 60 * 1000),
+    ) + 1;
 
   let maxDaily = 0;
   for (const count of counts.values()) maxDaily = Math.max(maxDaily, count);
@@ -187,15 +240,15 @@ export function buildContributionGrid(
     const days: ContributionCell[] = [];
     for (let d = 0; d < 7; d += 1) {
       const date = shiftWorkDate(weekStart, d);
-      const future = date > endDate;
-      const count = future ? 0 : (counts.get(date) ?? 0);
+      const blank = date > endDate || date < startDate;
+      const count = blank ? 0 : (counts.get(date) ?? 0);
       total += count;
       const level = (
         count === 0 || maxDaily === 0
           ? 0
           : Math.min(4, Math.ceil((count / maxDaily) * 4))
       ) as ContributionCell["level"];
-      days.push({ date, count, level, future });
+      days.push({ date, count, level, blank });
     }
     weeks.push({ weekStart, days });
   }
@@ -205,13 +258,12 @@ export function buildContributionGrid(
 export interface RepositoryBreakdownRow {
   repositoryId: number | null;
   label: string;
-  total: number;
   commits: number;
 }
 
 export interface RepositoryBreakdown {
   rows: RepositoryBreakdownRow[];
-  otherActivities: number;
+  otherCommits: number;
   otherRepositories: number;
 }
 
@@ -221,17 +273,16 @@ export function gitHubByRepository(
 ): RepositoryBreakdown {
   const grouped = new Map<
     number | null,
-    { label: string | null; total: number; commits: number }
+    { label: string | null; commits: number }
   >();
   for (const activity of activities) {
+    if (activity.activity_type !== "commit") continue;
     const key = activity.repositoryId ?? null;
     const entry = grouped.get(key) ?? {
       label: null,
-      total: 0,
       commits: 0,
     };
-    entry.total += 1;
-    if (activity.activity_type === "commit") entry.commits += 1;
+    entry.commits += 1;
     if (!entry.label && activity.repositoryName) {
       entry.label = activity.repositoryName;
     }
@@ -246,32 +297,26 @@ export function gitHubByRepository(
         (repositoryId !== null
           ? `Repository ${repositoryId}`
           : "Unknown repository"),
-      total: entry.total,
       commits: entry.commits,
     }),
   );
-  all.sort(
-    (a, b) =>
-      b.total - a.total ||
-      b.commits - a.commits ||
-      a.label.localeCompare(b.label),
-  );
+  all.sort((a, b) => b.commits - a.commits || a.label.localeCompare(b.label));
 
   const rows = all.slice(0, limit);
   const rest = all.slice(limit);
   return {
     rows,
-    otherActivities: rest.reduce((sum, r) => sum + r.total, 0),
+    otherCommits: rest.reduce((sum, r) => sum + r.commits, 0),
     otherRepositories: rest.length,
   };
 }
 
-export function gitHubTotalsByEmployee(
+export function gitHubCommitTotalsByEmployee(
   activities: GitHubActivityLike[],
 ): Map<string, number> {
   const totals = new Map<string, number>();
   for (const activity of activities) {
-    if (!activity.employee_id) continue;
+    if (activity.activity_type !== "commit" || !activity.employee_id) continue;
     totals.set(
       activity.employee_id,
       (totals.get(activity.employee_id) ?? 0) + 1,
@@ -285,7 +330,7 @@ export interface PerEmployeeAnalytics {
   employeeName: string;
   employeeNumber: string | null;
   summary: AnalyticsAttendanceSummary;
-  gitHubTotal: number;
+  commitTotal: number;
 }
 
 export function perEmployeeAnalytics(
@@ -317,7 +362,7 @@ export function perEmployeeAnalytics(
         todayWorkDate,
         asOf,
       ),
-      gitHubTotal: gitHubByEmployee.get(employeeId) ?? 0,
+      commitTotal: gitHubByEmployee.get(employeeId) ?? 0,
     });
   }
   rows.sort(

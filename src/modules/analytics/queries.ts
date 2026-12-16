@@ -18,8 +18,8 @@ import {
   type GitHubActivityLike,
   type GitHubTypeCount,
   gitHubByRepository,
+  gitHubCommitTotalsByEmployee,
   gitHubCountsByType,
-  gitHubTotalsByEmployee,
   type PerEmployeeAnalytics,
   perEmployeeAnalytics,
   type RepositoryBreakdown,
@@ -64,9 +64,9 @@ function emptyData(
     from,
     to,
     attendance: summarizeForAnalytics([], from, to, todayWorkDate),
-    weekly: weeklyBuckets([], from, to),
+    weekly: weeklyBuckets([], from, to, todayWorkDate),
     gitHub: { total: 0, byType: gitHubCountsByType([]), unattributed: 0 },
-    contribution: buildContributionGrid([], todayWorkDate),
+    contribution: buildContributionGrid([], todayWorkDate, todayWorkDate),
     repositories: gitHubByRepository([]),
     perEmployee: [],
   };
@@ -92,7 +92,7 @@ export async function getAnalytics(
     `${date}T00:00:00.000Z`;
   const startInstant = dayStartInstant(from);
   const endInstant = dayStartInstant(shiftWorkDate(to, 1));
-  const graphStartDate = shiftWorkDate(todayWorkDate, -(53 * 7 - 1));
+  const graphStartDate = shiftWorkDate(todayWorkDate, -29);
   const graphStartInstant = dayStartInstant(graphStartDate);
   const graphEndInstant = dayStartInstant(shiftWorkDate(todayWorkDate, 1));
 
@@ -117,7 +117,7 @@ export async function getAnalytics(
     .limit(ROW_LIMIT);
   let graphQuery = supabase
     .from("github_activities")
-    .select("occurred_at")
+    .select("occurred_at, activity_type")
     .gte("occurred_at", graphStartInstant)
     .lt("occurred_at", graphEndInstant)
     .limit(ROW_LIMIT);
@@ -154,7 +154,7 @@ export async function getAnalytics(
         ? row.metadata.repositoryFullName
         : null,
   }));
-  const gitHubByEmployee = gitHubTotalsByEmployee(activities);
+  const gitHubByEmployee = gitHubCommitTotalsByEmployee(activities);
 
   const repoIds = [
     ...new Set(
@@ -181,9 +181,17 @@ export async function getAnalytics(
   }
 
   const contribution = buildContributionGrid(
-    ((graphRows ?? []) as unknown as Array<{ occurred_at: string }>).map(
-      (row) => ({ workDate: workDateInTimezone(row.occurred_at, timezone) }),
-    ),
+    (
+      (graphRows ?? []) as unknown as Array<{
+        occurred_at: string;
+        activity_type: GitHubActivityLike["activity_type"];
+      }>
+    ).map((row) => ({
+      activity_type: row.activity_type,
+      employee_id: null,
+      workDate: workDateInTimezone(row.occurred_at, timezone),
+    })),
+    graphStartDate,
     todayWorkDate,
   );
 
@@ -230,7 +238,7 @@ export async function getAnalytics(
     from,
     to,
     attendance: summarizeForAnalytics(records, from, to, todayWorkDate, asOf),
-    weekly: weeklyBuckets(records, from, to, asOf),
+    weekly: weeklyBuckets(records, from, to, todayWorkDate, asOf),
     gitHub: {
       total: activities.length,
       byType: gitHubCountsByType(activities),
