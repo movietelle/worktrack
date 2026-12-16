@@ -70,37 +70,39 @@ function WeeklyChart({
 }) {
   const max = Math.max(1, ...buckets.map((b) => b.workedMinutes));
   return (
-    <div>
-      <div className="flex h-44 items-stretch gap-2 border-b border-rule px-1">
-        {buckets.map((bucket) => (
-          <div
-            key={bucket.weekStart}
-            className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-            title={`Week of ${monthDay(bucket.weekStart, timezone)}: ${formatDuration(bucket.workedMinutes)} worked, ${formatDuration(bucket.breakMinutes)} breaks`}
-          >
-            <span className="text-xs text-muted tabular-nums">
-              {bucket.workedMinutes > 0
-                ? formatDuration(bucket.workedMinutes)
-                : ""}
-            </span>
+    <div className="overflow-x-auto">
+      <div className="min-w-[420px]">
+        <div className="flex h-44 items-stretch gap-2 border-b border-rule px-1">
+          {buckets.map((bucket) => (
             <div
-              className="w-full max-w-12 rounded-t bg-accent"
-              style={{
-                height: `${Math.max(0, (bucket.workedMinutes / max) * 100)}%`,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-2 px-1 pt-2">
-        {buckets.map((bucket) => (
-          <div
-            key={bucket.weekStart}
-            className="min-w-0 flex-1 truncate text-center text-xs text-muted"
-          >
-            {monthDay(bucket.weekStart, timezone)}
-          </div>
-        ))}
+              key={bucket.weekStart}
+              className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+              title={`Week of ${monthDay(bucket.weekStart, timezone)}: ${formatDuration(bucket.workedMinutes)} worked, ${formatDuration(bucket.breakMinutes)} breaks`}
+            >
+              <span className="text-xs text-muted tabular-nums">
+                {bucket.workedMinutes > 0
+                  ? formatDuration(bucket.workedMinutes)
+                  : ""}
+              </span>
+              <div
+                className="w-full max-w-12 rounded-t bg-accent"
+                style={{
+                  height: `${Math.max(0, (bucket.workedMinutes / max) * 100)}%`,
+                }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2 px-1 pt-2">
+          {buckets.map((bucket) => (
+            <div
+              key={bucket.weekStart}
+              className="min-w-0 flex-1 truncate text-center text-xs text-muted"
+            >
+              {monthDay(bucket.weekStart, timezone)}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -156,7 +158,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
         </form>
       </Card>
 
-      <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
         <Stat
           label="Days present"
           value={String(attendance.daysPresent)}
@@ -226,7 +228,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
             }
           />
           <CardBody>
-            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-3 text-sm">
               {gitHub.byType.map((row) => (
                 <Stat
                   key={row.type}

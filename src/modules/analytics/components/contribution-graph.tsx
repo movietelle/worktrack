@@ -34,9 +34,12 @@ export function ContributionGraph({
       <span className="sr-only">
         {grid.total} GitHub activities in the last year
       </span>
-      <div className="overflow-x-auto pb-1">
-        <div className="min-w-[560px]">
-          <div className="flex gap-[3px] px-1 pb-1.5" aria-hidden="true">
+      <div className="pb-1">
+        <div className="mx-auto w-full max-w-[720px]">
+          <div
+            className="hidden gap-[2px] px-1 pb-1.5 sm:flex"
+            aria-hidden="true"
+          >
             {grid.weeks.map((week, i) => {
               const label = monthLabel(week.weekStart, timezone);
               const previous = grid.weeks[i - 1];
@@ -52,16 +55,19 @@ export function ContributionGraph({
               );
             })}
           </div>
-          <div className="flex gap-[3px] px-1">
+          <div className="flex gap-[2px] px-1">
             {grid.weeks.map((week) => (
-              <div key={week.weekStart} className="flex flex-col gap-[3px]">
+              <div
+                key={week.weekStart}
+                className="flex min-w-0 flex-1 flex-col gap-[2px]"
+              >
                 {week.days.map((day) =>
                   day.future ? (
-                    <span key={day.date} className="h-3 w-3" />
+                    <span key={day.date} className="aspect-square w-full" />
                   ) : (
                     <span
                       key={day.date}
-                      className={`h-3 w-3 rounded-[2px] ${LEVEL_CLASSES[day.level]}`}
+                      className={`aspect-square w-full rounded-[2px] ${LEVEL_CLASSES[day.level]}`}
                       title={cellTitle(day.date, day.count, timezone)}
                     />
                   ),
