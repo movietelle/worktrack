@@ -131,20 +131,28 @@ export async function processDelivery(
           : null;
       const result = await sendGitHubPushNotification(
         repoFullName,
-        newCommitRows.map((r) => ({
-          sha: r.dedupe_key.startsWith("commit:")
-            ? r.dedupe_key.slice("commit:".length)
-            : r.dedupe_key,
-          title: r.title,
-          url: r.external_ref_url,
-          authorLogin: r.github_username,
-          authorName:
+        newCommitRows.map((r) => {
+          const authorUsername =
+            typeof r.metadata.authorUsername === "string"
+              ? r.metadata.authorUsername
+              : null;
+          const authorName =
             typeof r.metadata.authorName === "string"
               ? r.metadata.authorName
-              : null,
-          branch:
-            typeof r.metadata.branch === "string" ? r.metadata.branch : null,
-        })),
+              : null;
+          return {
+            sha: r.dedupe_key.startsWith("commit:")
+              ? r.dedupe_key.slice("commit:".length)
+              : r.dedupe_key,
+            title: r.title,
+            url: r.external_ref_url,
+            authorLogin:
+              authorUsername ?? (authorName ? null : r.github_username),
+            authorName,
+            branch:
+              typeof r.metadata.branch === "string" ? r.metadata.branch : null,
+          };
+        }),
       );
       if (result.status === "failed") {
         const suffix =

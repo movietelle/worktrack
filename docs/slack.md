@@ -2,7 +2,7 @@
 
 Clock-in, clock-out, break start/end, and correction request/approve/reject post a message to one Slack channel via Incoming Webhook (`src/modules/slack/` — config, message builder/sender, `after()` scheduling), called from the seven attendance actions in `src/modules/attendance/actions.ts` after the RPC succeeds. Hours acknowledgement is not notified.
 
-GitHub push commits post to a second channel (`SLACK_GITHUB_WEBHOOK_URL`, `src/modules/slack/github.ts`): one message per push listing its new commits, sent from GitHub webhook processing in `src/modules/github/process.ts` after the activities are stored. Only commits not already recorded are sent, so redeliveries do not repeat; reconciliation backfill is never notified. Other GitHub activity (PRs, issues, releases) is not notified.
+GitHub push commits post to a second channel (`SLACK_GITHUB_WEBHOOK_URL`, `src/modules/slack/github.ts`): one message per push listing its new commits, sent from GitHub webhook processing in `src/modules/github/process.ts` after the activities are stored. Only commits not already recorded are sent, so redeliveries do not repeat; reconciliation backfill is never notified. Other GitHub activity (PRs, issues, releases) is not notified. Commit lines credit the commit author (username or name from the push payload), falling back to the pusher only when the payload has neither.
 
 Delivery is best-effort: `after()` runs post-response and is not retried. A Slack outage drops the message (logged as `Slack notification failed for <kind>`) and never affects attendance. There is no queue or delivery log. Timestamps come from the RPC rows (database `now()`), rendered in `organization_settings.timezone`.
 

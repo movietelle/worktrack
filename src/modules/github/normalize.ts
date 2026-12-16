@@ -112,6 +112,7 @@ export function normalizeWebhookEvent(
           metadata: {
             branch: ref?.replace(/^refs\/heads\//, "") ?? null,
             authorName: str(record(commit.author).name),
+            authorUsername: str(record(commit.author).username),
             distinct: commit.distinct === true,
           },
         });

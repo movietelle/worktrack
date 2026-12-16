@@ -168,6 +168,8 @@ describe("processDelivery Slack notifications", () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toContain("acme/api");
     expect(bodies[0]).toContain("feat: endpoint");
+    expect(bodies[0]).toContain("(Eve)");
+    expect(bodies[0]).not.toContain("@eve-gh");
 
     await processDelivery({ ...row, status: "received", attempts: 0 }, store);
     expect(bodies).toHaveLength(1);

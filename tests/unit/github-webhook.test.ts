@@ -66,6 +66,8 @@ describe("normalizeWebhookEvent", () => {
       title: "feat: add endpoint",
     });
     expect(drafts[0]?.metadata.repositoryFullName).toBe("acme/api");
+    expect(drafts[0]?.metadata.authorUsername).toBe("eve-gh");
+    expect(drafts[1]?.metadata.authorUsername).toBeNull();
   });
 
   it("normalizes pull requests, reviews, issues, comments, and releases", () => {
