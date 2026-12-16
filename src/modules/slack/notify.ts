@@ -133,11 +133,11 @@ export function buildSlackMessage(event: SlackAttendanceEvent): SlackMessage {
 
   switch (event.kind) {
     case "clock_in":
-      headline = `🟢 *${name}* clocked in`;
+      headline = `*${name}* clocked in`;
       detailLines = [`Work date: ${event.workDate}`];
       break;
     case "clock_out": {
-      headline = `⚪ *${name}* clocked out`;
+      headline = `*${name}* clocked out`;
       const elapsed = formatElapsed(event.clockInAt, event.at);
       detailLines = [
         `Work date: ${event.workDate} (${event.timezone})`,
@@ -146,24 +146,24 @@ export function buildSlackMessage(event: SlackAttendanceEvent): SlackMessage {
       break;
     }
     case "break_start":
-      headline = `⏸️ *${name}* started a ${breakLabel(event.breakType)}`;
+      headline = `*${name}* started a ${breakLabel(event.breakType)}`;
       break;
     case "break_end": {
       const elapsed = formatElapsed(event.breakStartedAt, event.at);
-      headline = `▶️ *${name}* ended a ${breakLabel(event.breakType)}`;
+      headline = `*${name}* ended a ${breakLabel(event.breakType)}`;
       if (elapsed) detailLines = [`Break length: ${elapsed}`];
       break;
     }
     case "adjustment_requested":
-      headline = `✏️ *${name}* requested a correction`;
+      headline = `*${name}* requested a correction`;
       detailLines = adjustmentLines(event);
       break;
     case "adjustment_approved":
-      headline = `✅ *${escapeMrkdwn(event.reviewerName)}* approved a correction for *${name}*`;
+      headline = `*${escapeMrkdwn(event.reviewerName)}* approved a correction for *${name}*`;
       detailLines = adjustmentLines(event);
       break;
     case "adjustment_rejected":
-      headline = `❌ *${escapeMrkdwn(event.reviewerName)}* rejected a correction for *${name}*`;
+      headline = `*${escapeMrkdwn(event.reviewerName)}* rejected a correction for *${name}*`;
       detailLines = adjustmentLines(event);
       break;
   }

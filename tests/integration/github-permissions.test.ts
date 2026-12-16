@@ -51,7 +51,6 @@ describe("session bypass paths", () => {
   it("bypasses only the signature/secret-verified machine endpoints", () => {
     expect(isSessionBypassPath("/api/github/webhook")).toBe(true);
     expect(isSessionBypassPath("/api/github/cron/reconcile")).toBe(true);
-    // The installation callback requires a signed-in admin.
     expect(isSessionBypassPath("/api/github/callback")).toBe(false);
     expect(isSessionBypassPath("/admin/github")).toBe(false);
     expect(isSessionBypassPath("/dashboard")).toBe(false);

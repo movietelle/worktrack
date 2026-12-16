@@ -50,7 +50,7 @@ After that, admins manage roles and employment status on the Employees page. Emp
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
 | `npm run lint` | oxlint (`lint:fix` to autofix) |
-| `npm run format` | Biome format and import organization |
+| `npm run format` | Biome format (write) |
 | `npm run check` | Biome check plus oxlint |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm test` | Vitest unit and integration tests |
@@ -112,12 +112,13 @@ src/
                   /attendance (+ history/dtr/adjustments), /github/activity,
                   /admin/github, /api/github/{webhook,callback,cron/reconcile}
   components/     ui/ (primitives), layout/ (shells), shared/ (states)
-  modules/        auth, employees, attendance, github
+  modules/        auth, employees, attendance, github, slack
   lib/            supabase/, permissions/, validation/, dates/, utils/
   types/          database.ts
 supabase/         migrations/, seed.sql, tests/ (pgTAP)
 tests/            unit/, integration/, e2e/
 docs/github.md    GitHub App setup, operations, troubleshooting, secret rotation
+docs/slack.md     Slack webhook setup and troubleshooting
 ```
 
 Module rules are in [`src/modules/README.md`](src/modules/README.md).
