@@ -11,13 +11,16 @@ export interface AnalyticsAttendanceSummary extends AttendanceSummary {
   unacknowledgedDays: number;
   weekdayPresent: number;
   weekdayTotal: number;
+  completedCalendarDays: number;
 }
 
-export interface WeeklyBucket {
-  weekStart: string;
+export interface DailyBucket {
+  date: string;
   daysPresent: number;
   workedMinutes: number;
   breakMinutes: number;
+  employeeCount: number;
+  avgWorkedMinutesPerEmployee: number | null;
 }
 
 export interface GitHubActivityLike {
@@ -122,31 +125,34 @@ export function summarizeForAnalytics(
     weekdayPresent: weekdayDates.size,
     weekdayTotal:
       records.length > 0 ? countWeekdays(weekdayStart, weekdayEnd) : 0,
+    completedCalendarDays: new Set(finished.map((r) => r.work_date)).size,
   };
 }
 
-export function weeklyBuckets(
+export function averagePerEmployee(
+  totalMinutes: number,
+  employeeCount: number,
+): number | null {
+  return employeeCount > 0 ? Math.round(totalMinutes / employeeCount) : null;
+}
+
+export function dailyBuckets(
   records: AttendanceWithBreaks[],
   from: string,
   to: string,
   todayWorkDate: string,
   asOf: Date = new Date(),
-): WeeklyBucket[] {
+): DailyBucket[] {
   if (to < from) return [];
-  const byWeek = new Map<string, AttendanceWithBreaks[]>();
+  const byDay = new Map<string, AttendanceWithBreaks[]>();
   for (const record of records) {
-    const key = weekStartOf(record.work_date);
-    const list = byWeek.get(key) ?? [];
+    const list = byDay.get(record.work_date) ?? [];
     list.push(record);
-    byWeek.set(key, list);
+    byDay.set(record.work_date, list);
   }
-  const buckets: WeeklyBucket[] = [];
-  for (
-    let week = weekStartOf(from);
-    week <= weekStartOf(to);
-    week = shiftWorkDate(week, 7)
-  ) {
-    const rows = byWeek.get(week) ?? [];
+  const buckets: DailyBucket[] = [];
+  for (let date = from; date <= to; date = shiftWorkDate(date, 1)) {
+    const rows = byDay.get(date) ?? [];
     const countable = rows.filter(
       (r) => !(r.clock_out_at === null && r.work_date < todayWorkDate),
     );
@@ -160,11 +166,17 @@ export function weeklyBuckets(
       },
       { worked: 0, breaks: 0 },
     );
+    const employeeCount = new Set(countable.map((r) => r.employee_id)).size;
     buckets.push({
-      weekStart: week,
+      date,
       daysPresent: rows.length,
       workedMinutes: totals.worked,
       breakMinutes: totals.breaks,
+      employeeCount,
+      avgWorkedMinutesPerEmployee: averagePerEmployee(
+        totals.worked,
+        employeeCount,
+      ),
     });
   }
   return buckets;

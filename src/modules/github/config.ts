@@ -34,7 +34,7 @@ export function getGitHubConfig(): GitHubConfig {
     ),
     reconciliationWindowDays: positiveInt(
       process.env.GITHUB_RECONCILIATION_WINDOW_DAYS,
-      7,
+      30,
     ),
   };
 }

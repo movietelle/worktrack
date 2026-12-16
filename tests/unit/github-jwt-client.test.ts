@@ -145,7 +145,7 @@ describe("GitHubClient", () => {
     expect(tokenCalls).toHaveLength(1);
   });
 
-  it("pulls only the 10 most recent commits by default", async () => {
+  it("pulls only the requested number of most recent commits", async () => {
     const requested: string[] = [];
     const fetchFn = vi.fn<
       (url: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -175,6 +175,7 @@ describe("GitHubClient", () => {
       "api",
       {
         sinceIso: "2026-12-07T00:00:00.000Z",
+        maxCommits: 10,
       },
     );
     expect(commits).toHaveLength(10);

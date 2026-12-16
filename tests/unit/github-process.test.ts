@@ -347,7 +347,7 @@ describe("reconcileInstallation", () => {
       now: new Date("2026-12-14T16:00:00Z"),
     });
     expect(outcome.status).toBe("succeeded");
-    expect(seenMaxCommits).toBe(10);
+    expect(seenMaxCommits).toBe(100);
     expect(outcome.activities).toBe(1);
     expect(store.activities.size).toBe(2);
     expect(store.activities.get("commit:ccc333")?.employee_id).toBe(

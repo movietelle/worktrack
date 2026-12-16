@@ -44,7 +44,7 @@ Hourly (SQL below), the cron endpoint:
 
 1. drains pending deliveries,
 2. purges webhook payloads older than the retention window,
-3. for each active installation, refreshes repository metadata and backfills commits from the last `GITHUB_RECONCILIATION_WINDOW_DAYS` days (default 7, capped at 10 commits per repo, one `per_page=10` request per repo).
+3. for each active installation, refreshes repository metadata and backfills commits from the last `GITHUB_RECONCILIATION_WINDOW_DAYS` days (default 30, capped at 100 commits per repo, one `per_page=100` request per repo).
 
 Backfilled commits use the same dedupe keys as push webhooks, so they never duplicate delivered activity. A failing repository produces a `partial` run instead of aborting the rest.
 
@@ -86,7 +86,7 @@ See `.env.example`. All of these are server-side only.
 | `GITHUB_ORG_LOGIN` | Expected installation owner. Callbacks for other orgs are rejected |
 | `GITHUB_APP_SLUG` / `GITHUB_APP_INSTALL_URL` | Install URL construction, `{state}` placeholder supported. Prefer the slug URL (`/apps/<slug>/installations/new`, from your app's settings URL). The org-settings fallback URL can 404 |
 | `GITHUB_PAYLOAD_RETENTION_DAYS` | Raw payload retention, default 30 |
-| `GITHUB_RECONCILIATION_WINDOW_DAYS` | Reconciliation look-back, default 7 |
+| `GITHUB_RECONCILIATION_WINDOW_DAYS` | Reconciliation look-back, default 30 |
 
 Local development and tests do not need these. The app reports "not configured" and tests use mocked GitHub responses (`tests/helpers/fake-github-store.ts`, mocked `fetch`).
 

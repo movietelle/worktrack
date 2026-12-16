@@ -11,8 +11,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
 import {
+  type DailyBucket,
   shiftWorkDate,
-  type WeeklyBucket,
 } from "@/modules/analytics/calculations";
 import { ContributionGraph } from "@/modules/analytics/components/contribution-graph";
 import { getAnalytics } from "@/modules/analytics/queries";
@@ -61,45 +61,54 @@ function monthDay(isoDate: string, timezone: string): string {
   });
 }
 
-function WeeklyChart({
+function DailyChart({
   buckets,
   timezone,
+  org,
 }: {
-  buckets: WeeklyBucket[];
+  buckets: DailyBucket[];
   timezone: string;
+  org: boolean;
 }) {
-  const max = Math.max(1, ...buckets.map((b) => b.workedMinutes));
+  const valueOf = (bucket: DailyBucket) =>
+    org ? (bucket.avgWorkedMinutesPerEmployee ?? 0) : bucket.workedMinutes;
+  const max = Math.max(1, ...buckets.map(valueOf));
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[420px]">
         <div className="flex h-44 items-stretch gap-2 border-b border-rule px-1">
-          {buckets.map((bucket) => (
-            <div
-              key={bucket.weekStart}
-              className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-              title={`Week of ${monthDay(bucket.weekStart, timezone)}: ${formatDuration(bucket.workedMinutes)} worked, ${formatDuration(bucket.breakMinutes)} breaks`}
-            >
-              <span className="text-xs text-muted tabular-nums">
-                {bucket.workedMinutes > 0
-                  ? formatDuration(bucket.workedMinutes)
-                  : ""}
-              </span>
+          {buckets.map((bucket) => {
+            const value = valueOf(bucket);
+            return (
               <div
-                className="w-full max-w-12 rounded-t bg-accent"
-                style={{
-                  height: `${Math.max(0, (bucket.workedMinutes / max) * 100)}%`,
-                }}
-              />
-            </div>
-          ))}
+                key={bucket.date}
+                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+                title={
+                  org
+                    ? `${monthDay(bucket.date, timezone)}: avg ${formatDuration(bucket.avgWorkedMinutesPerEmployee)} per employee (${bucket.employeeCount} employees), ${formatDuration(bucket.breakMinutes)} breaks`
+                    : `${monthDay(bucket.date, timezone)}: ${formatDuration(bucket.workedMinutes)} worked, ${formatDuration(bucket.breakMinutes)} breaks`
+                }
+              >
+                <span className="text-xs text-muted tabular-nums">
+                  {value > 0 ? formatDuration(value) : ""}
+                </span>
+                <div
+                  className="w-full max-w-12 rounded-t bg-accent"
+                  style={{
+                    height: `${Math.max(0, (value / max) * 100)}%`,
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
         <div className="flex gap-2 px-1 pt-2">
           {buckets.map((bucket) => (
             <div
-              key={bucket.weekStart}
+              key={bucket.date}
               className="min-w-0 flex-1 truncate text-center text-xs text-muted"
             >
-              {monthDay(bucket.weekStart, timezone)}
+              {monthDay(bucket.date, timezone)}
             </div>
           ))}
         </div>
@@ -120,10 +129,6 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
   if (!data) return null;
 
   const { attendance, gitHub } = data;
-  const weekdayDetail =
-    attendance.weekdayTotal > 0
-      ? `${attendance.weekdayPresent} of ${attendance.weekdayTotal} weekdays with attendance`
-      : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -158,40 +163,14 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
         </form>
       </Card>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
-        <Stat
-          label={data.scope === "org" ? "Employee days" : "Days present"}
-          value={String(attendance.daysPresent)}
-          detail={weekdayDetail}
-        />
-        <Stat
-          label="Worked hours"
-          value={formatDuration(attendance.totalWorkedMinutes)}
-          detail={`${attendance.completedDays} completed days`}
-        />
-        <Stat
-          label="Avg per worked day"
-          value={formatDuration(attendance.avgWorkedMinutesPerDay)}
-          detail="Finished days only"
-        />
-        <Stat
-          label="Break time"
-          value={formatDuration(attendance.totalBreakMinutesAll)}
-        />
-        <Stat
-          label="Incomplete days"
-          value={String(attendance.incompleteDays)}
-        />
-        <Stat
-          label="Unacknowledged days"
-          value={String(attendance.unacknowledgedDays)}
-        />
-      </dl>
-
       <Card>
         <CardHeader
-          title="Worked hours by week"
-          description="Breaks excluded; in-progress days count up to now."
+          title="Worked hours by day"
+          description={
+            data.scope === "org"
+              ? "Average hours per employee per day. Breaks excluded; in-progress days count up to now."
+              : "Breaks excluded; in-progress days count up to now."
+          }
         />
         <CardBody>
           {attendance.daysPresent === 0 ? (
@@ -200,7 +179,11 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
               description="Worked hours will appear here once attendance is recorded."
             />
           ) : (
-            <WeeklyChart buckets={data.weekly} timezone={data.timezone} />
+            <DailyChart
+              buckets={data.daily}
+              timezone={data.timezone}
+              org={data.scope === "org"}
+            />
           )}
         </CardBody>
       </Card>

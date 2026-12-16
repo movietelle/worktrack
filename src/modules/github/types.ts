@@ -1,5 +1,5 @@
 export const RECENT_COMMIT_LIMIT = 10;
-export const MAX_COMMITS_PER_REPO = 10;
+export const MAX_COMMITS_PER_REPO = 100;
 
 export interface GitHubActorRef {
   id: number;

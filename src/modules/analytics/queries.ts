@@ -15,6 +15,8 @@ import {
   type AnalyticsAttendanceSummary,
   buildContributionGrid,
   type ContributionGrid,
+  type DailyBucket,
+  dailyBuckets,
   type GitHubActivityLike,
   type GitHubTypeCount,
   gitHubByRepository,
@@ -25,8 +27,6 @@ import {
   type RepositoryBreakdown,
   shiftWorkDate,
   summarizeForAnalytics,
-  type WeeklyBucket,
-  weeklyBuckets,
 } from "./calculations";
 
 export interface AnalyticsData {
@@ -35,7 +35,7 @@ export interface AnalyticsData {
   from: string;
   to: string;
   attendance: AnalyticsAttendanceSummary;
-  weekly: WeeklyBucket[];
+  daily: DailyBucket[];
   gitHub: {
     total: number;
     byType: GitHubTypeCount[];
@@ -43,6 +43,7 @@ export interface AnalyticsData {
   };
   contribution: ContributionGrid;
   repositories: RepositoryBreakdown;
+  employeeCount: number;
   perEmployee: PerEmployeeAnalytics[];
 }
 
@@ -64,12 +65,30 @@ function emptyData(
     from,
     to,
     attendance: summarizeForAnalytics([], from, to, todayWorkDate),
-    weekly: weeklyBuckets([], from, to, todayWorkDate),
+    daily: dailyBuckets([], from, to, todayWorkDate),
     gitHub: { total: 0, byType: gitHubCountsByType([]), unattributed: 0 },
     contribution: buildContributionGrid([], todayWorkDate, todayWorkDate),
     repositories: gitHubByRepository([]),
+    employeeCount: 0,
     perEmployee: [],
   };
+}
+
+export async function getFirstAttendanceDate(): Promise<string | null> {
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return null;
+  const supabase = await createClient();
+  if (!supabase) return null;
+  let query = supabase
+    .from("attendance_records")
+    .select("work_date")
+    .order("work_date", { ascending: true })
+    .limit(1);
+  if (!canAccessManagement(current.profile)) {
+    query = query.eq("employee_id", current.profile.id);
+  }
+  const { data } = await query.maybeSingle();
+  return data?.work_date ?? null;
 }
 
 export async function getAnalytics(
@@ -92,7 +111,12 @@ export async function getAnalytics(
     `${date}T00:00:00.000Z`;
   const startInstant = dayStartInstant(from);
   const endInstant = dayStartInstant(shiftWorkDate(to, 1));
+  const firstAttendanceDate = await getFirstAttendanceDate();
   const graphStartDate = shiftWorkDate(todayWorkDate, -29);
+  const chartStartDate =
+    firstAttendanceDate && firstAttendanceDate > from
+      ? firstAttendanceDate
+      : from;
   const graphStartInstant = dayStartInstant(graphStartDate);
   const graphEndInstant = dayStartInstant(shiftWorkDate(todayWorkDate, 1));
 
@@ -238,7 +262,7 @@ export async function getAnalytics(
     from,
     to,
     attendance: summarizeForAnalytics(records, from, to, todayWorkDate, asOf),
-    weekly: weeklyBuckets(records, from, to, todayWorkDate, asOf),
+    daily: dailyBuckets(records, chartStartDate, to, todayWorkDate, asOf),
     gitHub: {
       total: activities.length,
       byType: gitHubCountsByType(activities),
@@ -249,6 +273,7 @@ export async function getAnalytics(
     },
     contribution,
     repositories: gitHubByRepository(activities),
+    employeeCount: new Set(records.map((r) => r.employee_id)).size,
     perEmployee,
   };
 }

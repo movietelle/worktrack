@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  averagePerEmployee,
   buildContributionGrid,
   countWeekdays,
+  dailyBuckets,
   gitHubByRepository,
   gitHubCommitTotalsByEmployee,
   gitHubCountsByType,
   perEmployeeAnalytics,
   summarizeForAnalytics,
-  weeklyBuckets,
   weekStartOf,
 } from "@/modules/analytics/calculations";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
@@ -36,6 +37,13 @@ const commitOn = (workDate: string) => ({
   activity_type: "commit" as const,
   employee_id: "e1",
   workDate,
+});
+
+describe("averagePerEmployee", () => {
+  it("divides org totals by distinct employees with records", () => {
+    expect(averagePerEmployee(9108, 10)).toBe(911);
+    expect(averagePerEmployee(9108, 0)).toBeNull();
+  });
 });
 
 describe("countWeekdays", () => {
@@ -81,6 +89,7 @@ describe("summarizeForAnalytics", () => {
     expect(summary.unacknowledgedDays).toBe(1);
     expect(summary.weekdayPresent).toBe(3);
     expect(summary.weekdayTotal).toBe(5);
+    expect(summary.completedCalendarDays).toBe(3);
   });
 
   it("excludes in-progress days from the average and strict incomplete count", () => {
@@ -155,8 +164,8 @@ describe("summarizeForAnalytics", () => {
   });
 });
 
-describe("weeklyBuckets", () => {
-  it("includes empty weeks and excludes break time from worked", () => {
+describe("dailyBuckets", () => {
+  it("includes empty days and excludes break time from worked", () => {
     const records = [
       record({
         breaks: [
@@ -170,22 +179,33 @@ describe("weeklyBuckets", () => {
           },
         ],
       }),
+      record({
+        employee_id: "emp-2",
+        work_date: "2026-01-06",
+        clock_in_at: "2026-01-06T00:00:00.000Z",
+        clock_out_at: "2026-01-06T04:30:00.000Z",
+      }),
     ];
-    const buckets = weeklyBuckets(
+    const buckets = dailyBuckets(
       records,
       "2026-01-05",
-      "2026-01-18",
+      "2026-01-07",
       "2026-01-18",
       new Date("2026-01-18T00:00:00.000Z"),
     );
-    expect(buckets.map((b) => b.weekStart)).toEqual([
+    expect(buckets.map((b) => b.date)).toEqual([
       "2026-01-05",
-      "2026-01-12",
+      "2026-01-06",
+      "2026-01-07",
     ]);
     expect(buckets[0]?.workedMinutes).toBe(480);
     expect(buckets[0]?.breakMinutes).toBe(60);
-    expect(buckets[1]?.workedMinutes).toBe(0);
-    expect(buckets[1]?.daysPresent).toBe(0);
+    expect(buckets[0]?.avgWorkedMinutesPerEmployee).toBe(480);
+    expect(buckets[1]?.workedMinutes).toBe(270);
+    expect(buckets[1]?.avgWorkedMinutesPerEmployee).toBe(270);
+    expect(buckets[2]?.workedMinutes).toBe(0);
+    expect(buckets[2]?.avgWorkedMinutesPerEmployee).toBeNull();
+    expect(buckets[2]?.daysPresent).toBe(0);
   });
 });
 

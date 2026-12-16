@@ -56,7 +56,7 @@ export async function runGitHubCron(
   summary.installations = installations.length;
   for (const installation of installations) {
     const outcome = await reconcileInstallation(client, store, installation, {
-      windowDays: opts.reconciliationWindowDays ?? 7,
+      windowDays: opts.reconciliationWindowDays ?? 30,
       maxCommitsPerRepo: opts.maxCommitsPerRepo ?? MAX_COMMITS_PER_REPO,
     });
     summary.reconciliations.push({
