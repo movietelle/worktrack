@@ -106,6 +106,25 @@ export function GitBranchIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function ChartIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M2.5 2.5v10.5h11" />
+      <path d="M5.5 13V9M8.5 13V5.5M11.5 13V7.5" />
+    </svg>
+  );
+}
+
 export function SettingsIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg

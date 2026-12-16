@@ -12,7 +12,7 @@ Business logic lives in modules under `src/modules/`. Keep presentation, data ac
 | `accomplishments` | Planned | Daily and weekly accomplishment drafts |
 | `reports` | Planned | AI-generated report review flow |
 | `approvals` | Planned | Manager approval workflows |
-| `projects` | Planned (M5) | Project progress tracking |
+| `projects` | Planned | Project progress tracking |
 | `analytics` | Done | Role-scoped attendance and GitHub-activity summaries at `/analytics` (own data for employees, org-wide for managers/admins) |
 
 Rules for every module:

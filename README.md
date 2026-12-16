@@ -2,7 +2,7 @@
 
 WorkTrack is an internal web app for a single organization: attendance and Daily Time Records (DTR), employee management, GitHub activity, and (later) AI accomplishment reports and analytics. There are no departments. Managers oversee attendance organization-wide; employees see only their own records.
 
-Status: Attendance/DTR is live. GitHub App sync is implemented and tested against mocked GitHub responses; verification against a real installation is still pending. See [`docs/github.md`](docs/github.md). AI reports/approvals and M5 (projects, analytics) are planned.
+Status: Attendance/DTR is live. GitHub App sync is implemented and tested against mocked GitHub responses; verification against a real installation is still pending. See [`docs/github.md`](docs/github.md). AI reports/approvals and projects are planned.
 
 ## Stack
 
@@ -145,4 +145,4 @@ See `.env.example`. The service-role key is a secret. It stays server-side and i
 - Attendance: done. Deferred: QR attendance, per-employee schedules (needed before any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
 - GitHub sync: done, mocked tests only. Real-installation verification is pending deployment with real credentials.
 - AI accomplishment reports and manager approvals.
-- Analytics (`/analytics`): done for attendance and GitHub activity. Project analytics waits on M5 projects.
+- Analytics (`/analytics`): done for attendance and GitHub activity. Project analytics waits on projects.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChartIcon,
   ClockIcon,
   DashboardIcon,
   GitBranchIcon,
@@ -20,6 +21,7 @@ function NavIcon({ href }: { href: string }) {
   if (href === "/dashboard") return <DashboardIcon />;
   if (href.startsWith("/attendance")) return <ClockIcon />;
   if (href.startsWith("/employees")) return <UsersIcon />;
+  if (href.startsWith("/analytics")) return <ChartIcon />;
   if (
     href.startsWith("/github/integration") ||
     href.startsWith("/admin/github")
