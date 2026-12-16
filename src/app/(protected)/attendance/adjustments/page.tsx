@@ -106,16 +106,29 @@ function AdjustmentRow({
   );
 }
 
-export default function AttendanceAdjustmentsPage() {
+type AttendanceAdjustmentsPageProps = {
+  searchParams: Promise<{ attendance?: string | string[] }>;
+};
+
+export default function AttendanceAdjustmentsPage(
+  props: AttendanceAdjustmentsPageProps,
+) {
   return (
     <Suspense fallback={<PageFallback />}>
-      <AttendanceAdjustmentsPageInner />
+      <AttendanceAdjustmentsPageInner {...props} />
     </Suspense>
   );
 }
 
-async function AttendanceAdjustmentsPageInner() {
+async function AttendanceAdjustmentsPageInner({
+  searchParams,
+}: AttendanceAdjustmentsPageProps) {
   await io();
+  const params = await searchParams;
+  const rawAttendance = params.attendance;
+  const initialAttendanceId = Array.isArray(rawAttendance)
+    ? rawAttendance[0]
+    : rawAttendance;
   const [current, timezone] = await Promise.all([
     getCurrentProfile(),
     getOrganizationTimezone(),
@@ -163,6 +176,7 @@ async function AttendanceAdjustmentsPageInner() {
             />
           ) : (
             <CorrectionRequestForm
+              initialAttendanceId={initialAttendanceId}
               records={recentRecords.items.map((r) => ({
                 id: r.id,
                 employee_id: r.employee_id,

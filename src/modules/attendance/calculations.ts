@@ -67,7 +67,7 @@ export function totalBreakMinutes(
 }
 
 export function workedMinutes(
-  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
+  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at" | "status">,
   breaks: BreakLike[],
   asOf: Date = new Date(),
 ): number | null {
@@ -79,7 +79,7 @@ export function workedMinutes(
 }
 
 export function workedAndBreakMinutes(
-  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
+  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at" | "status">,
   breaks: BreakLike[],
   asOf: Date = new Date(),
 ): { worked: number | null; breaks: number } {
@@ -96,10 +96,13 @@ export function workedAndBreakMinutes(
 }
 
 function workedWithBreaks(
-  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at">,
+  record: Pick<AttendanceRecordRow, "clock_in_at" | "clock_out_at" | "status">,
   breaksTotal: number,
   asOf: Date,
 ): number | null {
+  // An incomplete day was closed without a clock-out, so its worked time is
+  // unknown until a correction supplies one — never accrue it against now.
+  if (record.status === "incomplete") return null;
   const start = toTime(record.clock_in_at);
   if (Number.isNaN(start)) return null;
   const end = record.clock_out_at

@@ -62,14 +62,20 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   const todayWorkDate = todayInTimezone(timezone);
   if (!supabase) return { record: null, timezone, todayWorkDate };
 
+  // Prefer today's record; fall back to the newest still-open one (a
+  // forgotten clock-out from an earlier day, shown as incomplete in the
+  // panel). Records already marked incomplete are closed history and never
+  // shadow today.
   const { data } = await supabase
     .from("attendance_records")
     .select(
       "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at",
     )
     .eq("employee_id", current.profile.id)
-    .or(`clock_out_at.is.null,work_date.eq.${todayWorkDate}`)
-    .order("clock_out_at", { ascending: true, nullsFirst: true })
+    .or(
+      `work_date.eq.${todayWorkDate},and(clock_out_at.is.null,status.eq.in_progress)`,
+    )
+    .order("work_date", { ascending: false })
     .order("clock_in_at", { ascending: false })
     .limit(1)
     .maybeSingle();

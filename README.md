@@ -77,6 +77,8 @@ Worked duration is clock-out (or now) minus clock-in minus total break time, in 
 
 Employees request corrections to their own records. Managers and admins review them organization-wide. Nobody approves their own request, managers cannot edit records directly, and a rejection changes nothing. An approval applies in one transaction and keeps the original values in the snapshot and `audit_logs`.
 
+A forgotten clock-out shows as Incomplete on the next day, with no clock-out button (the panel offers "Clock in for today" and a prefilled correction link instead). Clocking in on a later day marks the stale day `incomplete` in `clock_in()` — no clock-out time is invented, the day stays correctable afterwards, and `clock_out`/`start_break`/`end_break` only act on `in_progress` records. A stale record with an active break is not auto-completed: the break must be ended first. There is no automatic clock-out job. An incomplete day's worked time is unknown (shown as "—" and excluded from totals) until a correction supplies a clock-out.
+
 Managers and admins can acknowledge a completed day's hours, never their own. The acknowledgement (who, when) shows on attendance and DTR views and is cleared if an approved correction changes the hours. A monthly DTR can be printed only after every recorded day in that month is acknowledged. Managers and admins are exempt from that gate, which is enforced in both the DTR page and the print view.
 
 RLS is on for all three tables, with SELECT-only grants for authenticated users. Every write is an RPC that re-checks the actor, ownership, and reviewer role. Inactive or suspended accounts cannot read or change attendance data. Clock events and adjustment decisions are written to `audit_logs`.

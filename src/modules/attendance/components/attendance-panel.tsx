@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -166,6 +167,31 @@ export function AttendancePanel({
               {breakEndPending ? "Ending…" : "End break"}
             </Button>
           </form>
+        </div>
+      ) : null}
+      {phase === "incomplete" && record ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-ink-2">
+            No clock-out was recorded for{" "}
+            {formatDate(`${record.work_date}T12:00:00Z`, timezone)}. Clocking in
+            for today will mark that day as incomplete — you can still request a
+            correction for it afterwards.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {record.work_date < todayWorkDate ? (
+              <form action={inAction}>
+                <Button type="submit" disabled={inPending}>
+                  {inPending ? "Clocking in…" : "Clock in for today"}
+                </Button>
+              </form>
+            ) : null}
+            <Link
+              href={`/attendance/adjustments?attendance=${record.id}`}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-input border border-rule-2 bg-paper px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-[var(--dur-micro)] hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              Request correction
+            </Link>
+          </div>
         </div>
       ) : null}
 

@@ -72,6 +72,16 @@ describe("workedMinutes", () => {
     expect(workedMinutes(open, breaks, asOf)).toBe(240); // 08:00-12:30 minus 30m break
   });
 
+  it("returns null for incomplete records instead of accruing against asOf", () => {
+    const incomplete = record({
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "incomplete",
+    });
+    const asOf = new Date("2026-01-07T08:00:00.000Z");
+    expect(workedMinutes(incomplete, [], asOf)).toBeNull();
+  });
+
   it("returns null for invalid timestamps instead of fabricating a duration", () => {
     const bad = record({ clock_out_at: "2026-01-05T07:00:00.000Z" });
     expect(workedMinutes(bad, [])).toBeNull();
@@ -143,6 +153,14 @@ describe("getAttendancePhase (transition states)", () => {
     });
     expect(getAttendancePhase(r, [], today)).toBe("incomplete");
   });
+  it("incomplete for a record the database already marked incomplete", () => {
+    const r = record({
+      clock_out_at: null,
+      clock_out_method: null,
+      status: "incomplete",
+    });
+    expect(getAttendancePhase(r, [], today)).toBe("incomplete");
+  });
 });
 
 describe("summarizeRecords / monthBounds", () => {
@@ -169,6 +187,22 @@ describe("summarizeRecords / monthBounds", () => {
     expect(s.completedDays).toBe(1);
     expect(s.incompleteDays).toBe(1);
     expect(s.totalWorkedMinutes).toBe(480 + 60);
+  });
+
+  it("does not add incomplete days to worked totals", () => {
+    const rows = [
+      {
+        ...record({
+          clock_out_at: null,
+          clock_out_method: null,
+          status: "incomplete" as const,
+        }),
+        breaks: [],
+      },
+    ];
+    const s = summarizeRecords(rows, new Date("2026-01-09T08:00:00.000Z"));
+    expect(s.incompleteDays).toBe(1);
+    expect(s.totalWorkedMinutes).toBe(0);
   });
 
   it("computes month bounds including leap February", () => {

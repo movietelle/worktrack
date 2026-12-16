@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(48);
+select plan(59);
 
 -- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -16,7 +16,8 @@ values
   ('10000000-0000-0000-0000-000000000004', 'employee@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000005', 'other@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb),
-  ('10000000-0000-0000-0000-000000000007', 'suspended@worktrack.test', '', now(), '{}'::jsonb)
+  ('10000000-0000-0000-0000-000000000007', 'suspended@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000008', 'late@worktrack.test', '', now(), '{}'::jsonb)
 on conflict (id) do nothing;
 
 insert into public.profiles (id, employee_number, email, first_name, last_name, role, employment_status)
@@ -27,7 +28,8 @@ values
   ('10000000-0000-0000-0000-000000000004', 'EMP-91004', 'employee@worktrack.test', 'Eve', 'Emp', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000005', 'EMP-91005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive'),
-  ('10000000-0000-0000-0000-000000000007', 'EMP-91007', 'suspended@worktrack.test', 'Sus', 'Pended', 'employee', 'suspended')
+  ('10000000-0000-0000-0000-000000000007', 'EMP-91007', 'suspended@worktrack.test', 'Sus', 'Pended', 'employee', 'suspended'),
+  ('10000000-0000-0000-0000-000000000008', 'EMP-91008', 'late@worktrack.test', 'Lou', 'Late', 'employee', 'active')
 on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
 
 insert into public.organization_settings (id, name, timezone)
@@ -197,6 +199,54 @@ select lives_ok(
 select results_eq(
   $$ select acknowledged_by is null and acknowledged_at is null from public.attendance_records where employee_id = '10000000-0000-0000-0000-000000000004' $$,
   $$ values (true) $$, 'approved correction clears acknowledgement');
+
+-- forgotten clock-out: the super admin record from line ~179 is still open.
+-- Backdate it to yesterday (as the postgres fixture user), then clock in
+-- again: yesterday is marked incomplete and today opens normally.
+reset role;
+update public.attendance_records
+set work_date = ((pg_catalog.now() at time zone 'Asia/Manila')::date - 1),
+    clock_in_at = clock_in_at - interval '1 day'
+where employee_id = '10000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('10000000-0000-0000-0000-000000000001');
+select lives_ok($$ select public.clock_in() $$, 'clock-in is not blocked by a forgotten clock-out');
+select results_eq(
+  $$ select status::text from public.attendance_records
+     where employee_id = '10000000-0000-0000-0000-000000000001'
+     order by work_date $$,
+  $$ values ('incomplete') $$, 'stale open record is marked incomplete on next clock-in');
+select throws_ok($$ select public.clock_in() $$, '23514', null, 'duplicate clock-in for today still rejected');
+select lives_ok($$ select public.clock_out() $$, 'clock-out closes today, not the incomplete day');
+select results_eq(
+  $$ select status::text from public.attendance_records
+     where employee_id = '10000000-0000-0000-0000-000000000001'
+     order by work_date $$,
+  $$ values ('incomplete'), ('completed') $$, 'incomplete day stays incomplete after today clock-out');
+
+-- forgotten clock-out with an active break: the stale record cannot be
+-- auto-completed (its break end cannot be guessed), so it still blocks
+-- clock-in until the break is ended.
+select pg_temp.act_as('10000000-0000-0000-0000-000000000008');
+select lives_ok($$ select public.clock_in() $$, 'late employee can clock in');
+select lives_ok($$ select public.start_break('break') $$, 'late employee can start a break');
+reset role;
+update public.attendance_records
+set work_date = ((pg_catalog.now() at time zone 'Asia/Manila')::date - 1),
+    clock_in_at = clock_in_at - interval '1 day'
+where employee_id = '10000000-0000-0000-0000-000000000008';
+update public.attendance_breaks
+set break_start_at = break_start_at - interval '1 day'
+where attendance_id = (select id from public.attendance_records
+                       where employee_id = '10000000-0000-0000-0000-000000000008');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000008');
+select throws_ok($$ select public.clock_in() $$, '23514', null, 'clock-in blocked while stale record has an active break');
+select lives_ok($$ select public.end_break() $$, 'stale active break can still be ended');
+select lives_ok($$ select public.clock_in() $$, 'clock-in proceeds once the stale break is ended');
+select results_eq(
+  $$ select status::text from public.attendance_records
+     where employee_id = '10000000-0000-0000-0000-000000000008'
+     order by work_date $$,
+  $$ values ('incomplete'), ('in_progress') $$, 'stale break day marked incomplete, today in progress');
 
 -- inactive
 select pg_temp.act_as('10000000-0000-0000-0000-000000000006');

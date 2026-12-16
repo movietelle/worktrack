@@ -16,10 +16,15 @@ const initialState: AttendanceActionState = {};
 export function CorrectionRequestForm({
   records,
   timezone,
+  initialAttendanceId,
 }: {
   records: AttendanceRecordRow[];
   timezone: string;
+  initialAttendanceId?: string;
 }) {
+  const selectedRecordId = records.some((r) => r.id === initialAttendanceId)
+    ? initialAttendanceId
+    : "";
   const [state, formAction, pending] = useActionState(
     requestAdjustmentAction,
     initialState,
@@ -35,7 +40,12 @@ export function CorrectionRequestForm({
         <Label htmlFor="adj-record" required>
           Attendance record
         </Label>
-        <Select id="adj-record" name="attendance_id" required defaultValue="">
+        <Select
+          id="adj-record"
+          name="attendance_id"
+          required
+          defaultValue={selectedRecordId}
+        >
           <option value="" disabled>
             Select a day
           </option>
