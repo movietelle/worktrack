@@ -199,14 +199,14 @@ export function gitHubCountsByType(
   }));
 }
 
-export interface ContributionCell {
+interface ContributionCell {
   date: string;
   count: number;
   level: 0 | 1 | 2 | 3 | 4;
   blank: boolean;
 }
 
-export interface ContributionWeek {
+interface ContributionWeek {
   weekStart: string;
   days: ContributionCell[];
 }
@@ -267,7 +267,7 @@ export function buildContributionGrid(
   return { weeks, total, maxDaily };
 }
 
-export interface RepositoryBreakdownRow {
+interface RepositoryBreakdownRow {
   repositoryId: number | null;
   label: string;
   commits: number;

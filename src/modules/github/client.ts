@@ -27,7 +27,7 @@ export class GitHubRateLimitError extends Error {
 
 type FetchFn = typeof fetch;
 
-export interface GitHubClientDeps {
+interface GitHubClientDeps {
   appId: string;
   privateKey: string;
   apiBaseUrl?: string;
@@ -57,7 +57,7 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-export function parseLinkHeader(header: string | null): Record<string, string> {
+function parseLinkHeader(header: string | null): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
   for (const part of header.split(",")) {

@@ -77,11 +77,11 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 
 - Session refresh lives in `src/proxy.ts` (Proxy, formerly Middleware) delegating to `updateSession` in `src/lib/supabase/middleware.ts`. Don't add a `middleware.ts`.
 - `next.config.ts` enables `cacheComponents` + `partialPrefetching` and routes Tailwind through `@tailwindcss/turbopack` (no PostCSS config) — follow the local Next docs in `node_modules/next/dist/docs/` before using unfamiliar APIs.
-- Private app SEO: only `/login` is indexable. Protected prefixes are duplicated literally in `next.config.ts` headers and `src/lib/seo/site.ts` — keep both in sync when adding public/protected routes.
+- Private app SEO: only `/login` is indexable. Protected prefixes are listed literally in `next.config.ts` headers — keep that list in sync when adding public/protected routes.
 
 ## Auth, RLS, and clients — the usual footguns
 
-- Three Supabase clients: browser (`client.ts`), per-request cached cookie client (`server.ts`, RLS as the signed-in user), service-role (`service.ts`, bypasses RLS). Use service-role only server-side after an explicit authorization check, never from a Client Component, and never for normal attendance operations. It returns `null` when env is unconfigured; callers handle that.
+- Two Supabase clients: per-request cached cookie client (`server.ts`, RLS as the signed-in user) and service-role (`service.ts`, bypasses RLS). Use service-role only server-side after an explicit authorization check, never from a Client Component, and never for normal attendance operations. It returns `null` when env is unconfigured; callers handle that.
 - The proxy is optimistic routing only (`getClaims()`); real authorization is the protected layout + RLS. Never trust role/status from the client — always read `profiles`/DB.
 - `SESSION_BYPASS_PREFIXES` in `middleware.ts` skips session checks only for `/api/github/webhook` and `/api/github/cron` (they verify HMAC/shared secret themselves). The GitHub callback is deliberately *not* bypassed — it requires a signed-in admin. Don't widen bypasses casually.
 - Roles: `super_admin`, `admin`, `manager`, `employee`. Managers are org-wide for attendance but cannot read others' `profiles` rows (no email/phone/avatar); use the `employee_directory` view for names in manager attendance/DTR/dashboard queries. Inactive/suspended users lose table access via RLS, including getting no self-row from `employee_directory`. `anon` has no DB access.

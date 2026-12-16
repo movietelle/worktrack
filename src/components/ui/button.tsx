@@ -21,7 +21,7 @@ const sizeClasses: Record<Size, string> = {
   md: "h-10 px-4 text-sm",
 };
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
 }

@@ -29,7 +29,7 @@ import {
   summarizeForAnalytics,
 } from "./calculations";
 
-export interface AnalyticsData {
+interface AnalyticsData {
   scope: "own" | "org";
   timezone: string;
   from: string;
@@ -74,7 +74,7 @@ function emptyData(
   };
 }
 
-export async function getFirstAttendanceDate(): Promise<string | null> {
+async function getFirstAttendanceDate(): Promise<string | null> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return null;
   const supabase = await createClient();

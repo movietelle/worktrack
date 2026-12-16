@@ -1,9 +1,9 @@
 import type { AttendanceBreakRow, AttendanceRecordRow } from "./types";
 
-export type AttendancePhase =
+type AttendancePhase =
   "not_started" | "in_progress" | "on_break" | "completed" | "incomplete";
 
-export interface BreakLike {
+interface BreakLike {
   break_start_at: string;
   break_end_at: string | null;
 }
@@ -17,16 +17,6 @@ function pad(n: number): string {
 function toTime(value: string | Date): number {
   const t = value instanceof Date ? value.getTime() : new Date(value).getTime();
   return t;
-}
-
-export function durationMinutes(
-  start: string | Date,
-  end: string | Date,
-): number | null {
-  const s = toTime(start);
-  const e = toTime(end);
-  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return null;
-  return Math.floor((e - s) / MINUTE_MS);
 }
 
 export function totalBreakMinutes(
@@ -136,7 +126,7 @@ export function formatDuration(minutes: number | null): string {
   return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
-export function hasActiveBreak(breaks: BreakLike[]): boolean {
+function hasActiveBreak(breaks: BreakLike[]): boolean {
   return breaks.some((b) => b.break_end_at === null);
 }
 
@@ -216,10 +206,4 @@ export function monthBounds(
     to: `${year}-${pad(month)}-${pad(daysInMonth)}`,
     daysInMonth,
   };
-}
-
-export function activeBreak(
-  breaks: AttendanceBreakRow[],
-): AttendanceBreakRow | null {
-  return breaks.find((b) => b.break_end_at === null) ?? null;
 }

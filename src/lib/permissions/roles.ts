@@ -1,6 +1,6 @@
 import type { AppRole, EmploymentStatus, ProfileRow } from "@/types/database";
 
-export const ROLE_RANK: Record<AppRole, number> = {
+const ROLE_RANK: Record<AppRole, number> = {
   employee: 0,
   manager: 1,
   admin: 2,
@@ -31,10 +31,6 @@ export function isAdmin(profile: ProfileSummary | null | undefined): boolean {
   return hasRoleAtLeast(profile, "admin");
 }
 
-export function isManager(profile: ProfileSummary | null | undefined): boolean {
-  return profile?.role === "manager";
-}
-
 export function canAccessManagement(
   profile: ProfileSummary | null | undefined,
 ): boolean {
@@ -62,7 +58,7 @@ export function employmentStatusLabel(status: EmploymentStatus): string {
   }
 }
 
-export type JobTitle = "IT Intern" | "Manager";
+type JobTitle = "IT Intern" | "Manager";
 
 export function jobTitleForRole(role: AppRole): JobTitle {
   return role === "employee" ? "IT Intern" : "Manager";

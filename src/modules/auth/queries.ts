@@ -1,12 +1,12 @@
 import { cache } from "react";
-import { canAccessManagement, isActive } from "@/lib/permissions/roles";
+import { isActive } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileRow } from "@/types/database";
 
 const PROFILE_COLUMNS =
   "id, employee_number, email, first_name, last_name, phone, job_title, role, employment_status, created_at, updated_at";
 
-export type CurrentProfileResult =
+type CurrentProfileResult =
   | {
       status: "configured" | "unauthenticated" | "missing_profile";
       profile: null;
@@ -41,12 +41,4 @@ export const getCurrentProfile = cache(
 export async function requireActiveProfile(): Promise<ProfileRow | null> {
   const result = await getCurrentProfile();
   return result.profile && result.status === "active" ? result.profile : null;
-}
-
-export function requireManagementProfile(
-  profile: ProfileRow | null,
-): asserts profile is ProfileRow {
-  if (!profile || !canAccessManagement(profile)) {
-    throw new Error("Forbidden: management access required");
-  }
 }

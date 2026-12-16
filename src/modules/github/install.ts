@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { InstallationRef, NormalizedInstallation } from "./types";
 
-export function hashInstallState(state: string): string {
+function hashInstallState(state: string): string {
   return createHash("sha256").update(state, "utf8").digest("hex");
 }
 
@@ -10,7 +10,7 @@ export function generateInstallState(): { state: string; stateHash: string } {
   return { state, stateHash: hashInstallState(state) };
 }
 
-export interface InstallationCallbackDeps {
+interface InstallationCallbackDeps {
   consumeState(stateHash: string): Promise<string | null>;
   fetchInstallation(
     githubInstallationId: number,
@@ -21,7 +21,7 @@ export interface InstallationCallbackDeps {
   githubAppId?: string | null;
 }
 
-export type InstallationCallbackResult =
+type InstallationCallbackResult =
   | {
       ok: true;
       installation: InstallationRef;

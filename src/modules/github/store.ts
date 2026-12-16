@@ -32,14 +32,14 @@ export interface ActivityInsertRow {
   metadata: Record<string, unknown>;
 }
 
-export interface ActivityAttribution {
+interface ActivityAttribution {
   id: string;
   github_actor_id: number | null;
   github_username: string | null;
   employee_id: string | null;
 }
 
-export interface ActivityAttributionFields {
+interface ActivityAttributionFields {
   github_actor_id: number | null;
   github_username: string | null;
   employee_id: string | null;

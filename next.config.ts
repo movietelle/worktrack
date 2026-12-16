@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-// Mirrors PROTECTED_PREFIXES in src/lib/seo/site.ts (kept literal here because
+// Protected app routes (kept literal here because next.config.ts cannot
+// import from src/; keep in sync when adding routes).
 const noindexSources = [
   "/dashboard",
   "/employees",

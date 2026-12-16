@@ -42,10 +42,3 @@ export const listEmployeesForCaller = cache(async (): Promise<ProfileRow[]> => {
     updated_at: "",
   }));
 });
-
-export async function canCallerAdminister(): Promise<boolean> {
-  const current = await getCurrentProfile();
-  return Boolean(
-    current.profile && current.status === "active" && isAdmin(current.profile),
-  );
-}

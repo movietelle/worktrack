@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-export const GITHUB_USERNAME_RE =
-  /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 
 export const linkGitHubIdentitySchema = z.object({
   employee_id: z.string().uuid("Select an employee."),

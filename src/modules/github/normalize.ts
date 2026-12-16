@@ -33,7 +33,7 @@ function firstLine(value: string | null): string | null {
   return truncate(value.split("\n")[0]?.trim() || null);
 }
 
-export function actorOf(value: unknown): GitHubActorRef | null {
+function actorOf(value: unknown): GitHubActorRef | null {
   const raw = record(value);
   const id = num(raw.id);
   const login = str(raw.login);

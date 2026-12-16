@@ -41,7 +41,7 @@ export type SlackAttendanceEvent =
         reviewerNumber?: string | null;
       });
 
-export interface SlackMessageBlock {
+interface SlackMessageBlock {
   type: string;
   text?: { type: string; text: string };
   elements?: Array<{ type: string; text: string }>;
@@ -196,7 +196,7 @@ export function buildSlackMessage(event: SlackAttendanceEvent): SlackMessage {
   };
 }
 
-export interface SlackSendDeps {
+interface SlackSendDeps {
   config?: SlackConfig;
   fetchFn?: typeof fetch;
 }

@@ -2,21 +2,21 @@ import type { GitHubStore } from "./store";
 import type { PendingDelivery } from "./types";
 import { hashWebhookPayload, verifyGitHubSignature } from "./verify";
 
-export interface WebhookRequestInput {
+interface WebhookRequestInput {
   rawBody: string;
   signature: string | null;
   deliveryId: string | null;
   eventType: string | null;
 }
 
-export interface WebhookHandlerDeps {
+interface WebhookHandlerDeps {
   webhookSecret: string;
   store: Pick<GitHubStore, "insertDelivery">;
   scheduleProcessing?: (delivery: PendingDelivery) => void;
   now?: () => Date;
 }
 
-export interface WebhookHandlerResult {
+interface WebhookHandlerResult {
   status: number;
   body: Record<string, unknown>;
 }

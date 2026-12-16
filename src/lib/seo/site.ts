@@ -35,13 +35,3 @@ export const NOINDEX_ROBOTS: Metadata["robots"] = {
     noimageindex: true,
   },
 };
-
-export const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/employees",
-  "/profile",
-  "/attendance",
-  "/github",
-  "/admin",
-  "/api",
-] as const;

@@ -1,4 +1,4 @@
-export type GitHubMappingMap = ReadonlyMap<number, string>;
+type GitHubMappingMap = ReadonlyMap<number, string>;
 
 export function resolveEmployeeId(
   githubUserId: number | null | undefined,

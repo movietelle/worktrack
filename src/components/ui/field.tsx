@@ -2,7 +2,6 @@ import type {
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
-  TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils/cn";
 
@@ -27,18 +26,6 @@ export function Select({
     <select className={cn(controlClasses, "pr-8", className)} {...props}>
       {children}
     </select>
-  );
-}
-
-export function Textarea({
-  className,
-  ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      className={cn(controlClasses, "h-auto py-2", className)}
-      {...props}
-    />
   );
 }
 

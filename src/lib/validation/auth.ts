@@ -9,8 +9,6 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required").max(200),
 });
 
-export type LoginInput = z.infer<typeof loginSchema>;
-
 export const ownProfileUpdateSchema = z
   .object({
     first_name: z.string().trim().min(1, "First name is required").max(100),
@@ -18,5 +16,3 @@ export const ownProfileUpdateSchema = z
     phone: z.string().trim().max(30).optional().or(z.literal("")),
   })
   .strict();
-
-export type OwnProfileUpdateInput = z.infer<typeof ownProfileUpdateSchema>;

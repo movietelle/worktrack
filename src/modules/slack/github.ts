@@ -54,7 +54,7 @@ export function buildGitHubPushMessage(
   };
 }
 
-export interface GitHubSlackSendDeps {
+interface GitHubSlackSendDeps {
   config?: SlackConfig;
   fetchFn?: typeof fetch;
 }

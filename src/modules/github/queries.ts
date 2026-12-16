@@ -15,7 +15,7 @@ import { getGitHubConfig, isGitHubAppConfigured } from "./config";
 import { canMonitorGitHub } from "./permissions";
 import { RECENT_COMMIT_LIMIT } from "./types";
 
-export interface GitHubOverview {
+interface GitHubOverview {
   appConfigured: boolean;
   webhookConfigured: boolean;
   installation: GitHubInstallationRow | null;
@@ -123,7 +123,7 @@ export async function listGitHubRepositories(
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface GitHubEmployeeDirectoryEntry {
+interface GitHubEmployeeDirectoryEntry {
   id: string;
   label: string;
 }
@@ -151,7 +151,7 @@ export const listGitHubEmployeeDirectory = cache(
   },
 );
 
-export const listGitHubEmployeeIds = cache(async (): Promise<string[]> => {
+const listGitHubEmployeeIds = cache(async (): Promise<string[]> => {
   const directory = await listGitHubEmployeeDirectory();
   return directory.map((entry) => entry.id);
 });
@@ -300,7 +300,7 @@ export async function listGitHubSyncRuns(
   return (data ?? []) as GitHubSyncRunRow[];
 }
 
-export interface EmployeeGitHubLinkRow {
+interface EmployeeGitHubLinkRow {
   employeeId: string;
   employeeLabel: string;
   mapping: EmployeeGitHubIdentityRow | null;
@@ -338,7 +338,7 @@ export async function listEmployeeGitHubLinks(): Promise<
   });
 }
 
-export interface UnmappedActorRow {
+interface UnmappedActorRow {
   githubUserId: number;
   githubUsername: string;
   lastSeenAt: string;

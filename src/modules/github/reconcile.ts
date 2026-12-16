@@ -5,7 +5,7 @@ import type { ActivityInsertRow, GitHubStore } from "./store";
 import { syncInstallationRepositories } from "./sync";
 import { type InstallationRef, MAX_COMMITS_PER_REPO } from "./types";
 
-export interface ReconcileOutcome {
+interface ReconcileOutcome {
   ok: boolean;
   status: "succeeded" | "partial" | "failed";
   repositories: number;
@@ -15,7 +15,7 @@ export interface ReconcileOutcome {
   runId: string | null;
 }
 
-export interface ReconcileOptions {
+interface ReconcileOptions {
   windowDays?: number;
   maxCommitsPerRepo?: number;
   actorId?: string | null;

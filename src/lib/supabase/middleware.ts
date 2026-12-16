@@ -4,9 +4,9 @@ import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
-export const PUBLIC_PATHS = ["/login"] as const;
+const PUBLIC_PATHS = ["/login"] as const;
 
-export const SESSION_BYPASS_PREFIXES = [
+const SESSION_BYPASS_PREFIXES = [
   "/api/github/webhook",
   "/api/github/cron",
 ] as const;
@@ -17,7 +17,7 @@ export function isSessionBypassPath(pathname: string): boolean {
   );
 }
 
-export const METADATA_PATHS = [
+const METADATA_PATHS = [
   "/robots.txt",
   "/sitemap.xml",
   "/manifest.webmanifest",

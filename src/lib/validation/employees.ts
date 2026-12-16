@@ -1,16 +1,7 @@
 import { z } from "zod";
 
-export const appRoleSchema = z.enum([
-  "super_admin",
-  "admin",
-  "manager",
-  "employee",
-]);
-export const employmentStatusSchema = z.enum([
-  "active",
-  "inactive",
-  "suspended",
-]);
+const appRoleSchema = z.enum(["super_admin", "admin", "manager", "employee"]);
+const employmentStatusSchema = z.enum(["active", "inactive", "suspended"]);
 
 export const adminProfileUpdateSchema = z
   .object({
@@ -19,8 +10,6 @@ export const adminProfileUpdateSchema = z
     employment_status: employmentStatusSchema,
   })
   .strict();
-
-export type AdminProfileUpdateInput = z.infer<typeof adminProfileUpdateSchema>;
 
 export const setEmploymentStatusSchema = z
   .object({

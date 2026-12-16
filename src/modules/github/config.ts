@@ -48,10 +48,6 @@ export function isGitHubAppConfigured(config = getGitHubConfig()): boolean {
   return Boolean(config.appId && config.privateKey);
 }
 
-export function isWebhookConfigured(config = getGitHubConfig()): boolean {
-  return Boolean(config.webhookSecret);
-}
-
 export function buildInstallationUrl(
   state: string,
   config = getGitHubConfig(),

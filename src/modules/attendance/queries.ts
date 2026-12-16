@@ -46,7 +46,7 @@ export async function attachBreaks(
   return records.map((r) => ({ ...r, breaks: byId.get(r.id) ?? [] }));
 }
 
-export interface TodayAttendance {
+interface TodayAttendance {
   record: AttendanceWithBreaks | null;
   timezone: string;
   todayWorkDate: string;
@@ -88,7 +88,7 @@ export async function getMyTodayAttendance(): Promise<TodayAttendance | null> {
   return { record: withBreaks, timezone, todayWorkDate };
 }
 
-export interface MyAttendancePage {
+interface MyAttendancePage {
   items: AttendanceWithBreaks[];
   total: number;
   page: number;
@@ -135,7 +135,7 @@ export async function listMyAttendancePage(opts: {
   };
 }
 
-export interface DtrData {
+interface DtrData {
   employeeId: string;
   employeeName: string;
   employeeNumber: string;

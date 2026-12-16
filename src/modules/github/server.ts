@@ -7,7 +7,7 @@ import {
 } from "./config";
 import { type GitHubStore, SupabaseGitHubStore } from "./store";
 
-export interface GitHubServerDeps {
+interface GitHubServerDeps {
   config: GitHubConfig;
   store: GitHubStore | null;
   client: GitHubClient | null;

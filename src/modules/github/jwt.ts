@@ -9,7 +9,7 @@ function base64Url(input: Buffer | string): string {
     .replace(/=+$/g, "");
 }
 
-export interface AppJwtOptions {
+interface AppJwtOptions {
   nowSeconds?: number;
 }
 

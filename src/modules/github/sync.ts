@@ -2,7 +2,7 @@ import type { GitHubClient } from "./client";
 import type { GitHubStore } from "./store";
 import type { InstallationRef } from "./types";
 
-export interface SyncOutcome {
+interface SyncOutcome {
   ok: boolean;
   repositories: number;
   removed: number;

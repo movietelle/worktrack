@@ -4,7 +4,7 @@ import { reconcileInstallation } from "./reconcile";
 import type { GitHubStore } from "./store";
 import { MAX_COMMITS_PER_REPO } from "./types";
 
-export interface CronSummary {
+interface CronSummary {
   processed: number;
   ignored: number;
   failed: number;

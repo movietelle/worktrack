@@ -5,7 +5,7 @@ import { normalizeWebhookEvent, SUPPORTED_WEBHOOK_EVENTS } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import type { PendingDelivery } from "./types";
 
-export interface ProcessOutcome {
+interface ProcessOutcome {
   status: "processed" | "ignored" | "failed";
   activities: number;
   error?: string;
