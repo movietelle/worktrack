@@ -57,7 +57,7 @@ export type SlackSendResult =
   | { status: "skipped" }
   | { status: "failed"; httpStatus?: number };
 
-function escapeMrkdwn(value: string): string {
+export function escapeMrkdwn(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -203,6 +203,25 @@ export interface SlackSendDeps {
 
 const SEND_TIMEOUT_MS = 5_000;
 
+export async function postSlackMessage(
+  message: SlackMessage,
+  webhookUrl: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<SlackSendResult> {
+  try {
+    const response = await fetchFn(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    if (!response.ok) return { status: "failed", httpStatus: response.status };
+    return { status: "sent", httpStatus: response.status };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
 export async function sendSlackNotification(
   event: SlackAttendanceEvent,
   deps: SlackSendDeps = {},
@@ -211,17 +230,9 @@ export async function sendSlackNotification(
   if (!isSlackConfigured(config) || !config.webhookUrl) {
     return { status: "skipped" };
   }
-  const fetchFn = deps.fetchFn ?? fetch;
-  try {
-    const response = await fetchFn(config.webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildSlackMessage(event)),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    });
-    if (!response.ok) return { status: "failed", httpStatus: response.status };
-    return { status: "sent", httpStatus: response.status };
-  } catch {
-    return { status: "failed" };
-  }
+  return postSlackMessage(
+    buildSlackMessage(event),
+    config.webhookUrl,
+    deps.fetchFn ?? fetch,
+  );
 }

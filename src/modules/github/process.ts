@@ -1,3 +1,5 @@
+import { isGitHubSlackConfigured } from "@/modules/slack/config";
+import { sendGitHubPushNotification } from "@/modules/slack/github";
 import { mapWithConcurrency } from "./concurrency";
 import { normalizeWebhookEvent, SUPPORTED_WEBHOOK_EVENTS } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
@@ -104,7 +106,55 @@ export async function processDelivery(
       });
     }
 
+    let newCommitRows: ActivityInsertRow[] = [];
+    if (delivery.eventType === "push" && isGitHubSlackConfigured()) {
+      const commitRows = rows.filter((r) => r.activity_type === "commit");
+      const existing =
+        commitRows.length > 0
+          ? await store.listExistingActivityKeys(
+              commitRows.map((r) => r.dedupe_key),
+            )
+          : new Set<string>();
+      newCommitRows = commitRows.filter((r) => !existing.has(r.dedupe_key));
+    }
+
     const created = await store.upsertActivities(rows);
+
+    if (newCommitRows.length > 0) {
+      const repoRecord = delivery.payload.repository;
+      const repoFullName =
+        repoRecord !== null &&
+        typeof repoRecord === "object" &&
+        !Array.isArray(repoRecord) &&
+        typeof (repoRecord as { full_name?: unknown }).full_name === "string"
+          ? (repoRecord as { full_name: string }).full_name
+          : null;
+      const result = await sendGitHubPushNotification(
+        repoFullName,
+        newCommitRows.map((r) => ({
+          sha: r.dedupe_key.startsWith("commit:")
+            ? r.dedupe_key.slice("commit:".length)
+            : r.dedupe_key,
+          title: r.title,
+          url: r.external_ref_url,
+          authorLogin: r.github_username,
+          authorName:
+            typeof r.metadata.authorName === "string"
+              ? r.metadata.authorName
+              : null,
+          branch:
+            typeof r.metadata.branch === "string" ? r.metadata.branch : null,
+        })),
+      );
+      if (result.status === "failed") {
+        const suffix =
+          "httpStatus" in result && result.httpStatus
+            ? ` (HTTP ${result.httpStatus})`
+            : "";
+        console.error(`Slack GitHub notification failed${suffix}`);
+      }
+    }
+
     await store.markDelivery(delivery.id, "processed", { attempts });
     return { status: "processed", activities: created };
   } catch (error) {
