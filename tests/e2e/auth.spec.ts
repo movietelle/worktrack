@@ -24,7 +24,3 @@ test("root redirects into the protected app (and thus to /login when signed out)
   await page.goto("/");
   await expect(page).toHaveURL(/\/login|\/dashboard/);
 });
-
-test.fixme("valid credentials sign in and land on the dashboard", async () => {});
-
-test.fixme("invalid credentials show a generic error", async () => {});

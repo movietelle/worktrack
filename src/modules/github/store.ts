@@ -10,6 +10,7 @@ import type {
   SyncedRepositoryRef,
   WebhookDeliveryInput,
 } from "./types";
+import { numOf, recordOf, strOf } from "./values";
 
 export interface ActivityInsertRow {
   dedupe_key: string;
@@ -119,18 +120,6 @@ export interface GitHubStore {
   listEnabledRepositories(
     installationUuid: string,
   ): Promise<SyncedRepositoryRef[]>;
-}
-
-function recordOf(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-function numOf(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-function strOf(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 export class SupabaseGitHubStore implements GitHubStore {

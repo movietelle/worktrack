@@ -87,6 +87,7 @@ See `.env.example`. All of these are server-side only.
 | `GITHUB_APP_SLUG` / `GITHUB_APP_INSTALL_URL` | Install URL construction, `{state}` placeholder supported. Prefer the slug URL (`/apps/<slug>/installations/new`, from your app's settings URL). The org-settings fallback URL can 404 |
 | `GITHUB_PAYLOAD_RETENTION_DAYS` | Raw payload retention, default 30 |
 | `GITHUB_RECONCILIATION_WINDOW_DAYS` | Reconciliation look-back, default 30 |
+| `GITHUB_API_BASE_URL` | GitHub API base URL override, default `https://api.github.com` |
 
 Local development and tests do not need these. The app reports "not configured" and tests use mocked GitHub responses (`tests/helpers/fake-github-store.ts`, mocked `fetch`).
 

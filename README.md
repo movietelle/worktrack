@@ -127,7 +127,7 @@ Module rules are in [`src/modules/README.md`](src/modules/README.md).
 
 - `tests/unit/`: role predicates, Zod schemas, timezone helpers, attendance and DTR calculations, correction validation, plus GitHub JWT/client, webhook signing and handling, normalization, idempotent processing, sync, reconciliation, the install callback, and attribution.
 - `tests/integration/`: session route resolution, redirect safety, profile activity gates, GitHub authorization and webhook/cron session bypass.
-- `tests/e2e/`: login and attendance pages. Unauthenticated redirects run anywhere. Signed-in flows are `test.fixme` until a seeded local Supabase stack is wired into CI.
+- `tests/e2e/`: login and attendance pages. Unauthenticated redirects run anywhere; signed-in flows have no e2e coverage until a seeded local Supabase stack is wired into CI.
 - `supabase/tests/rls_policies.sql`, `attendance_rls.sql`, `github_rls.sql`: pgTAP tests against the local stack. Run them with `npm run db:test`. They need Docker and are not mocked.
 
 ## SEO and crawling

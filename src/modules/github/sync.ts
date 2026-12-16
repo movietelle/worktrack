@@ -1,6 +1,7 @@
 import type { GitHubClient } from "./client";
 import type { GitHubStore } from "./store";
 import type { InstallationRef } from "./types";
+import { errorMessage } from "./values";
 
 interface SyncOutcome {
   ok: boolean;
@@ -8,11 +9,6 @@ interface SyncOutcome {
   removed: number;
   error?: string;
   runId: string | null;
-}
-
-function errorMessage(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  return raw.length > 1000 ? `${raw.slice(0, 999)}…` : raw;
 }
 
 export async function syncInstallationRepositories(

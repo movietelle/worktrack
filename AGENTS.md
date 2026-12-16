@@ -104,6 +104,6 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 
 ## Testing quirks
 
-- Signed-in Playwright flows are `test.fixme` until a seeded local Supabase stack is wired into CI — only unauthenticated redirect/login-render cases actually run. Don't treat fixmes as failures or as coverage.
+- Only unauthenticated Playwright cases run (redirect/login-render); signed-in flows have no e2e coverage until a seeded local Supabase stack is wired into CI.
 - pgTAP suites need the local Supabase stack (`db:start`, then `db:test`).
 - Validation: Zod schemas in `src/lib/validation/` (shared) or `<module>/validations/` (module-local).

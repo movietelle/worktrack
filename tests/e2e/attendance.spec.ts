@@ -11,11 +11,3 @@ for (const path of [
     await expect(page).toHaveURL(/\/login/);
   });
 }
-
-test.fixme("employee can clock in, start/end a break, and clock out", async () => {});
-
-test.fixme("employee can submit a correction request from history", async () => {});
-
-test.fixme("manager can review a pending correction organization-wide", async () => {});
-
-test.fixme("DTR month navigation renders only recorded days honestly", async () => {});

@@ -4,6 +4,7 @@ import { mapWithConcurrency } from "./concurrency";
 import { normalizeWebhookEvent, SUPPORTED_WEBHOOK_EVENTS } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import type { PendingDelivery } from "./types";
+import { errorMessage } from "./values";
 
 interface ProcessOutcome {
   status: "processed" | "ignored" | "failed";
@@ -12,11 +13,6 @@ interface ProcessOutcome {
 }
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
-
-function errorMessage(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  return raw.length > 1000 ? `${raw.slice(0, 999)}…` : raw;
-}
 
 export async function processDelivery(
   delivery: PendingDelivery,

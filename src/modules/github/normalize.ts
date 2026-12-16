@@ -1,5 +1,6 @@
 import type { RawCommit } from "./client";
 import type { ActivityDraft, GitHubActorRef } from "./types";
+import { numOf as num, recordOf as record, strOf as str } from "./values";
 
 export const SUPPORTED_WEBHOOK_EVENTS = new Set([
   "push",
@@ -13,17 +14,6 @@ export const SUPPORTED_WEBHOOK_EVENTS = new Set([
   "repository",
 ]);
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-function num(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-function str(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
 function truncate(value: string | null, max = 500): string | null {
   if (!value) return null;
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;

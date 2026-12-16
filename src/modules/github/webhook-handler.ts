@@ -1,5 +1,6 @@
 import type { GitHubStore } from "./store";
 import type { PendingDelivery } from "./types";
+import { numOf } from "./values";
 import { hashWebhookPayload, verifyGitHubSignature } from "./verify";
 
 interface WebhookRequestInput {
@@ -19,10 +20,6 @@ interface WebhookHandlerDeps {
 interface WebhookHandlerResult {
   status: number;
   body: Record<string, unknown>;
-}
-
-function numOf(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 export async function handleGitHubWebhook(

@@ -4,6 +4,7 @@ import {
   type NormalizedInstallation,
   type NormalizedRepository,
 } from "./types";
+import { numOf as num, recordOf as record, strOf as str } from "./values";
 
 export class GitHubApiError extends Error {
   readonly status: number;
@@ -43,18 +44,6 @@ export interface RawCommit {
   authorId: number | null;
   authorName: string | null;
   committedAt: string | null;
-}
-
-function num(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-function str(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 }
 
 function parseLinkHeader(header: string | null): Record<string, string> {

@@ -4,6 +4,7 @@ import { normalizeApiCommit } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import { syncInstallationRepositories } from "./sync";
 import { type InstallationRef, MAX_COMMITS_PER_REPO } from "./types";
+import { errorMessage } from "./values";
 
 interface ReconcileOutcome {
   ok: boolean;
@@ -20,11 +21,6 @@ interface ReconcileOptions {
   maxCommitsPerRepo?: number;
   actorId?: string | null;
   now?: Date;
-}
-
-function errorMessage(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  return raw.length > 500 ? `${raw.slice(0, 499)}…` : raw;
 }
 
 export async function reconcileInstallation(
@@ -64,7 +60,7 @@ export async function reconcileInstallation(
   try {
     repos = await store.listEnabledRepositories(installation.uuid);
   } catch (error) {
-    errors.push(`Listing repositories failed: ${errorMessage(error)}`);
+    errors.push(`Listing repositories failed: ${errorMessage(error, 500)}`);
   }
   repoCount = repos.length;
 
@@ -161,7 +157,10 @@ export async function reconcileInstallation(
         }
         return { ok: true, activities: await store.upsertActivities(rows) };
       } catch (error) {
-        return { ok: false, error: `${repo.fullName}: ${errorMessage(error)}` };
+        return {
+          ok: false,
+          error: `${repo.fullName}: ${errorMessage(error, 500)}`,
+        };
       }
     },
   );
