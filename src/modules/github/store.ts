@@ -52,6 +52,7 @@ export interface GitHubStore {
     opts?: { attempts?: number; error?: string | null },
   ): Promise<void>;
   findEmployeeIdByGitHubId(githubUserId: number): Promise<string | null>;
+  findGitHubUserIdByUsername(username: string): Promise<number | null>;
   upsertIdentity(githubUserId: number, username: string): Promise<void>;
   resolveRepositoryUuid(
     githubRepositoryId: number | null,
@@ -207,6 +208,15 @@ export class SupabaseGitHubStore implements GitHubStore {
       .eq("github_user_id", githubUserId)
       .maybeSingle();
     return data ? String(data.employee_id) : null;
+  }
+
+  async findGitHubUserIdByUsername(username: string): Promise<number | null> {
+    const { data } = await this.db
+      .from("github_identities")
+      .select("github_user_id")
+      .ilike("username", username)
+      .maybeSingle();
+    return data ? Number(data.github_user_id) : null;
   }
 
   async upsertIdentity(githubUserId: number, username: string): Promise<void> {

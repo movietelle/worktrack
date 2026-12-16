@@ -174,6 +174,6 @@ Enforced by RLS and RPC checks in the database, mirrored by UI gating. Never by 
 ## Known limitations
 
 - Reconciliation backfills commits only. Pull requests and issues missed while webhooks were down are not backfilled. Webhooks are the primary path.
-- Push attribution prefers the commit author's GitHub username when present in the payload, otherwise the push sender.
+- Push commits are attributed to the commit author (by GitHub user ID when the payload carries one, otherwise by resolving the author's username against known identities). The pusher is never credited for someone else's commit; unresolved authors stay unattributed.
 - One installation is expected (single-organization app). Additional installations are stored, but the UI surfaces the most recent one.
 - Real-GitHub verification (install, webhook, sync against an actual organization) still has to be done once after deployment with real credentials. Automated tests mock all GitHub responses.

@@ -97,6 +97,13 @@ export class FakeGitHubStore implements GitHubStore {
     return this.mappings.get(githubUserId) ?? null;
   }
 
+  async findGitHubUserIdByUsername(username: string): Promise<number | null> {
+    for (const [id, name] of this.identities) {
+      if (name.toLowerCase() === username.toLowerCase()) return id;
+    }
+    return null;
+  }
+
   async upsertIdentity(githubUserId: number, username: string): Promise<void> {
     this.identities.set(githubUserId, username);
   }

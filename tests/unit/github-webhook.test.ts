@@ -60,7 +60,7 @@ describe("normalizeWebhookEvent", () => {
     expect(drafts[0]).toMatchObject({
       dedupeKey: "commit:aaa111",
       activityType: "commit",
-      githubActorId: 1001,
+      githubActorId: null,
       githubUsername: "eve-gh",
       githubRepositoryId: 1001,
       title: "feat: add endpoint",

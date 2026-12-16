@@ -48,6 +48,17 @@ export async function processDelivery(
 
     const drafts = normalizeWebhookEvent(delivery.eventType, delivery.payload);
 
+    await Promise.all(
+      drafts.map(async (draft) => {
+        if (draft.githubActorId === null && draft.githubUsername) {
+          const resolved = await store.findGitHubUserIdByUsername(
+            draft.githubUsername,
+          );
+          if (resolved !== null) draft.githubActorId = resolved;
+        }
+      }),
+    );
+
     const repoIds = [...new Set(drafts.map((d) => d.githubRepositoryId))];
     const actorUsernames = new Map<number, string>();
     for (const draft of drafts) {

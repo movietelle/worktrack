@@ -44,14 +44,14 @@ const PUSH = {
   ref: "refs/heads/main",
   repository: { id: 1001, full_name: "acme/api" },
   installation: { id: 555001 },
-  sender: { id: 1001, login: "eve-gh" },
+  sender: { id: 9999, login: "pusher-gh" },
   commits: [
     {
       id: "aaa111",
       message: "feat: endpoint",
       timestamp: "2026-12-14T09:00:00Z",
       url: "https://github.com/acme/api/commit/aaa111",
-      author: { name: "Eve" },
+      author: { name: "Eve", username: "eve-gh" },
     },
   ],
 };
@@ -61,6 +61,7 @@ describe("processDelivery", () => {
     const store = new FakeGitHubStore();
     const installation = await seedInstallation(store);
     await store.upsertRepositories(installation.uuid, [fakeNormalizedRepo()]);
+    await store.upsertIdentity(1001, "eve-gh");
     store.seedMapping(1001, "employee-eve");
 
     const row = delivery({ payload: PUSH });
@@ -84,7 +85,7 @@ describe("processDelivery", () => {
     expect(outcome.status).toBe("processed");
     const activity = [...store.activities.values()][0];
     expect(activity?.employee_id).toBeNull();
-    expect(activity?.github_username).toBe("eve-gh");
+    expect(activity?.github_username).toBeNull();
   });
 
   it("is idempotent when the same delivery is reprocessed", async () => {

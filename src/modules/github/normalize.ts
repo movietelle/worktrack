@@ -117,7 +117,12 @@ export function normalizeWebhookEvent(
           },
         });
         const authorActor = actorOf(commit.author);
-        applyActor(draft, authorActor ?? sender);
+        if (authorActor) {
+          applyActor(draft, authorActor);
+        } else {
+          const authorUsername = str(record(commit.author).username);
+          if (authorUsername) draft.githubUsername = authorUsername;
+        }
         drafts.push(draft);
       }
       return drafts;
