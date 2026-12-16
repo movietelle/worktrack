@@ -109,10 +109,10 @@ One migration is worth knowing about: `20261214050000_remove_departments.sql` dr
 ```
 src/
   app/            routes: /login, /dashboard, /employees, /profile,
-                  /attendance (+ history/dtr/adjustments), /github/activity,
+                  /attendance (+ history/dtr/adjustments), /analytics, /github/activity,
                   /admin/github, /api/github/{webhook,callback,cron/reconcile}
   components/     ui/ (primitives), layout/ (shells), shared/ (states)
-  modules/        auth, employees, attendance, github, slack
+  modules/        auth, employees, attendance, github, slack, analytics
   lib/            supabase/, permissions/, validation/, dates/, utils/
   types/          database.ts
 supabase/         migrations/, seed.sql, tests/ (pgTAP)
@@ -145,4 +145,4 @@ See `.env.example`. The service-role key is a secret. It stays server-side and i
 - Attendance: done. Deferred: QR attendance, per-employee schedules (needed before any late/undertime/overtime rules), PDF/Excel DTR export, multiple shifts per day.
 - GitHub sync: done, mocked tests only. Real-installation verification is pending deployment with real credentials.
 - AI accomplishment reports and manager approvals.
-- M5: projects and analytics.
+- Analytics (`/analytics`): done for attendance and GitHub activity. Project analytics waits on M5 projects.

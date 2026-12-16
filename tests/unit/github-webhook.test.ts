@@ -65,6 +65,7 @@ describe("normalizeWebhookEvent", () => {
       githubRepositoryId: 1001,
       title: "feat: add endpoint",
     });
+    expect(drafts[0]?.metadata.repositoryFullName).toBe("acme/api");
   });
 
   it("normalizes pull requests, reviews, issues, comments, and releases", () => {

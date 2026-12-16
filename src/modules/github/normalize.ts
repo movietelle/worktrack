@@ -47,6 +47,7 @@ function base(
 ): ActivityDraft {
   const repository = record(payload.repository);
   const installation = record(payload.installation);
+  const { metadata: partialMetadata, ...restPartial } = partial;
   return {
     dedupeKey: "",
     activityType: "commit",
@@ -62,8 +63,11 @@ function base(
     title: null,
     occurredAt: new Date(0).toISOString(),
     source: "webhook",
-    metadata: {},
-    ...partial,
+    ...restPartial,
+    metadata: {
+      repositoryFullName: str(repository.full_name),
+      ...partialMetadata,
+    },
   };
 }
 

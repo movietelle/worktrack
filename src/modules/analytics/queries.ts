@@ -1,0 +1,246 @@
+import {
+  todayInTimezone,
+  workDateInTimezone,
+  zonedWallTimeToInstant,
+} from "@/lib/dates/timezone";
+import { canAccessManagement } from "@/lib/permissions/roles";
+import { createClient } from "@/lib/supabase/server";
+import {
+  attachBreaks,
+  getOrganizationTimezone,
+} from "@/modules/attendance/queries";
+import type { AttendanceRecordRow } from "@/modules/attendance/types";
+import { getCurrentProfile } from "@/modules/auth/queries";
+import {
+  type AnalyticsAttendanceSummary,
+  buildContributionGrid,
+  type ContributionGrid,
+  type GitHubActivityLike,
+  type GitHubTypeCount,
+  gitHubByRepository,
+  gitHubCountsByType,
+  gitHubTotalsByEmployee,
+  type PerEmployeeAnalytics,
+  perEmployeeAnalytics,
+  type RepositoryBreakdown,
+  shiftWorkDate,
+  summarizeForAnalytics,
+  type WeeklyBucket,
+  weeklyBuckets,
+} from "./calculations";
+
+export interface AnalyticsData {
+  scope: "own" | "org";
+  timezone: string;
+  from: string;
+  to: string;
+  attendance: AnalyticsAttendanceSummary;
+  weekly: WeeklyBucket[];
+  gitHub: {
+    total: number;
+    byType: GitHubTypeCount[];
+    unattributed: number;
+  };
+  contribution: ContributionGrid;
+  repositories: RepositoryBreakdown;
+  perEmployee: PerEmployeeAnalytics[];
+}
+
+const RECORD_COLUMNS =
+  "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at";
+
+const ROW_LIMIT = 10_000;
+
+function emptyData(
+  scope: "own" | "org",
+  timezone: string,
+  from: string,
+  to: string,
+  todayWorkDate: string,
+): AnalyticsData {
+  return {
+    scope,
+    timezone,
+    from,
+    to,
+    attendance: summarizeForAnalytics([], from, to, todayWorkDate),
+    weekly: weeklyBuckets([], from, to),
+    gitHub: { total: 0, byType: gitHubCountsByType([]), unattributed: 0 },
+    contribution: buildContributionGrid([], todayWorkDate),
+    repositories: gitHubByRepository([]),
+    perEmployee: [],
+  };
+}
+
+export async function getAnalytics(
+  from: string,
+  to: string,
+): Promise<AnalyticsData | null> {
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return null;
+  const profile = current.profile;
+  const scope = canAccessManagement(profile) ? "org" : "own";
+  const timezone = await getOrganizationTimezone();
+  const todayWorkDate = todayInTimezone(timezone);
+  const asOf = new Date();
+
+  const supabase = await createClient();
+  if (!supabase) return emptyData(scope, timezone, from, to, todayWorkDate);
+
+  const dayStartInstant = (date: string) =>
+    zonedWallTimeToInstant(date, "00:00", timezone)?.toISOString() ??
+    `${date}T00:00:00.000Z`;
+  const startInstant = dayStartInstant(from);
+  const endInstant = dayStartInstant(shiftWorkDate(to, 1));
+  const graphStartDate = shiftWorkDate(todayWorkDate, -(53 * 7 - 1));
+  const graphStartInstant = dayStartInstant(graphStartDate);
+  const graphEndInstant = dayStartInstant(shiftWorkDate(todayWorkDate, 1));
+
+  let attendanceQuery = supabase
+    .from("attendance_records")
+    .select(RECORD_COLUMNS)
+    .gte("work_date", from)
+    .lte("work_date", to)
+    .order("work_date", { ascending: true })
+    .limit(ROW_LIMIT);
+  if (scope === "own") {
+    attendanceQuery = attendanceQuery.eq("employee_id", profile.id);
+  }
+
+  let gitHubQuery = supabase
+    .from("github_activities")
+    .select(
+      "activity_type, employee_id, occurred_at, github_repository_id, metadata",
+    )
+    .gte("occurred_at", startInstant)
+    .lt("occurred_at", endInstant)
+    .limit(ROW_LIMIT);
+  let graphQuery = supabase
+    .from("github_activities")
+    .select("occurred_at")
+    .gte("occurred_at", graphStartInstant)
+    .lt("occurred_at", graphEndInstant)
+    .limit(ROW_LIMIT);
+  if (scope === "own") {
+    gitHubQuery = gitHubQuery.eq("employee_id", profile.id);
+    graphQuery = graphQuery.eq("employee_id", profile.id);
+  }
+
+  const [{ data: recordRows }, { data: activityRows }, { data: graphRows }] =
+    await Promise.all([attendanceQuery, gitHubQuery, graphQuery]);
+
+  const records = await attachBreaks(
+    ((recordRows ?? []) as unknown as AttendanceRecordRow[]).map((r) => ({
+      ...r,
+      breaks: [],
+    })),
+  );
+  interface ActivityRow {
+    activity_type: GitHubActivityLike["activity_type"];
+    employee_id: string | null;
+    occurred_at: string;
+    github_repository_id: number | null;
+    metadata: Record<string, unknown>;
+  }
+  const activities: GitHubActivityLike[] = (
+    (activityRows ?? []) as unknown as ActivityRow[]
+  ).map((row) => ({
+    activity_type: row.activity_type,
+    employee_id: row.employee_id,
+    workDate: workDateInTimezone(row.occurred_at, timezone),
+    repositoryId: row.github_repository_id,
+    repositoryName:
+      typeof row.metadata?.repositoryFullName === "string"
+        ? row.metadata.repositoryFullName
+        : null,
+  }));
+  const gitHubByEmployee = gitHubTotalsByEmployee(activities);
+
+  const repoIds = [
+    ...new Set(
+      activities
+        .map((a) => a.repositoryId)
+        .filter((id): id is number => id !== null),
+    ),
+  ];
+  if (repoIds.length > 0) {
+    const { data: repos } = await supabase
+      .from("repository_directory")
+      .select("github_repository_id, full_name")
+      .in("github_repository_id", repoIds);
+    const repoNames = new Map<number, string>();
+    for (const repo of repos ?? []) {
+      repoNames.set(repo.github_repository_id, repo.full_name);
+    }
+    for (const activity of activities) {
+      if (activity.repositoryId != null) {
+        const name = repoNames.get(activity.repositoryId);
+        if (name) activity.repositoryName = name;
+      }
+    }
+  }
+
+  const contribution = buildContributionGrid(
+    ((graphRows ?? []) as unknown as Array<{ occurred_at: string }>).map(
+      (row) => ({ workDate: workDateInTimezone(row.occurred_at, timezone) }),
+    ),
+    todayWorkDate,
+  );
+
+  let perEmployee: PerEmployeeAnalytics[] = [];
+  if (scope === "org") {
+    const employeeIds = [
+      ...new Set([
+        ...records.map((r) => r.employee_id),
+        ...gitHubByEmployee.keys(),
+      ]),
+    ];
+    const names = new Map<
+      string,
+      { name: string; employeeNumber: string | null }
+    >();
+    if (employeeIds.length > 0) {
+      const { data: directory } = await supabase
+        .from("employee_directory")
+        .select("id, first_name, last_name, employee_number")
+        .in("id", employeeIds);
+      for (const p of directory ?? []) {
+        names.set(p.id, {
+          name:
+            [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
+            p.employee_number,
+          employeeNumber: p.employee_number,
+        });
+      }
+    }
+    perEmployee = perEmployeeAnalytics(
+      records,
+      gitHubByEmployee,
+      names,
+      from,
+      to,
+      todayWorkDate,
+      asOf,
+    );
+  }
+
+  return {
+    scope,
+    timezone,
+    from,
+    to,
+    attendance: summarizeForAnalytics(records, from, to, todayWorkDate, asOf),
+    weekly: weeklyBuckets(records, from, to, asOf),
+    gitHub: {
+      total: activities.length,
+      byType: gitHubCountsByType(activities),
+      unattributed:
+        scope === "org"
+          ? activities.filter((a) => a.employee_id === null).length
+          : 0,
+    },
+    contribution,
+    repositories: gitHubByRepository(activities),
+    perEmployee,
+  };
+}

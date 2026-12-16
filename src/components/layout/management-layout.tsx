@@ -17,6 +17,7 @@ export function ManagementLayout({
         { href: "/dashboard", label: "Dashboard" },
         { href: "/attendance", label: "Attendance" },
         { href: "/employees", label: "Employees" },
+        { href: "/analytics", label: "Analytics" },
         { href: "/github/activity", label: "GitHub Activity" },
         ...(isAdmin(profile)
           ? [{ href: "/admin/github", label: "GitHub Integration" }]

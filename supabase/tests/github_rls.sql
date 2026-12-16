@@ -2,7 +2,7 @@
 -- Run with: supabase test db   (requires the local Supabase stack / Docker)
 
 begin;
-select plan(33);
+select plan(35);
 
 -- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -119,6 +119,9 @@ select results_eq(
   $$ select count(*)::int from public.github_repositories $$, $$ values (0) $$,
   'employee cannot read repositories');
 select results_eq(
+  $$ select full_name from public.repository_directory $$, $$ values ('acme/api') $$,
+  'employee can resolve repository names via directory view');
+select results_eq(
   $$ select count(*)::int from public.github_installations $$, $$ values (0) $$,
   'employee cannot read installations');
 select results_eq(
@@ -144,6 +147,9 @@ select results_eq(
 select results_eq(
   $$ select count(*)::int from public.github_repositories $$, $$ values (0) $$,
   'inactive employee sees no repositories');
+select results_eq(
+  $$ select count(*)::int from public.repository_directory $$, $$ values (0) $$,
+  'inactive employee sees no repository names');
 select throws_ok(
   $$ select public.set_employee_github_identity('20000000-0000-0000-0000-000000000005', 4242, 'ina-gh') $$,
   '42501', null, 'inactive account cannot link identities');

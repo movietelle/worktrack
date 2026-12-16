@@ -166,6 +166,7 @@ curl -i -X POST http://localhost:3000/api/github/webhook \
 | Identity mapping (link/unlink) | Yes | No | No |
 | Raw webhook deliveries, install states, sync runs | Yes (admins) | No | No |
 | Repositories and all activity (monitoring) | Yes | Yes, read-only | No |
+| Repository names only (`repository_directory` view) | Yes | Yes | Yes, names only |
 | Own attributed activity | Yes | Yes | Yes |
 
 Enforced by RLS and RPC checks in the database, mirrored by UI gating. Never by the frontend alone. Inactive or suspended accounts lose access even if their role would otherwise qualify.

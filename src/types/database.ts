@@ -147,6 +147,11 @@ export interface GitHubRepositoryRow {
   updated_at: string;
 }
 
+export interface RepositoryDirectoryRow {
+  github_repository_id: number;
+  full_name: string;
+}
+
 export interface GitHubIdentityRow {
   github_user_id: number;
   username: string;
@@ -375,6 +380,10 @@ export interface Database {
     Views: {
       employee_directory: {
         Row: EmployeeDirectoryRow;
+        Relationships: [];
+      };
+      repository_directory: {
+        Row: RepositoryDirectoryRow;
         Relationships: [];
       };
     };

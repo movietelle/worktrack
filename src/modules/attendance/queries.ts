@@ -23,7 +23,7 @@ export const getOrganizationTimezone = cache(async (): Promise<string> => {
   return normalizeTimezone(data?.timezone);
 });
 
-async function attachBreaks(
+export async function attachBreaks(
   records: AttendanceWithBreaks[],
 ): Promise<AttendanceWithBreaks[]> {
   if (records.length === 0) return records;
