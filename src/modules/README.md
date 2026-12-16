@@ -8,6 +8,7 @@ Business logic lives in modules under `src/modules/`. Keep presentation, data ac
 | `employees` | Done | Employee listing, admin role and status administration |
 | `attendance` | Done | Manual clock-in/out, breaks, Daily Time Records, correction workflow. No QR attendance: no tables, components, or routes for it |
 | `github` | Done | GitHub App installation, repository sync, webhook activity ingestion, identity attribution, reconciliation. See `docs/github.md` |
+| `slack` | Done | Attendance notifications to a Slack channel via Incoming Webhook (clock-in/out, breaks, corrections). Best-effort via `after()`; never blocks attendance. See `docs/slack.md` |
 | `accomplishments` | Planned | Daily and weekly accomplishment drafts |
 | `reports` | Planned | AI-generated report review flow |
 | `approvals` | Planned | Manager approval workflows |
