@@ -350,6 +350,10 @@ describe("reconcileInstallation", () => {
     expect(outcome.status).toBe("succeeded");
     expect(seenMaxCommits).toBe(100);
     expect(outcome.activities).toBe(1);
+    expect(outcome.correctedActivities).toBe(1);
+    expect(store.activities.get("commit:aaa111")?.employee_id).toBe(
+      "employee-eve",
+    );
     expect(store.activities.size).toBe(2);
     expect(store.activities.get("commit:ccc333")?.employee_id).toBe(
       "employee-eve",

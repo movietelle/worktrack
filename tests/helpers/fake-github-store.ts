@@ -134,6 +134,44 @@ export class FakeGitHubStore implements GitHubStore {
     return new Set(dedupeKeys.filter((k) => this.activities.has(k)));
   }
 
+  async listActivityAttributions(dedupeKeys: string[]): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        github_actor_id: number | null;
+        github_username: string | null;
+        employee_id: string | null;
+      }
+    >
+  > {
+    const map = new Map();
+    for (const key of dedupeKeys) {
+      const row = this.activities.get(key);
+      if (row) {
+        map.set(key, {
+          id: key,
+          github_actor_id: row.github_actor_id,
+          github_username: row.github_username,
+          employee_id: row.employee_id,
+        });
+      }
+    }
+    return map;
+  }
+
+  async updateActivityAttribution(
+    id: string,
+    attribution: {
+      github_actor_id: number | null;
+      github_username: string | null;
+      employee_id: string | null;
+    },
+  ): Promise<void> {
+    const row = this.activities.get(id);
+    if (row) Object.assign(row, attribution);
+  }
+
   async applyInstallationEvent(
     payload: Record<string, unknown>,
   ): Promise<void> {

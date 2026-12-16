@@ -32,6 +32,19 @@ export interface ActivityInsertRow {
   metadata: Record<string, unknown>;
 }
 
+export interface ActivityAttribution {
+  id: string;
+  github_actor_id: number | null;
+  github_username: string | null;
+  employee_id: string | null;
+}
+
+export interface ActivityAttributionFields {
+  github_actor_id: number | null;
+  github_username: string | null;
+  employee_id: string | null;
+}
+
 export interface SyncRunInput {
   installationUuid: string | null;
   kind: "repositories" | "reconciliation" | "manual";
@@ -59,6 +72,13 @@ export interface GitHubStore {
   ): Promise<string | null>;
   upsertActivities(rows: ActivityInsertRow[]): Promise<number>;
   listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>>;
+  listActivityAttributions(
+    dedupeKeys: string[],
+  ): Promise<Map<string, ActivityAttribution>>;
+  updateActivityAttribution(
+    id: string,
+    attribution: ActivityAttributionFields,
+  ): Promise<void>;
   applyInstallationEvent(payload: Record<string, unknown>): Promise<void>;
   applyInstallationRepositoriesEvent(
     payload: Record<string, unknown>,
@@ -259,6 +279,38 @@ export class SupabaseGitHubStore implements GitHubStore {
       .select("id");
     if (error) throw new Error(error.message);
     return data?.length ?? 0;
+  }
+
+  async listActivityAttributions(
+    dedupeKeys: string[],
+  ): Promise<Map<string, ActivityAttribution>> {
+    const map = new Map<string, ActivityAttribution>();
+    if (dedupeKeys.length === 0) return map;
+    const { data, error } = await this.db
+      .from("github_activities")
+      .select("id, dedupe_key, github_actor_id, github_username, employee_id")
+      .in("dedupe_key", dedupeKeys);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      map.set(String(row.dedupe_key), {
+        id: String(row.id),
+        github_actor_id: row.github_actor_id,
+        github_username: row.github_username,
+        employee_id: row.employee_id,
+      });
+    }
+    return map;
+  }
+
+  async updateActivityAttribution(
+    id: string,
+    attribution: ActivityAttributionFields,
+  ): Promise<void> {
+    const { error } = await this.db
+      .from("github_activities")
+      .update(attribution)
+      .eq("id", id);
+    if (error) throw new Error(error.message);
   }
 
   async listExistingActivityKeys(dedupeKeys: string[]): Promise<Set<string>> {

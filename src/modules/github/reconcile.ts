@@ -10,6 +10,7 @@ export interface ReconcileOutcome {
   status: "succeeded" | "partial" | "failed";
   repositories: number;
   activities: number;
+  correctedActivities: number;
   errors: string[];
   runId: string | null;
 }
@@ -41,6 +42,7 @@ export async function reconcileInstallation(
 
   const errors: string[] = [];
   let activities = 0;
+  let correctedActivities = 0;
   let repoCount = 0;
 
   const sync = await syncInstallationRepositories(client, store, installation, {
@@ -51,7 +53,7 @@ export async function reconcileInstallation(
     errors.push(`Repository sync failed: ${sync.error}`);
   }
 
-  const windowDays = opts.windowDays ?? 7;
+  const windowDays = opts.windowDays ?? 30;
   const maxCommits = opts.maxCommitsPerRepo ?? MAX_COMMITS_PER_REPO;
   const now = opts.now ?? new Date();
   const sinceIso = new Date(
@@ -94,12 +96,11 @@ export async function reconcileInstallation(
             installation.githubInstallationId,
           ),
         );
-        const existingKeys = await store.listExistingActivityKeys(
+        const existing = await store.listActivityAttributions(
           drafts.map((d) => d.dedupeKey),
         );
         const rows: ActivityInsertRow[] = [];
         for (const draft of drafts) {
-          if (existingKeys.has(draft.dedupeKey)) continue;
           const hasActor =
             draft.githubActorId !== null && Boolean(draft.githubUsername);
           let employeeId: string | null = null;
@@ -119,6 +120,23 @@ export async function reconcileInstallation(
               );
             }
             employeeId = employeeCache.get(actorId) ?? null;
+          }
+          const existingRow = existing.get(draft.dedupeKey);
+          if (existingRow) {
+            if (
+              hasActor &&
+              (existingRow.github_actor_id !== draft.githubActorId ||
+                existingRow.github_username !== draft.githubUsername ||
+                existingRow.employee_id !== employeeId)
+            ) {
+              await store.updateActivityAttribution(existingRow.id, {
+                github_actor_id: draft.githubActorId,
+                github_username: draft.githubUsername,
+                employee_id: employeeId,
+              });
+              correctedActivities += 1;
+            }
+            continue;
           }
           rows.push({
             dedupe_key: draft.dedupeKey,
@@ -165,6 +183,7 @@ export async function reconcileInstallation(
   const stats = {
     repositories: repoCount,
     activities,
+    correctedActivities,
     errors: errors.length,
     windowDays,
   };
@@ -181,6 +200,7 @@ export async function reconcileInstallation(
     status,
     repositories: repoCount,
     activities,
+    correctedActivities,
     errors,
     runId,
   };
