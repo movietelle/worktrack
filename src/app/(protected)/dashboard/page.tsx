@@ -27,6 +27,7 @@ import {
   type AdjustmentListItem,
   getManagementDashboardData,
   getMyTodayAttendance,
+  getOrganizationSettings,
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
@@ -207,30 +208,17 @@ async function DashboardPageInner() {
   const now = new Date();
 
   const supabase = await createClient();
-  let orgName: string | null = null;
-  let timezone = "Asia/Manila";
+  const orgSettings = await getOrganizationSettings();
+  let orgName: string | null = orgSettings?.name ?? null;
+  let timezone = orgSettings?.timezone ?? "Asia/Manila";
   let activeEmployees: number | null = null;
 
-  if (supabase) {
-    const empCountQuery = canAccessManagement(profile)
-      ? supabase
-          .from(isAdmin(profile) ? "profiles" : "employee_directory")
-          .select("id", { count: "exact", head: true })
-          .eq("employment_status", "active")
-      : null;
-    const [{ data: org }, empCount] = await Promise.all([
-      supabase
-        .from("organization_settings")
-        .select("name, timezone")
-        .eq("id", 1)
-        .maybeSingle(),
-      empCountQuery,
-    ]);
-    if (org) {
-      orgName = org.name;
-      timezone = org.timezone;
-    }
-    activeEmployees = empCount?.count ?? null;
+  if (supabase && canAccessManagement(profile)) {
+    const { count } = await supabase
+      .from(isAdmin(profile) ? "profiles" : "employee_directory")
+      .select("id", { count: "exact", head: true })
+      .eq("employment_status", "active");
+    activeEmployees = count ?? null;
   }
 
   const displayName =

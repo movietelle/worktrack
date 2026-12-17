@@ -18,6 +18,7 @@ import type {
   AttendanceRecordRow,
 } from "@/types/database";
 import { attendanceErrorMessage } from "./errors";
+import { invalidateOrganizationSettingsCache } from "./organization-settings-cache";
 import { getOrganizationSettings, getOrganizationTimezone } from "./queries";
 import {
   acknowledgeAttendanceSchema,
@@ -192,6 +193,7 @@ export async function updateOrganizationWorkHoursAction(
     p_clock_in_early_minutes: parsed.data.clock_in_early_minutes,
   });
   if (error) return { error: attendanceErrorMessage(error) };
+  await invalidateOrganizationSettingsCache();
   revalidateAttendance();
   revalidatePath("/attendance/work-hours");
   return { success: "Work hours saved." };

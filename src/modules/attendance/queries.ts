@@ -7,6 +7,10 @@ import {
   summarizeTodayAttendance,
   type TodayAttendanceSnapshot,
 } from "./calculations";
+import {
+  getCachedOrganizationSettings,
+  setCachedOrganizationSettings,
+} from "./organization-settings-cache";
 import type {
   AttendanceAdjustmentRow,
   AttendanceBreakRow,
@@ -53,6 +57,9 @@ function mapOrganizationSettingsRow(data: {
 
 export const loadOrganizationSettings = cache(
   async (): Promise<OrganizationSettingsLoadResult> => {
+    const cached = await getCachedOrganizationSettings();
+    if (cached) return { ok: true, settings: cached };
+
     const supabase = await createClient();
     if (!supabase) return { ok: false, code: "unconfigured" };
     const { data, error } = await supabase
@@ -66,7 +73,9 @@ export const loadOrganizationSettings = cache(
       return { ok: false, code: "query_failed", detail: error.message };
     }
     if (!data) return { ok: false, code: "missing_row" };
-    return { ok: true, settings: mapOrganizationSettingsRow(data) };
+    const settings = mapOrganizationSettingsRow(data);
+    await setCachedOrganizationSettings(settings);
+    return { ok: true, settings };
   },
 );
 
