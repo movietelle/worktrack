@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import type { ProfileRow } from "@/types/database";
 import { buildInstallationUrl } from "./config";
@@ -44,26 +43,23 @@ export async function initiateGitHubInstallAction(): Promise<void> {
   const actor = await requireGitHubAdmin();
   if (!actor) redirect("/admin/github?github_error=forbidden");
 
-  const { config, store } = createGitHubServerDeps();
+  const { config, service, store } = createGitHubServerDeps();
   const { state, stateHash } = generateInstallState();
   const installUrl = buildInstallationUrl(state, config);
-  if (!store || !installUrl) {
+  if (!service || !store || !installUrl) {
     redirect("/admin/github?github_error=not_configured");
   }
 
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await store.createInstallState(stateHash, actor.id, expiresAt);
 
-  const service = createServiceClient();
-  if (service) {
-    await service.from("audit_logs").insert({
-      actor_id: actor.id,
-      action: "github.install_initiated",
-      entity_type: "github_installations",
-      entity_id: null,
-      metadata: {},
-    });
-  }
+  await service.from("audit_logs").insert({
+    actor_id: actor.id,
+    action: "github.install_initiated",
+    entity_type: "github_installations",
+    entity_id: null,
+    metadata: {},
+  });
   redirect(installUrl);
 }
 
