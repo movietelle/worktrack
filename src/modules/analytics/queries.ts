@@ -50,7 +50,33 @@ interface AnalyticsData {
 const RECORD_COLUMNS =
   "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at";
 
-const ROW_LIMIT = 10_000;
+/** PostgREST `max_rows` (see supabase/config.jsonc); fetch in pages to avoid silent truncation. */
+const POSTGREST_PAGE_SIZE = 1000;
+/** Safety cap for analytics scans (single-org internal app). */
+const ANALYTICS_MAX_ROWS = 100_000;
+
+type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
+
+async function fetchAllPages<TRow>(
+  fetchPage: (
+    from: number,
+    to: number,
+  ) => Promise<{ data: TRow[] | null; error: unknown }>,
+): Promise<TRow[]> {
+  const rows: TRow[] = [];
+  for (
+    let offset = 0;
+    offset < ANALYTICS_MAX_ROWS;
+    offset += POSTGREST_PAGE_SIZE
+  ) {
+    const to = offset + POSTGREST_PAGE_SIZE - 1;
+    const { data, error } = await fetchPage(offset, to);
+    if (error || !data?.length) break;
+    rows.push(...data);
+    if (data.length < POSTGREST_PAGE_SIZE) break;
+  }
+  return rows;
+}
 
 function emptyData(
   scope: "own" | "org",
@@ -120,41 +146,56 @@ export async function getAnalytics(
   const graphStartInstant = dayStartInstant(graphStartDate);
   const graphEndInstant = dayStartInstant(shiftWorkDate(todayWorkDate, 1));
 
-  let attendanceQuery = supabase
-    .from("attendance_records")
-    .select(RECORD_COLUMNS)
-    .gte("work_date", from)
-    .lte("work_date", to)
-    .order("work_date", { ascending: true })
-    .limit(ROW_LIMIT);
-  if (scope === "own") {
-    attendanceQuery = attendanceQuery.eq("employee_id", profile.id);
-  }
-
-  let gitHubQuery = supabase
-    .from("github_activities")
-    .select(
-      "activity_type, employee_id, occurred_at, github_repository_id, metadata",
-    )
-    .gte("occurred_at", startInstant)
-    .lt("occurred_at", endInstant)
-    .limit(ROW_LIMIT);
-  let graphQuery = supabase
-    .from("github_activities")
-    .select("occurred_at, activity_type")
-    .gte("occurred_at", graphStartInstant)
-    .lt("occurred_at", graphEndInstant)
-    .limit(ROW_LIMIT);
-  if (scope === "own") {
-    gitHubQuery = gitHubQuery.eq("employee_id", profile.id);
-    graphQuery = graphQuery.eq("employee_id", profile.id);
-  }
-
-  const [{ data: recordRows }, { data: activityRows }, { data: graphRows }] =
-    await Promise.all([attendanceQuery, gitHubQuery, graphQuery]);
+  const db = supabase as SupabaseClient;
+  const [recordRows, activityRows, graphRows] = await Promise.all([
+    fetchAllPages(async (pageFrom, pageTo) => {
+      let q = db
+        .from("attendance_records")
+        .select(RECORD_COLUMNS)
+        .gte("work_date", from)
+        .lte("work_date", to)
+        .order("work_date", { ascending: true })
+        .order("employee_id", { ascending: true })
+        .range(pageFrom, pageTo);
+      if (scope === "own") {
+        q = q.eq("employee_id", profile.id);
+      }
+      return q;
+    }),
+    fetchAllPages(async (pageFrom, pageTo) => {
+      let q = db
+        .from("github_activities")
+        .select(
+          "activity_type, employee_id, occurred_at, github_repository_id, metadata",
+        )
+        .gte("occurred_at", startInstant)
+        .lt("occurred_at", endInstant)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(pageFrom, pageTo);
+      if (scope === "own") {
+        q = q.eq("employee_id", profile.id);
+      }
+      return q;
+    }),
+    fetchAllPages(async (pageFrom, pageTo) => {
+      let q = db
+        .from("github_activities")
+        .select("occurred_at, activity_type")
+        .gte("occurred_at", graphStartInstant)
+        .lt("occurred_at", graphEndInstant)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(pageFrom, pageTo);
+      if (scope === "own") {
+        q = q.eq("employee_id", profile.id);
+      }
+      return q;
+    }),
+  ]);
 
   const records = await attachBreaks(
-    ((recordRows ?? []) as unknown as AttendanceRecordRow[]).map((r) => ({
+    (recordRows as unknown as AttendanceRecordRow[]).map((r) => ({
       ...r,
       breaks: [],
     })),
@@ -167,7 +208,7 @@ export async function getAnalytics(
     metadata: Record<string, unknown>;
   }
   const activities: GitHubActivityLike[] = (
-    (activityRows ?? []) as unknown as ActivityRow[]
+    activityRows as unknown as ActivityRow[]
   ).map((row) => ({
     activity_type: row.activity_type,
     employee_id: row.employee_id,
@@ -206,7 +247,7 @@ export async function getAnalytics(
 
   const contribution = buildContributionGrid(
     (
-      (graphRows ?? []) as unknown as Array<{
+      graphRows as unknown as Array<{
         occurred_at: string;
         activity_type: GitHubActivityLike["activity_type"];
       }>
