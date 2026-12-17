@@ -47,3 +47,7 @@ next-env.d.ts
 .claude
 .hallmark
 skills-lock.json
+
+# local agent / git tooling (machine-specific)
+.githooks/commit-msg
+.cursor/cli.json
