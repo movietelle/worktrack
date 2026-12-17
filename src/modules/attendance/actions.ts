@@ -303,6 +303,10 @@ export async function approveAdjustmentAction(
   const actor = await requireActiveActor();
   if (!actor)
     return { error: "Your session is not active. Please sign in again." };
+  if (!canAccessManagement(actor))
+    return {
+      error: "Only managers and administrators can review corrections.",
+    };
   const parsed = reviewAdjustmentSchema.safeParse({
     adjustment_id: formData.get("adjustment_id"),
     reviewer_comments: formData.get("reviewer_comments") ?? "",
@@ -352,6 +356,10 @@ export async function rejectAdjustmentAction(
   const actor = await requireActiveActor();
   if (!actor)
     return { error: "Your session is not active. Please sign in again." };
+  if (!canAccessManagement(actor))
+    return {
+      error: "Only managers and administrators can review corrections.",
+    };
   const parsed = reviewAdjustmentSchema.safeParse({
     adjustment_id: formData.get("adjustment_id"),
     reviewer_comments: formData.get("reviewer_comments") ?? "",
