@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BrandMark, CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { NavItem, NavList } from "./nav-list";
 
 export function MobileMenu({
@@ -14,19 +15,24 @@ export function MobileMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-paper px-4 py-3 md:hidden">
-        <p className="font-display text-base font-semibold text-ink">
-          WorkTrack
-        </p>
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-paper px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+        <div className="flex items-center gap-2.5">
+          <BrandMark className="h-6 w-6 shrink-0" aria-hidden />
+          <p className="font-display text-base font-semibold text-ink">
+            WorkTrack
+          </p>
+        </div>
         <Button
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="sm"
+          className="h-10 w-10 shrink-0 p-0"
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpen((v) => !v)}
         >
-          {menuOpen ? "Close" : "Menu"}
+          {menuOpen ? <CloseIcon /> : <MenuIcon />}
         </Button>
       </header>
       {menuOpen ? (

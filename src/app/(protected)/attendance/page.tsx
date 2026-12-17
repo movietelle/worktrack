@@ -192,14 +192,16 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
             {recent.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"
+                className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5"
               >
-                <div>
-                  <span className="font-medium text-ink">
-                    {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
-                  </span>{" "}
-                  <Badge>{attendanceStatusLabel(r.status)}</Badge>
-                  <span className="ml-2 text-muted">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-ink">
+                      {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
+                    </span>
+                    <Badge>{attendanceStatusLabel(r.status)}</Badge>
+                  </div>
+                  <p className="mt-1 text-muted">
                     {formatDateTimeInTimezone(r.clock_in_at, timezone, {
                       hour: "numeric",
                       minute: "2-digit",
@@ -211,9 +213,9 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                           minute: "2-digit",
                         })
                       : "—"}
-                  </span>
+                  </p>
                 </div>
-                <span className="text-ink-2">
+                <span className="shrink-0 font-medium text-ink-2 sm:font-normal">
                   Worked {formatDuration(workedMinutes(r, r.breaks, now))}
                 </span>
               </li>
@@ -227,9 +229,9 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
           <CardHeader title="Organization attendance" />
           <form
             method="get"
-            className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4"
+            className="flex flex-wrap items-end gap-3 border-b border-rule px-4 py-4 max-sm:flex-col max-sm:items-stretch sm:px-5"
           >
-            <div>
+            <div className="max-sm:w-full sm:min-w-[12rem] sm:max-w-xs">
               <Label htmlFor="m_search">Search</Label>
               <Input
                 id="m_search"
@@ -239,7 +241,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 defaultValue={get("m_search") ?? ""}
               />
             </div>
-            <div>
+            <div className="max-sm:w-full">
               <Label htmlFor="m_employee">Employee</Label>
               <Select
                 id="m_employee"
@@ -255,7 +257,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 ))}
               </Select>
             </div>
-            <div>
+            <div className="max-sm:w-full">
               <Label htmlFor="m_status">Status</Label>
               <Select
                 id="m_status"
@@ -269,7 +271,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 <option value="corrected">Corrected</option>
               </Select>
             </div>
-            <div>
+            <div className="max-sm:w-full">
               <Label htmlFor="m_from">From</Label>
               <Input
                 id="m_from"
@@ -279,7 +281,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 required
               />
             </div>
-            <div>
+            <div className="max-sm:w-full">
               <Label htmlFor="m_to">To</Label>
               <Input
                 id="m_to"
@@ -289,7 +291,11 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 required
               />
             </div>
-            <Button type="submit" variant="secondary">
+            <Button
+              type="submit"
+              variant="secondary"
+              className="max-sm:w-full sm:w-auto"
+            >
               Filter
             </Button>
           </form>
@@ -312,7 +318,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
                 currentEmployeeId={actor.id}
                 acknowledgerNames={employeeNames}
               />
-              <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+              <div className="flex flex-col gap-2 px-4 py-3 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <span>
                   Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total}{" "}
                   {mgmt.total === 1 ? "record" : "records"}

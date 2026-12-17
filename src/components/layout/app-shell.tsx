@@ -64,7 +64,7 @@ export function AppShell({
 
       <div className="flex-1">
         <MobileMenu navItems={navItems} userBlock={renderUserBlock()} />
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6">
           {children}
         </main>
       </div>

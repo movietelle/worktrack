@@ -80,8 +80,11 @@ async function AttendanceHistoryPageInner({
       </PageHeader>
 
       <Card>
-        <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
-          <div>
+        <form
+          method="get"
+          className="flex flex-wrap items-end gap-3 px-4 py-4 max-sm:flex-col max-sm:items-stretch sm:px-5"
+        >
+          <div className="max-sm:w-full">
             <Label htmlFor="from">From</Label>
             <Input
               id="from"
@@ -91,11 +94,15 @@ async function AttendanceHistoryPageInner({
               required
             />
           </div>
-          <div>
+          <div className="max-sm:w-full">
             <Label htmlFor="to">To</Label>
             <Input id="to" name="to" type="date" defaultValue={to} required />
           </div>
-          <Button type="submit" variant="secondary">
+          <Button
+            type="submit"
+            variant="secondary"
+            className="max-sm:w-full sm:w-auto"
+          >
             Filter
           </Button>
         </form>
@@ -115,7 +122,7 @@ async function AttendanceHistoryPageInner({
               asOf={now}
               showAcknowledgement
             />
-            <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+            <div className="flex flex-col gap-2 px-4 py-3 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <span>
                 Page {page} of {totalPages} · {result.total}{" "}
                 {result.total === 1 ? "record" : "records"}

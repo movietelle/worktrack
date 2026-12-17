@@ -163,6 +163,40 @@ export function UserIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function MenuIcon({ className = "h-5 w-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ className = "h-5 w-5", ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M5 5l10 10M15 5 5 15" />
+    </svg>
+  );
+}
+
 export function ArrowRightIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg
