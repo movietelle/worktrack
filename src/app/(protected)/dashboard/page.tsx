@@ -7,6 +7,7 @@ import {
   PageFallback,
   PageHeader,
 } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import {
@@ -17,11 +18,11 @@ import {
 import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import {
+  attendanceStatusLabel,
   formatDuration,
   getAttendancePhase,
   workedMinutes,
 } from "@/modules/attendance/calculations";
-import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   type AdjustmentListItem,
   getManagementDashboardData,
@@ -37,6 +38,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 export const instant = false;
 
 const PENDING_PREVIEW_LIMIT = 5;
+const TODAY_ATTENDANCE_PREVIEW_LIMIT = 5;
 
 const attendancePhaseLabel: Record<
   ReturnType<typeof getAttendancePhase>,
@@ -115,6 +117,49 @@ function PendingCorrectionRow({
         <span className="text-muted">Reason: </span>
         {a.reason}
       </p>
+    </li>
+  );
+}
+
+function TodayAttendanceRow({
+  record,
+  timezone,
+  employeeName,
+  now,
+}: {
+  record: AttendanceWithBreaks;
+  timezone: string;
+  employeeName: string;
+  now: Date;
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
+      <div className="min-w-0">
+        <p className="truncate font-medium text-ink">{employeeName}</p>
+        <p className="text-xs text-muted">
+          In{" "}
+          {formatDateTimeInTimezone(record.clock_in_at, timezone, {
+            hour: "numeric",
+            minute: "2-digit",
+          })}
+          {record.clock_out_at
+            ? ` · Out ${formatDateTimeInTimezone(
+                record.clock_out_at,
+                timezone,
+                {
+                  hour: "numeric",
+                  minute: "2-digit",
+                },
+              )}`
+            : null}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="text-xs text-muted tabular-nums">
+          {formatDuration(workedMinutes(record, record.breaks, now))}
+        </span>
+        <Badge>{attendanceStatusLabel(record.status)}</Badge>
+      </div>
     </li>
   );
 }
@@ -477,7 +522,13 @@ async function DashboardPageInner() {
       <Card>
         <CardHeader
           title="Today's attendance"
-          description="All employees today"
+          description={
+            mgmtData.todayRecords.length === 0
+              ? "Nobody has clocked in yet"
+              : `${mgmtData.todayRecords.length} ${
+                  mgmtData.todayRecords.length === 1 ? "record" : "records"
+                } today`
+          }
           action={
             <Link
               href="/attendance"
@@ -490,17 +541,27 @@ async function DashboardPageInner() {
         {mgmtData.todayRecords.length === 0 ? (
           <EmptyState title="Nobody has clocked in yet" />
         ) : (
-          <AttendanceTable
-            rows={mgmtData.todayRecords}
-            timezone={tz}
-            asOf={now}
-            showEmployee
-            employeeNames={employeeNames}
-            showAcknowledgement
-            canAcknowledge
-            currentEmployeeId={profile.id}
-            acknowledgerNames={employeeNames}
-          />
+          <>
+            <ul className="divide-y divide-rule">
+              {mgmtData.todayRecords
+                .slice(0, TODAY_ATTENDANCE_PREVIEW_LIMIT)
+                .map((record) => (
+                  <TodayAttendanceRow
+                    key={record.id}
+                    record={record}
+                    timezone={tz}
+                    employeeName={nameOf(record.employee_id)}
+                    now={now}
+                  />
+                ))}
+            </ul>
+            {mgmtData.todayRecords.length > TODAY_ATTENDANCE_PREVIEW_LIMIT ? (
+              <ViewAllLink
+                href="/attendance"
+                label={`View all ${mgmtData.todayRecords.length} records today`}
+              />
+            ) : null}
+          </>
         )}
       </Card>
     </div>
