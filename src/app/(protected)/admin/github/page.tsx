@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
@@ -16,7 +17,6 @@ import {
   initiateGitHubInstallAction,
   syncGitHubRepositoriesAction,
 } from "@/modules/github/actions";
-import { ActivityList } from "@/modules/github/components/activity-list";
 import {
   LinkIdentityForm,
   RepositorySyncToggleForm,
@@ -31,10 +31,8 @@ import {
 import {
   getGitHubOverview,
   listEmployeeGitHubLinks,
-  listGitHubIdentityLabels,
   listGitHubRepositories,
   listGitHubSyncRuns,
-  listRecentGitHubActivities,
   listRecentGitHubDeliveries,
   listUnmappedGitHubActors,
 } from "@/modules/github/queries";
@@ -116,7 +114,6 @@ async function GitHubAdminPageInner(props: {
   const [
     overview,
     repositories,
-    activities,
     deliveries,
     syncRuns,
     employeeLinks,
@@ -124,18 +121,11 @@ async function GitHubAdminPageInner(props: {
   ] = await Promise.all([
     getGitHubOverview(),
     listGitHubRepositories(),
-    listRecentGitHubActivities(25),
     isAdminUser ? listRecentGitHubDeliveries() : Promise.resolve([]),
     isAdminUser ? listGitHubSyncRuns() : Promise.resolve([]),
     isAdminUser ? listEmployeeGitHubLinks() : Promise.resolve([]),
     isAdminUser ? listUnmappedGitHubActors() : Promise.resolve([]),
   ]);
-
-  const employeeLabels = isAdminUser
-    ? new Map(employeeLinks.map((l) => [l.employeeId, l.employeeLabel]))
-    : await listGitHubIdentityLabels(
-        activities.flatMap((a) => (a.employee_id ? [a.employee_id] : [])),
-      );
 
   const installation = overview?.installation ?? null;
 
@@ -145,10 +135,17 @@ async function GitHubAdminPageInner(props: {
         title="GitHub integration"
         description={
           isAdminUser
-            ? "Connect the GitHub App, synchronize repositories, and monitor activity ingestion."
-            : "Organization-wide GitHub activity monitoring (read-only). Configuration requires an administrator."
+            ? "Connect the GitHub App, synchronize repositories, and monitor ingestion."
+            : "Installation and ingestion health (read-only). Configuration requires an administrator."
         }
-      />
+      >
+        <Link
+          href="/github/activity"
+          className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+        >
+          GitHub activity
+        </Link>
+      </PageHeader>
 
       {errorMessage ? <Alert tone="error">{errorMessage}</Alert> : null}
       {statusMessage ? <Alert tone="success">{statusMessage}</Alert> : null}
@@ -338,26 +335,6 @@ async function GitHubAdminPageInner(props: {
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader
-          title="Recent activity"
-          description="Normalized employee activity across the organization (managers/admins excluded). Unattributed rows need an identity link below."
-        />
-        {activities.length === 0 ? (
-          <EmptyState
-            title="No activity yet"
-            description="Pushes, pull requests, issues, reviews, comments, and releases appear here after the first webhook or reconciliation."
-          />
-        ) : (
-          <div className="max-h-96 overflow-y-auto">
-            <ActivityList
-              activities={activities}
-              employeeLabels={employeeLabels}
-            />
-          </div>
         )}
       </Card>
 
