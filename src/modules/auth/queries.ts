@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { isActive } from "@/lib/permissions/roles";
+import { hasCompletedOnboarding, isActive } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileRow } from "@/types/database";
 
@@ -11,7 +11,7 @@ type CurrentProfileResult =
       status: "configured" | "unauthenticated" | "missing_profile";
       profile: null;
     }
-  | { status: "active" | "inactive"; profile: ProfileRow };
+  | { status: "active" | "incomplete" | "inactive"; profile: ProfileRow };
 
 export const getCurrentProfile = cache(
   async (): Promise<CurrentProfileResult> => {
@@ -31,8 +31,15 @@ export const getCurrentProfile = cache(
 
     if (error || !profile) return { status: "missing_profile", profile: null };
 
+    // "incomplete" = active employment but blank first/last name. The
+    // protected layout sends these users to /onboarding, and every
+    // status === "active" guard blocks them from actions/queries meanwhile.
     return {
-      status: isActive(profile) ? "active" : "inactive",
+      status: !isActive(profile)
+        ? "inactive"
+        : hasCompletedOnboarding(profile)
+          ? "active"
+          : "incomplete",
       profile: profile as ProfileRow,
     };
   },

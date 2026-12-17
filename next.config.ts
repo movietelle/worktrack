@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 // Protected app routes (kept literal here because next.config.ts cannot
 // import from src/; keep in sync when adding routes).
 const noindexSources = [
+  "/onboarding",
   "/dashboard",
   "/employees",
   "/profile",

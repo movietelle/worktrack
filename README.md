@@ -31,7 +31,7 @@ Copy the `anon key` and `service_role key` from `supabase status` into `.env.loc
 
 ### Provisioning users
 
-Create accounts in Supabase Auth (Studio, Authentication, Users, or the service-role Admin API). The `on_auth_user_created` trigger creates a matching `profiles` row with role `employee`. Role data in user metadata is ignored.
+Create accounts in Supabase Auth (Studio, Authentication, Users, or the service-role Admin API). The `on_auth_user_created` trigger creates a matching `profiles` row with role `employee`. Role data in user metadata is ignored. If the trigger did not receive a first and last name (user metadata `first_name`/`last_name`), the profile starts nameless and the first sign-in redirects to `/onboarding`, where the employee must enter both names (phone optional) before any protected page or action is reachable.
 
 Bootstrap the first super admin in the SQL editor:
 

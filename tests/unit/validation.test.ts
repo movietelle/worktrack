@@ -33,6 +33,27 @@ describe("ownProfileUpdateSchema (employee self-service)", () => {
     expect(ownProfileUpdateSchema.safeParse(base).success).toBe(true);
   });
 
+  it("rejects blank or whitespace-only names (the onboarding gate)", () => {
+    expect(
+      ownProfileUpdateSchema.safeParse({ first_name: "", last_name: "Santos" })
+        .success,
+    ).toBe(false);
+    expect(
+      ownProfileUpdateSchema.safeParse({ first_name: "Ana", last_name: "  " })
+        .success,
+    ).toBe(false);
+  });
+
+  it("allows an omitted or blank phone, but requires both names", () => {
+    expect(
+      ownProfileUpdateSchema.safeParse({ ...base, phone: "" }).success,
+    ).toBe(true);
+    expect(
+      ownProfileUpdateSchema.safeParse({ ...base, phone: "09171234567" })
+        .success,
+    ).toBe(true);
+  });
+
   it.each([
     ["role", "admin"],
     ["employee_number", "EMP-00001"],

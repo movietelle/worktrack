@@ -104,3 +104,55 @@ export async function updateOwnProfileAction(
   revalidatePath("/", "layout");
   return { success: "Profile updated." };
 }
+
+/** First-run onboarding: like updateOwnProfileAction, but an "incomplete"
+ *  (active but nameless) profile may submit, and success lands on /dashboard. */
+export async function completeOnboardingAction(
+  _prevState: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const parsed = ownProfileUpdateSchema.safeParse({
+    first_name: formData.get("first_name"),
+    last_name: formData.get("last_name"),
+    phone: formData.get("phone") ?? "",
+  });
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return {
+      error: first
+        ? `${first.path.join(".")}: ${first.message}`
+        : "Invalid profile details.",
+    };
+  }
+
+  const current = await getCurrentProfile();
+  if (
+    !current.profile ||
+    (current.status !== "active" && current.status !== "incomplete")
+  ) {
+    return { error: "Your session is not active. Please sign in again." };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const v = parsed.data;
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      first_name: v.first_name,
+      last_name: v.last_name,
+      phone: v.phone?.trim() ? v.phone.trim() : null,
+      job_title: jobTitleForRole(current.profile.role),
+    })
+    .eq("id", current.profile.id);
+
+  if (error) {
+    return {
+      error: "Could not save your profile. Some fields may not be editable.",
+    };
+  }
+  revalidatePath("/profile");
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
+}

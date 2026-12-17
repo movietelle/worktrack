@@ -26,7 +26,12 @@ export interface GitHubActionState {
 
 async function requireGitHubAdmin(): Promise<ProfileRow | null> {
   const current = await getCurrentProfile();
-  if (!current.profile || !canConfigureGitHub(current.profile)) return null;
+  if (
+    !current.profile ||
+    current.status !== "active" ||
+    !canConfigureGitHub(current.profile)
+  )
+    return null;
   return current.profile;
 }
 

@@ -16,6 +16,9 @@ test("unauthenticated requests to protected routes redirect to /login", async ({
 
   await page.goto("/analytics");
   await expect(page).toHaveURL(/\/login/);
+
+  await page.goto("/onboarding");
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test("root redirects into the protected app (and thus to /login when signed out)", async ({

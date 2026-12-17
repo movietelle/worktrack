@@ -4,6 +4,7 @@ import {
   canAccessManagement,
   canActivate,
   canAdministrateProfile,
+  hasCompletedOnboarding,
   hasRoleAtLeast,
   isActive,
   isAdmin,
@@ -39,6 +40,34 @@ describe("role hierarchy", () => {
   it("management access starts at manager", () => {
     expect(canAccessManagement(profile("manager"))).toBe(true);
     expect(canAccessManagement(profile("employee"))).toBe(false);
+  });
+});
+
+describe("hasCompletedOnboarding", () => {
+  it("requires both first and last name to be non-blank", () => {
+    expect(
+      hasCompletedOnboarding({ first_name: "Ana", last_name: "Santos" }),
+    ).toBe(true);
+    expect(
+      hasCompletedOnboarding({ first_name: "", last_name: "Santos" }),
+    ).toBe(false);
+    expect(hasCompletedOnboarding({ first_name: "Ana", last_name: "" })).toBe(
+      false,
+    );
+    expect(hasCompletedOnboarding({ first_name: "", last_name: "" })).toBe(
+      false,
+    );
+  });
+
+  it("treats whitespace-only names as incomplete and handles nullish profiles", () => {
+    expect(
+      hasCompletedOnboarding({ first_name: "  ", last_name: "Santos" }),
+    ).toBe(false);
+    expect(
+      hasCompletedOnboarding({ first_name: "Ana", last_name: " \t" }),
+    ).toBe(false);
+    expect(hasCompletedOnboarding(null)).toBe(false);
+    expect(hasCompletedOnboarding(undefined)).toBe(false);
   });
 });
 

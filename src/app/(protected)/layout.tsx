@@ -78,6 +78,12 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
     );
   }
 
+  // Active but first/last name not set yet: finish onboarding first.
+  // (/onboarding lives outside this group, so this cannot loop.)
+  if (result.status === "incomplete") {
+    redirect("/onboarding");
+  }
+
   const profile = result.profile;
   return canAccessManagement(profile) ? (
     <ManagementLayout profile={profile}>{children}</ManagementLayout>
