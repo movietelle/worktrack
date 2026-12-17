@@ -18,8 +18,9 @@ describe("parseAnalyticsDateRange", () => {
   });
 
   it("clamps future end dates and inverted ranges", () => {
-    expect(parseAnalyticsDateRange({ from: "2026-07-01", to: "2026-12-31" }, today))
-      .toEqual({ from: "2026-05-17", to: today });
+    expect(
+      parseAnalyticsDateRange({ from: "2026-07-01", to: "2026-12-31" }, today),
+    ).toEqual({ from: "2026-05-17", to: today });
   });
 
   it("limits the inclusive span to 366 days", () => {

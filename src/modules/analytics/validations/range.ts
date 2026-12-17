@@ -3,9 +3,7 @@ import { shiftWorkDate } from "../calculations";
 
 export const MAX_ANALYTICS_RANGE_DAYS = 366;
 
-const workDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date");
+const workDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date");
 
 function coerceWorkDate(value: string | undefined, fallback: string): string {
   const parsed = workDateSchema.safeParse(value?.trim());

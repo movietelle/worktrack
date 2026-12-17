@@ -10,13 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
-import {
-  type DailyBucket,
-  shiftWorkDate,
-} from "@/modules/analytics/calculations";
-import { parseAnalyticsDateRange } from "@/modules/analytics/validations/range";
+import type { DailyBucket } from "@/modules/analytics/calculations";
 import { ContributionGraph } from "@/modules/analytics/components/contribution-graph";
 import { getAnalytics } from "@/modules/analytics/queries";
+import { parseAnalyticsDateRange } from "@/modules/analytics/validations/range";
 import { formatDuration } from "@/modules/attendance/calculations";
 import { getOrganizationTimezone } from "@/modules/attendance/queries";
 
