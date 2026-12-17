@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
+import { canAccessManagement } from "@/lib/permissions/roles";
 import type { DailyBucket } from "@/modules/analytics/calculations";
 import { ContributionGraph } from "@/modules/analytics/components/contribution-graph";
 import { getAnalytics } from "@/modules/analytics/queries";
@@ -117,52 +118,51 @@ function DailyChart({
   );
 }
 
-async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
-  await io();
-  const params = await searchParams;
-  await requireActiveProfileOrRedirect();
-  const timezone = await getOrganizationTimezone();
-  const today = todayInTimezone(timezone);
-  const { from, to } = parseAnalyticsDateRange(params, today);
+function AnalyticsDataFallback() {
+  return (
+    <>
+      <Card>
+        <CardHeader title="Worked hours by day" description="Loading…" />
+        <CardBody>
+          <div className="h-44 animate-pulse rounded-input bg-paper-2" />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Contribution graph" description="Loading…" />
+        <CardBody>
+          <div className="h-32 animate-pulse rounded-input bg-paper-2" />
+        </CardBody>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardBody>
+            <div className="h-36 animate-pulse rounded-input bg-paper-2" />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <div className="h-36 animate-pulse rounded-input bg-paper-2" />
+          </CardBody>
+        </Card>
+      </div>
+    </>
+  );
+}
 
+async function AnalyticsDataContent({
+  from,
+  to,
+}: {
+  from: string;
+  to: string;
+}) {
   const data = await getAnalytics(from, to);
   if (!data) redirect("/login");
 
   const { attendance, gitHub } = data;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Analytics"
-        description={
-          data.scope === "org"
-            ? `Organization-wide activity from ${from} to ${to} (${timezone}).`
-            : `Your activity from ${from} to ${to} (${timezone}).`
-        }
-      />
-
-      <Card>
-        <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
-          <div>
-            <Label htmlFor="from">From</Label>
-            <Input
-              id="from"
-              name="from"
-              type="date"
-              defaultValue={from}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="to">To</Label>
-            <Input id="to" name="to" type="date" defaultValue={to} required />
-          </div>
-          <Button type="submit" variant="secondary">
-            Filter
-          </Button>
-        </form>
-      </Card>
-
+    <>
       <Card>
         <CardHeader
           title="Worked hours by day"
@@ -393,6 +393,55 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
           )}
         </Card>
       ) : null}
+    </>
+  );
+}
+
+async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
+  await io();
+  const params = await searchParams;
+  const profile = await requireActiveProfileOrRedirect();
+  const timezone = await getOrganizationTimezone();
+  const today = todayInTimezone(timezone);
+  const { from, to } = parseAnalyticsDateRange(params, today);
+  const orgScope = canAccessManagement(profile);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Analytics"
+        description={
+          orgScope
+            ? `Organization-wide activity from ${from} to ${to} (${timezone}).`
+            : `Your activity from ${from} to ${to} (${timezone}).`
+        }
+      />
+
+      <Card>
+        <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
+          <div>
+            <Label htmlFor="from">From</Label>
+            <Input
+              id="from"
+              name="from"
+              type="date"
+              defaultValue={from}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="to">To</Label>
+            <Input id="to" name="to" type="date" defaultValue={to} required />
+          </div>
+          <Button type="submit" variant="secondary">
+            Filter
+          </Button>
+        </form>
+      </Card>
+
+      <Suspense key={`${from}-${to}`} fallback={<AnalyticsDataFallback />}>
+        <AnalyticsDataContent from={from} to={to} />
+      </Suspense>
     </div>
   );
 }
