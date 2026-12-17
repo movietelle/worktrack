@@ -6,6 +6,7 @@ import {
   EmptyState,
   PageFallback,
   PageHeader,
+  Skeleton,
 } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -43,18 +44,27 @@ export default function AttendanceHistoryPage(
   );
 }
 
-async function AttendanceHistoryPageInner({
-  searchParams,
-}: AttendanceHistoryPageProps) {
+function HistoryTableFallback() {
+  return (
+    <Card>
+      <Skeleton className="mx-5 mb-5 h-48 w-auto max-w-full" />
+    </Card>
+  );
+}
+
+async function AttendanceHistoryTableSection({
+  from,
+  to,
+  page,
+  timezone,
+}: {
+  from: string;
+  to: string;
+  page: number;
+  timezone: string;
+}) {
   await io();
   const now = new Date();
-  const params = await searchParams;
-  const timezone = await getOrganizationTimezone();
-  const today = todayInTimezone(timezone);
-  const to = params.to ?? today;
-  const from = params.from ?? shiftDate(today, -29);
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-
   const result = await listMyAttendancePage({
     from,
     to,
@@ -64,6 +74,63 @@ async function AttendanceHistoryPageInner({
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
   const qs = (p: number) =>
     `/attendance/history?from=${from}&to=${to}&page=${p}`;
+
+  return (
+    <Card>
+      {result.items.length === 0 ? (
+        <EmptyState
+          title="No records in this range"
+          description={`No attendance between ${from} and ${to}. Try a wider range.`}
+        />
+      ) : (
+        <>
+          <AttendanceTable
+            rows={result.items}
+            timezone={timezone}
+            asOf={now}
+            showAcknowledgement
+          />
+          <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+            <span>
+              Page {page} of {totalPages} · {result.total}{" "}
+              {result.total === 1 ? "record" : "records"}
+            </span>
+            <span className="flex gap-2">
+              {page > 1 ? (
+                <Link
+                  href={qs(page - 1)}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  Previous
+                </Link>
+              ) : null}
+              {page < totalPages ? (
+                <Link
+                  href={qs(page + 1)}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  Next
+                </Link>
+              ) : null}
+            </span>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+async function AttendanceHistoryPageInner({
+  searchParams,
+}: AttendanceHistoryPageProps) {
+  await io();
+  const params = await searchParams;
+  const timezone = await getOrganizationTimezone();
+  const today = todayInTimezone(timezone);
+  const to = params.to ?? today;
+  const from = params.from ?? shiftDate(today, -29);
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const tableKey = `${from}|${to}|${page}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,47 +175,14 @@ async function AttendanceHistoryPageInner({
         </form>
       </Card>
 
-      <Card>
-        {result.items.length === 0 ? (
-          <EmptyState
-            title="No records in this range"
-            description={`No attendance between ${from} and ${to}. Try a wider range.`}
-          />
-        ) : (
-          <>
-            <AttendanceTable
-              rows={result.items}
-              timezone={timezone}
-              asOf={now}
-              showAcknowledgement
-            />
-            <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
-              <span>
-                Page {page} of {totalPages} · {result.total}{" "}
-                {result.total === 1 ? "record" : "records"}
-              </span>
-              <span className="flex gap-2">
-                {page > 1 ? (
-                  <Link
-                    href={qs(page - 1)}
-                    className="font-medium underline-offset-4 hover:underline"
-                  >
-                    Previous
-                  </Link>
-                ) : null}
-                {page < totalPages ? (
-                  <Link
-                    href={qs(page + 1)}
-                    className="font-medium underline-offset-4 hover:underline"
-                  >
-                    Next
-                  </Link>
-                ) : null}
-              </span>
-            </div>
-          </>
-        )}
-      </Card>
+      <Suspense key={tableKey} fallback={<HistoryTableFallback />}>
+        <AttendanceHistoryTableSection
+          from={from}
+          to={to}
+          page={page}
+          timezone={timezone}
+        />
+      </Suspense>
     </div>
   );
 }
