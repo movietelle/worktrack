@@ -85,7 +85,7 @@ RLS is on for all three tables, with SELECT-only grants for authenticated users.
 
 ## GitHub integration
 
-Routes: `/admin/github` (admins configure; managers get read-only monitoring) and `/github/activity` (employees see their own attributed activity; managers and admins see all).
+Routes: `/github/activity` (commit feed — employees see their own; managers and admins see all) and `/admin/github` (connection health and delivery logs for managers; install, sync, and identity mapping for admins). Both appear in the sidebar for managers and admins.
 
 GitHub access is through a GitHub App only. App JWTs and installation tokens are minted server-side in `src/modules/github/`. No PATs, no GitHub OAuth, no GitHub secrets in the browser. Webhooks land in normalized tables with stable dedupe keys, so the UI never depends on raw payloads. Employees are linked to GitHub identities by immutable GitHub user ID, by an admin, never by email.
 
