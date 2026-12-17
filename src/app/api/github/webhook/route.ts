@@ -26,7 +26,12 @@ export async function POST(request: Request) {
       store,
       scheduleProcessing: (delivery) => {
         after(async () => {
-          await processDelivery(delivery, store).catch(() => undefined);
+          await processDelivery(delivery, store).catch((error) => {
+            console.error(
+              `GitHub webhook delivery processing failed (${delivery.deliveryId})`,
+              error,
+            );
+          });
         });
       },
     },
