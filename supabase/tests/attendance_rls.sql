@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(59);
+select plan(61);
 
 -- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -17,7 +17,8 @@ values
   ('10000000-0000-0000-0000-000000000005', 'other@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000006', 'inactive@worktrack.test', '', now(), '{}'::jsonb),
   ('10000000-0000-0000-0000-000000000007', 'suspended@worktrack.test', '', now(), '{}'::jsonb),
-  ('10000000-0000-0000-0000-000000000008', 'late@worktrack.test', '', now(), '{}'::jsonb)
+  ('10000000-0000-0000-0000-000000000008', 'late@worktrack.test', '', now(), '{}'::jsonb),
+  ('10000000-0000-0000-0000-000000000009', 'new@worktrack.test', '', now(), '{}'::jsonb)
 on conflict (id) do nothing;
 
 insert into public.profiles (id, employee_number, email, first_name, last_name, role, employment_status)
@@ -29,8 +30,10 @@ values
   ('10000000-0000-0000-0000-000000000005', 'EMP-91005', 'other@worktrack.test', 'Oct', 'Other', 'employee', 'active'),
   ('10000000-0000-0000-0000-000000000006', 'EMP-91006', 'inactive@worktrack.test', 'Ina', 'Ctive', 'employee', 'inactive'),
   ('10000000-0000-0000-0000-000000000007', 'EMP-91007', 'suspended@worktrack.test', 'Sus', 'Pended', 'employee', 'suspended'),
-  ('10000000-0000-0000-0000-000000000008', 'EMP-91008', 'late@worktrack.test', 'Lou', 'Late', 'employee', 'active')
-on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status;
+  ('10000000-0000-0000-0000-000000000008', 'EMP-91008', 'late@worktrack.test', 'Lou', 'Late', 'employee', 'active'),
+  ('10000000-0000-0000-0000-000000000009', 'EMP-91009', 'new@worktrack.test', '', '', 'employee', 'active')
+on conflict (id) do update set role = excluded.role, employment_status = excluded.employment_status,
+  first_name = excluded.first_name, last_name = excluded.last_name;
 
 insert into public.organization_settings (id, name, timezone)
 values (1, 'WorkTrack Test Org', 'Asia/Manila')
@@ -269,6 +272,14 @@ select throws_ok(
   $$ select public.request_attendance_adjustment(
        gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
   '42501', null, 'suspended employee cannot request attendance correction');
+
+-- incomplete onboarding (active but blank name)
+select pg_temp.act_as('10000000-0000-0000-0000-000000000009');
+select throws_ok($$ select public.clock_in() $$, '42501', null, 'incomplete profile cannot clock in');
+select throws_ok(
+  $$ select public.request_attendance_adjustment(
+       gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
+  '42501', null, 'incomplete profile cannot request attendance correction');
 
 select * from finish();
 rollback;
