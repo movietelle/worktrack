@@ -5,6 +5,7 @@ import {
   EmptyState,
   PageFallback,
   PageHeader,
+  Skeleton,
 } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -24,6 +25,7 @@ import {
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
+import type { ProfileRow } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "Attendance Corrections",
@@ -106,6 +108,15 @@ function AdjustmentRow({
   );
 }
 
+function AdjustmentsCardFallback({ title }: { title: string }) {
+  return (
+    <Card>
+      <CardHeader title={title} />
+      <Skeleton className="mx-5 mb-5 h-32 w-auto max-w-full" />
+    </Card>
+  );
+}
+
 type AttendanceAdjustmentsPageProps = {
   searchParams: Promise<{ attendance?: string | string[] }>;
 };
@@ -117,6 +128,162 @@ export default function AttendanceAdjustmentsPage(
     <Suspense fallback={<PageFallback />}>
       <AttendanceAdjustmentsPageInner {...props} />
     </Suspense>
+  );
+}
+
+async function CorrectionRequestSection({
+  timezone,
+  initialAttendanceId,
+}: {
+  timezone: string;
+  initialAttendanceId?: string;
+}) {
+  await io();
+  const today = todayInTimezone(timezone);
+  const recentRecords = await listMyAttendancePage({
+    from: shiftDate(today, -90),
+    to: today,
+    page: 1,
+    pageSize: 30,
+  });
+
+  return (
+    <Card>
+      <CardHeader
+        title="Request a correction"
+        description="The original times stay in the record history when a correction is approved."
+      />
+      <CardBody>
+        {recentRecords.items.length === 0 ? (
+          <EmptyState
+            title="No attendance records yet"
+            description="Corrections become available once you have clock records."
+          />
+        ) : (
+          <CorrectionRequestForm
+            initialAttendanceId={initialAttendanceId}
+            records={recentRecords.items.map((r) => ({
+              id: r.id,
+              employee_id: r.employee_id,
+              work_date: r.work_date,
+              clock_in_at: r.clock_in_at,
+              clock_out_at: r.clock_out_at,
+              status: r.status,
+              acknowledged_by: r.acknowledged_by,
+              acknowledged_at: r.acknowledged_at,
+              clock_in_method: r.clock_in_method,
+              clock_out_method: r.clock_out_method,
+              notes: r.notes,
+              created_at: r.created_at,
+              updated_at: r.updated_at,
+            }))}
+            timezone={timezone}
+          />
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+async function MyAdjustmentsSection({
+  actor,
+  timezone,
+}: {
+  actor: ProfileRow;
+  timezone: string;
+}) {
+  await io();
+  const mine = await listMyAdjustments();
+
+  return (
+    <Card>
+      <CardHeader title="My correction requests" />
+      {mine.length === 0 ? (
+        <EmptyState
+          title="No requests yet"
+          description="Submitted requests and their review status will appear here."
+        />
+      ) : (
+        <ul className="divide-y divide-rule">
+          {mine.map((item) => (
+            <AdjustmentRow
+              key={item.adjustment.id}
+              item={item}
+              timezone={timezone}
+              currentUserId={actor.id}
+              showReview={false}
+            />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+async function ManagementReviewSection({
+  actor,
+  timezone,
+}: {
+  actor: ProfileRow;
+  timezone: string;
+}) {
+  await io();
+  const reviewable = await listReviewableAdjustments();
+  const pendingReview = reviewable.filter(
+    (i) => i.adjustment.status === "pending",
+  );
+  const reviewedHistory = reviewable.filter(
+    (i) => i.adjustment.status !== "pending",
+  );
+
+  return (
+    <>
+      <Card>
+        <CardHeader
+          title="Pending review"
+          description="Organization-wide requests awaiting review by a manager or administrator."
+        />
+        {pendingReview.length === 0 ? (
+          <EmptyState
+            title="Nothing pending"
+            description="No correction requests are waiting for review in your scope."
+          />
+        ) : (
+          <ul className="divide-y divide-rule">
+            {pendingReview.map((item) => (
+              <AdjustmentRow
+                key={item.adjustment.id}
+                item={item}
+                timezone={timezone}
+                currentUserId={actor.id}
+                showReview
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <CardHeader title="Reviewed" />
+        {reviewedHistory.length === 0 ? (
+          <EmptyState
+            title="No reviewed requests"
+            description="Approved and rejected requests will appear here."
+          />
+        ) : (
+          <ul className="divide-y divide-rule">
+            {reviewedHistory.map((item) => (
+              <AdjustmentRow
+                key={item.adjustment.id}
+                item={item}
+                timezone={timezone}
+                currentUserId={actor.id}
+                showReview={false}
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -135,25 +302,6 @@ async function AttendanceAdjustmentsPageInner({
   ]);
   const isManagement = canAccessManagement(actor);
 
-  const today = todayInTimezone(timezone);
-  const [mine, reviewable, recentRecords] = await Promise.all([
-    listMyAdjustments(),
-    isManagement ? listReviewableAdjustments() : Promise.resolve([]),
-    listMyAttendancePage({
-      from: shiftDate(today, -90),
-      to: today,
-      page: 1,
-      pageSize: 30,
-    }),
-  ]);
-
-  const pendingReview = reviewable.filter(
-    (i) => i.adjustment.status === "pending",
-  );
-  const reviewedHistory = reviewable.filter(
-    (i) => i.adjustment.status !== "pending",
-  );
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -161,111 +309,32 @@ async function AttendanceAdjustmentsPageInner({
         description="Request a correction, or review pending requests."
       />
 
-      <Card>
-        <CardHeader
-          title="Request a correction"
-          description="The original times stay in the record history when a correction is approved."
+      <Suspense
+        fallback={<AdjustmentsCardFallback title="Request a correction" />}
+      >
+        <CorrectionRequestSection
+          timezone={timezone}
+          initialAttendanceId={initialAttendanceId}
         />
-        <CardBody>
-          {recentRecords.items.length === 0 ? (
-            <EmptyState
-              title="No attendance records yet"
-              description="Corrections become available once you have clock records."
-            />
-          ) : (
-            <CorrectionRequestForm
-              initialAttendanceId={initialAttendanceId}
-              records={recentRecords.items.map((r) => ({
-                id: r.id,
-                employee_id: r.employee_id,
-                work_date: r.work_date,
-                clock_in_at: r.clock_in_at,
-                clock_out_at: r.clock_out_at,
-                status: r.status,
-                acknowledged_by: r.acknowledged_by,
-                acknowledged_at: r.acknowledged_at,
-                clock_in_method: r.clock_in_method,
-                clock_out_method: r.clock_out_method,
-                notes: r.notes,
-                created_at: r.created_at,
-                updated_at: r.updated_at,
-              }))}
-              timezone={timezone}
-            />
-          )}
-        </CardBody>
-      </Card>
+      </Suspense>
 
-      <Card>
-        <CardHeader title="My correction requests" />
-        {mine.length === 0 ? (
-          <EmptyState
-            title="No requests yet"
-            description="Submitted requests and their review status will appear here."
-          />
-        ) : (
-          <ul className="divide-y divide-rule">
-            {mine.map((item) => (
-              <AdjustmentRow
-                key={item.adjustment.id}
-                item={item}
-                timezone={timezone}
-                currentUserId={actor.id}
-                showReview={false}
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
+      <Suspense
+        fallback={<AdjustmentsCardFallback title="My correction requests" />}
+      >
+        <MyAdjustmentsSection actor={actor} timezone={timezone} />
+      </Suspense>
 
       {isManagement ? (
-        <>
-          <Card>
-            <CardHeader
-              title="Pending review"
-              description="Organization-wide requests awaiting review by a manager or administrator."
-            />
-            {pendingReview.length === 0 ? (
-              <EmptyState
-                title="Nothing pending"
-                description="No correction requests are waiting for review in your scope."
-              />
-            ) : (
-              <ul className="divide-y divide-rule">
-                {pendingReview.map((item) => (
-                  <AdjustmentRow
-                    key={item.adjustment.id}
-                    item={item}
-                    timezone={timezone}
-                    currentUserId={actor.id}
-                    showReview
-                  />
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card>
-            <CardHeader title="Reviewed" />
-            {reviewedHistory.length === 0 ? (
-              <EmptyState
-                title="No reviewed requests"
-                description="Approved and rejected requests will appear here."
-              />
-            ) : (
-              <ul className="divide-y divide-rule">
-                {reviewedHistory.map((item) => (
-                  <AdjustmentRow
-                    key={item.adjustment.id}
-                    item={item}
-                    timezone={timezone}
-                    currentUserId={actor.id}
-                    showReview={false}
-                  />
-                ))}
-              </ul>
-            )}
-          </Card>
-        </>
+        <Suspense
+          fallback={
+            <>
+              <AdjustmentsCardFallback title="Pending review" />
+              <AdjustmentsCardFallback title="Reviewed" />
+            </>
+          }
+        >
+          <ManagementReviewSection actor={actor} timezone={timezone} />
+        </Suspense>
       ) : null}
     </div>
   );
