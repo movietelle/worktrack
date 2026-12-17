@@ -10,7 +10,11 @@ import {
 import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
+import {
+  formatDate,
+  formatDateTimeInTimezone,
+  todayInTimezone,
+} from "@/lib/dates/timezone";
 import {
   canAccessManagement,
   employmentStatusLabel,
@@ -189,7 +193,12 @@ async function DashboardPageInner() {
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.email;
 
-  const headerDescription = [orgName, timezone].filter(Boolean).join(" · ");
+  const todayLabel = formatDate(
+    `${todayInTimezone(timezone)}T12:00:00Z`,
+    timezone,
+  );
+  const headerDescription =
+    isManagement && orgName ? `${orgName} · ${todayLabel}` : todayLabel;
 
   const accountRows: Array<[string, string]> = [
     ["Employee number", profile.employee_number],
@@ -256,7 +265,7 @@ async function DashboardPageInner() {
 
   const quickActionsCard = (
     <Card>
-      <CardHeader title="Attendance" description="Quick actions" />
+      <CardHeader title="Attendance" />
       <ul className="divide-y divide-rule">
         {attendanceLinks.map((link) => (
           <li key={link.href}>
@@ -335,7 +344,7 @@ async function DashboardPageInner() {
 
       <Card>
         <CardHeader
-          title="Today at a glance"
+          title="Today"
           description={formatDate(`${mgmtData.todayWorkDate}T12:00:00Z`, tz)}
         />
         <CardBody>
@@ -375,10 +384,7 @@ async function DashboardPageInner() {
             }
           />
           {pending.length === 0 ? (
-            <EmptyState
-              title="Nothing pending"
-              description="No pending correction requests."
-            />
+            <EmptyState title="Nothing pending" />
           ) : (
             <>
               {ownPending > 0 ? (
@@ -434,10 +440,7 @@ async function DashboardPageInner() {
             }
           />
           {unacknowledged.items.length === 0 ? (
-            <EmptyState
-              title="All caught up"
-              description="Unacknowledged completed days list here."
-            />
+            <EmptyState title="All caught up" />
           ) : (
             <>
               <ul className="divide-y divide-rule">
@@ -519,10 +522,7 @@ async function DashboardPageInner() {
           }
         />
         {mgmtData.todayRecords.length === 0 ? (
-          <EmptyState
-            title="Nobody has clocked in yet"
-            description="No clock-ins yet today."
-          />
+          <EmptyState title="Nobody has clocked in yet" />
         ) : (
           <AttendanceTable
             rows={mgmtData.todayRecords}

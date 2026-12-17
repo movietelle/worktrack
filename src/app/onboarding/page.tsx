@@ -50,16 +50,22 @@ async function OnboardingContent() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-2 px-4 py-10">
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandMark className="mb-3 h-10 w-10" />
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Complete your profile
+            WorkTrack
           </h1>
+          <p className="mt-1 text-xs text-muted">
+            Attendance &amp; Daily Time Record
+          </p>
         </div>
 
         <Card>
-          <CardHeader title="Your details" description={profile.email} />
+          <CardHeader
+            title="Your name"
+            description={`Signed in as ${profile.email}`}
+          />
           <CardBody className="flex flex-col gap-5">
             <OnboardingForm profile={profile} />
             <div className="border-t border-rule pt-4">
