@@ -20,7 +20,6 @@ import {
   formatDuration,
   workedMinutes,
 } from "@/modules/attendance/calculations";
-import { AcknowledgeButton } from "@/modules/attendance/components/acknowledge-button";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   type AdjustmentListItem,
@@ -119,15 +118,12 @@ function UnacknowledgedRow({
   now: Date;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-ink">{employeeName}</p>
-        <p className="text-xs text-muted">
-          {formatDate(`${record.work_date}T12:00:00Z`, timezone)} · Worked{" "}
-          {formatDuration(workedMinutes(record, record.breaks, now))}
-        </p>
-      </div>
-      <AcknowledgeButton attendanceId={record.id} />
+    <li className="px-5 py-3.5">
+      <p className="truncate text-sm font-medium text-ink">{employeeName}</p>
+      <p className="text-xs text-muted">
+        {formatDate(`${record.work_date}T12:00:00Z`, timezone)} · Worked{" "}
+        {formatDuration(workedMinutes(record, record.breaks, now))}
+      </p>
     </li>
   );
 }
