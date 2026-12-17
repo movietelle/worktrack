@@ -14,6 +14,7 @@ import {
   type DailyBucket,
   shiftWorkDate,
 } from "@/modules/analytics/calculations";
+import { parseAnalyticsDateRange } from "@/modules/analytics/validations/range";
 import { ContributionGraph } from "@/modules/analytics/components/contribution-graph";
 import { getAnalytics } from "@/modules/analytics/queries";
 import { formatDuration } from "@/modules/attendance/calculations";
@@ -122,8 +123,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
   const params = await searchParams;
   const timezone = await getOrganizationTimezone();
   const today = todayInTimezone(timezone);
-  const to = params.to ?? today;
-  const from = params.from ?? shiftWorkDate(today, -29);
+  const { from, to } = parseAnalyticsDateRange(params, today);
 
   const data = await getAnalytics(from, to);
   if (!data) return null;
