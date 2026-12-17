@@ -146,22 +146,17 @@ export function AttendancePanel({
           {!clockInAllowed && hours ? (
             <Alert tone="info">{clockInTooEarlyMessage(hours)}</Alert>
           ) : null}
-          <form action={inAction} className="w-full sm:w-auto">
-            <Button
-              type="submit"
-              disabled={inPending || !clockInAllowed}
-              className="w-full sm:w-auto"
-            >
+          <form action={inAction}>
+            <Button type="submit" disabled={inPending || !clockInAllowed}>
               {inPending ? "Clocking in…" : "Clock in"}
             </Button>
           </form>
         </div>
       ) : null}
       {phase === "in_progress" ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="flex flex-wrap gap-2">
           <form
             action={outAction}
-            className="w-full sm:w-auto"
             onSubmit={(event) => {
               if (
                 hours &&
@@ -172,19 +167,11 @@ export function AttendancePanel({
               }
             }}
           >
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={outPending}
-              className="w-full sm:w-auto"
-            >
+            <Button type="submit" variant="secondary" disabled={outPending}>
               {outPending ? "Clocking out…" : "Clock out"}
             </Button>
           </form>
-          <form
-            action={breakStartAction}
-            className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center"
-          >
+          <form action={breakStartAction} className="flex items-center gap-2">
             <label htmlFor="break-type" className="sr-only">
               Break type
             </label>
@@ -192,7 +179,7 @@ export function AttendancePanel({
               id="break-type"
               name="break_type"
               defaultValue="break"
-              className="h-10 w-full rounded-input border border-muted bg-paper px-2 text-sm sm:w-auto"
+              className="h-10 rounded-input border border-muted bg-paper px-2 text-sm"
             >
               <option value="break">Break</option>
               <option value="lunch">Lunch</option>
@@ -202,7 +189,6 @@ export function AttendancePanel({
               type="submit"
               variant="secondary"
               disabled={breakStartPending}
-              className="w-full sm:w-auto"
             >
               {breakStartPending ? "Starting…" : "Start break"}
             </Button>
@@ -210,13 +196,9 @@ export function AttendancePanel({
         </div>
       ) : null}
       {phase === "on_break" ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <form action={breakEndAction} className="w-full sm:w-auto">
-            <Button
-              type="submit"
-              disabled={breakEndPending}
-              className="w-full sm:w-auto"
-            >
+        <div className="flex flex-wrap gap-2">
+          <form action={breakEndAction}>
+            <Button type="submit" disabled={breakEndPending}>
               {breakEndPending ? "Ending…" : "End break"}
             </Button>
           </form>
@@ -230,21 +212,17 @@ export function AttendancePanel({
             for today will mark that day as incomplete — you can still request a
             correction for it afterwards.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap items-center gap-2">
             {record.work_date < todayWorkDate ? (
-              <form action={inAction} className="w-full sm:w-auto">
-                <Button
-                  type="submit"
-                  disabled={inPending}
-                  className="w-full sm:w-auto"
-                >
+              <form action={inAction}>
+                <Button type="submit" disabled={inPending}>
                   {inPending ? "Clocking in…" : "Clock in for today"}
                 </Button>
               </form>
             ) : null}
             <Link
               href={`/attendance/adjustments?attendance=${record.id}`}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-input border border-rule-2 bg-paper px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-[var(--dur-micro)] hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:w-auto"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-input border border-rule-2 bg-paper px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-[var(--dur-micro)] hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Request correction
             </Link>

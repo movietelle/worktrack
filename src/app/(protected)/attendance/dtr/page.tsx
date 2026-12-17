@@ -167,10 +167,10 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
       <Card>
         <form
           method="get"
-          className="flex flex-wrap items-end gap-3 px-4 py-4 max-sm:flex-col max-sm:items-stretch sm:px-5"
+          className="flex flex-wrap items-end gap-3 px-5 py-4 max-sm:flex-col max-sm:items-stretch"
         >
           {isManagement ? (
-            <div className="max-sm:w-full">
+            <div>
               <Label htmlFor="employee_id">Employee</Label>
               <Select
                 id="employee_id"
@@ -186,7 +186,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
               </Select>
             </div>
           ) : null}
-          <div className="max-sm:w-full">
+          <div>
             <Label htmlFor="month">Month</Label>
             <Select id="month" name="month" defaultValue={String(month)}>
               {MONTHS.map((name, i) => (
@@ -196,7 +196,7 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
               ))}
             </Select>
           </div>
-          <div className="max-sm:w-full">
+          <div>
             <Label htmlFor="year">Year</Label>
             <Input
               id="year"

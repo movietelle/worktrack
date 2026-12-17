@@ -70,7 +70,7 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 
 - `src/app/(protected)/` — protected routes; `src/app/api/github/{webhook,callback,cron/reconcile}` are the only API routes.
 - `src/modules/{auth,employees,attendance,github,slack,analytics}/` — business logic (queries/actions/validations per module). Planned modules in `src/modules/README.md` (accomplishments, reports, approvals, projects) do not exist yet — don't create stubs unless asked.
-- `src/components/ui|layout|shared/` — custom Tailwind components; there is no shadcn/ui. Mobile shell: `app-shell.tsx`, `mobile-menu.tsx` (brand + hamburger below `md`).
+- `src/components/ui|layout|shared/` — custom Tailwind components; there is no shadcn/ui.
 - `src/lib/supabase/{client,server,service,middleware,env}.ts`, `src/lib/{permissions,validation,dates,seo,redis,redis-cache,ratelimit}/`. Optional Upstash Redis: `docs/redis.md`.
 
 ## Next.js 16 quirks in this repo

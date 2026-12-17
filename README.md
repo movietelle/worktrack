@@ -73,8 +73,7 @@ After that, admins manage roles and employment status on the Employees page. Emp
 ## UI and navigation
 
 - **Desktop (`md` and up):** fixed sidebar with navigation and sign-out.
-- **Mobile:** sticky header with WorkTrack brand mark, hamburger menu (nav + user block), and safe-area padding. Main content uses responsive spacing; filter toolbars stay inline on desktop and stack only below the `max-sm` breakpoint.
-- **Attendance tables:** wide table on `md+` and in print; card list below `md` on history, DTR, and organization attendance views.
+- **Mobile:** sticky header with WorkTrack brand mark, hamburger menu (nav + user block), and safe-area padding. Wide tables scroll horizontally; filter toolbars stack only below the `max-sm` breakpoint.
 
 Public routes: `/login`, `/onboarding` (name capture after first sign-in when required). Everything else under `src/app/(protected)/` requires an active profile.
 
