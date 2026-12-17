@@ -7,6 +7,7 @@ import {
   EmptyState,
   PageFallback,
   PageHeader,
+  Skeleton,
 } from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ import {
 } from "@/modules/attendance/queries";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
+import type { ProfileRow } from "@/types/database";
 
 export const metadata: Metadata = { title: "Attendance" };
 
@@ -55,44 +57,42 @@ export default function AttendancePage(props: AttendancePageProps) {
   );
 }
 
-async function AttendancePageInner({ searchParams }: AttendancePageProps) {
+function PersonalAttendanceFallback() {
+  return (
+    <>
+      <Card>
+        <CardHeader title="Today" />
+        <CardBody>
+          <Skeleton className="h-28 w-full" />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Recent attendance" />
+        <Skeleton className="mx-5 mb-5 h-36 w-auto max-w-full" />
+      </Card>
+    </>
+  );
+}
+
+function ManagementAttendanceFallback() {
+  return (
+    <Card>
+      <CardHeader title="Organization attendance" />
+      <Skeleton className="mx-5 mb-4 h-24 w-auto max-w-full" />
+      <Skeleton className="mx-5 mb-5 h-48 w-auto max-w-full" />
+    </Card>
+  );
+}
+
+async function PersonalAttendanceSection({ timezone }: { timezone: string }) {
   await io();
   const now = new Date();
-  const params = await searchParams;
-  const get = (k: string) => {
-    const v = params[k];
-    return Array.isArray(v) ? v[0] : v;
-  };
-
-  const [actor, timezone] = await Promise.all([
-    requireActiveProfileOrRedirect(),
-    getOrganizationTimezone(),
-  ]);
-  const isManagement = canAccessManagement(actor);
-
   const todayWorkDate = todayInTimezone(timezone);
-  const mFrom = get("m_from") ?? todayWorkDate;
-  const mTo = get("m_to") ?? todayWorkDate;
-  const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
-
-  const [today, recent, mgmt, visibleEmployees, orgSettings] =
-    await Promise.all([
-      getMyTodayAttendance(),
-      listMyRecentAttendance(7),
-      isManagement
-        ? listAttendanceForManagement({
-            from: mFrom,
-            to: mTo,
-            employeeId: get("m_employee") || undefined,
-            status: get("m_status") || undefined,
-            search: get("m_search") || undefined,
-            page: mPage,
-            pageSize: MGMT_PAGE_SIZE,
-          })
-        : Promise.resolve(null),
-      isManagement ? listEmployeesForCaller() : Promise.resolve([]),
-      getOrganizationSettings(),
-    ]);
+  const [today, recent, orgSettings] = await Promise.all([
+    getMyTodayAttendance(),
+    listMyRecentAttendance(7),
+    getOrganizationSettings(),
+  ]);
   if (!today) redirect("/login");
   const { record } = today;
   const workHours: OrganizationWorkHours | null = orgSettings
@@ -104,69 +104,9 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
         earlyMinutes: orgSettings.clock_in_early_minutes,
       }
     : null;
-  const employeeNames = new Map(
-    visibleEmployees.map((e) => [
-      e.id,
-      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-        e.employee_number,
-    ]),
-  );
-
-  const mgmtQs = (p: number) => {
-    const sp = new URLSearchParams();
-    sp.set("m_from", mFrom);
-    sp.set("m_to", mTo);
-    sp.set("m_page", String(p));
-    for (const k of ["m_employee", "m_status", "m_search"]) {
-      const v = get(k);
-      if (v) sp.set(k, v);
-    }
-    return `/attendance?${sp.toString()}`;
-  };
-
-  const workHoursDenied = get("work_hours") === "denied";
 
   return (
-    <div className="flex flex-col gap-6">
-      {workHoursDenied ? (
-        <Alert tone="info">
-          Work hours settings are only available to managers and administrators.
-        </Alert>
-      ) : null}
-      <PageHeader
-        title="Attendance"
-        description={`${formatDate(`${todayWorkDate}T12:00:00Z`, timezone)} · All times in ${timezone}`}
-      >
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          <Link
-            href="/attendance/history"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
-          >
-            History
-          </Link>
-          <Link
-            href="/attendance/dtr"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
-          >
-            Daily Time Record
-          </Link>
-          <Link
-            href="/attendance/adjustments"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
-          >
-            Corrections
-          </Link>
-          {isManagement ? (
-            <Link
-              href="/attendance/work-hours"
-              className="font-medium text-ink-2 underline-offset-4 hover:underline"
-            >
-              Work hours
-            </Link>
-          ) : null}
-        </div>
-      </PageHeader>
-
+    <>
       <Card>
         <CardHeader title="Today" />
         <CardBody>
@@ -221,128 +161,272 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
           </ul>
         )}
       </Card>
+    </>
+  );
+}
 
-      {isManagement && mgmt ? (
-        <Card>
-          <CardHeader title="Organization attendance" />
-          <form
-            method="get"
-            className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4 max-sm:flex-col max-sm:items-stretch"
+async function ManagementAttendancePanel({
+  actor,
+  timezone,
+  searchParams,
+}: {
+  actor: ProfileRow;
+  timezone: string;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await io();
+  const now = new Date();
+  const params = await searchParams;
+  const get = (k: string) => {
+    const v = params[k];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  const todayWorkDate = todayInTimezone(timezone);
+  const mFrom = get("m_from") ?? todayWorkDate;
+  const mTo = get("m_to") ?? todayWorkDate;
+  const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
+
+  const [mgmt, visibleEmployees] = await Promise.all([
+    listAttendanceForManagement({
+      from: mFrom,
+      to: mTo,
+      employeeId: get("m_employee") || undefined,
+      status: get("m_status") || undefined,
+      search: get("m_search") || undefined,
+      page: mPage,
+      pageSize: MGMT_PAGE_SIZE,
+    }),
+    listEmployeesForCaller(),
+  ]);
+
+  const employeeNames = new Map(
+    visibleEmployees.map((e) => [
+      e.id,
+      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
+        e.employee_number,
+    ]),
+  );
+
+  const mgmtQs = (p: number) => {
+    const sp = new URLSearchParams();
+    sp.set("m_from", mFrom);
+    sp.set("m_to", mTo);
+    sp.set("m_page", String(p));
+    for (const k of ["m_employee", "m_status", "m_search"]) {
+      const v = get(k);
+      if (v) sp.set(k, v);
+    }
+    return `/attendance?${sp.toString()}`;
+  };
+
+  return (
+    <Card>
+      <CardHeader title="Organization attendance" />
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4 max-sm:flex-col max-sm:items-stretch"
+      >
+        <div className="sm:min-w-[12rem] sm:max-w-xs">
+          <Label htmlFor="m_search">Search</Label>
+          <Input
+            id="m_search"
+            name="m_search"
+            type="search"
+            placeholder="Name or employee #"
+            defaultValue={get("m_search") ?? ""}
+          />
+        </div>
+        <div>
+          <Label htmlFor="m_employee">Employee</Label>
+          <Select
+            id="m_employee"
+            name="m_employee"
+            defaultValue={get("m_employee") ?? ""}
           >
-            <div className="sm:min-w-[12rem] sm:max-w-xs">
-              <Label htmlFor="m_search">Search</Label>
-              <Input
-                id="m_search"
-                name="m_search"
-                type="search"
-                placeholder="Name or employee #"
-                defaultValue={get("m_search") ?? ""}
-              />
-            </div>
-            <div>
-              <Label htmlFor="m_employee">Employee</Label>
-              <Select
-                id="m_employee"
-                name="m_employee"
-                defaultValue={get("m_employee") ?? ""}
-              >
-                <option value="">All employees</option>
-                {visibleEmployees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {[e.first_name, e.last_name].filter(Boolean).join(" ") ||
-                      e.employee_number}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="m_status">Status</Label>
-              <Select
-                id="m_status"
-                name="m_status"
-                defaultValue={get("m_status") ?? ""}
-              >
-                <option value="">Any status</option>
-                <option value="in_progress">In progress</option>
-                <option value="completed">Completed</option>
-                <option value="incomplete">Incomplete</option>
-                <option value="corrected">Corrected</option>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="m_from">From</Label>
-              <Input
-                id="m_from"
-                name="m_from"
-                type="date"
-                defaultValue={mFrom}
-                required
-              />
-            </div>
-            <div>
-              <Label htmlFor="m_to">To</Label>
-              <Input
-                id="m_to"
-                name="m_to"
-                type="date"
-                defaultValue={mTo}
-                required
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="secondary"
-              className="max-sm:w-full sm:w-auto"
-            >
-              Filter
-            </Button>
-          </form>
+            <option value="">All employees</option>
+            {visibleEmployees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {[e.first_name, e.last_name].filter(Boolean).join(" ") ||
+                  e.employee_number}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="m_status">Status</Label>
+          <Select
+            id="m_status"
+            name="m_status"
+            defaultValue={get("m_status") ?? ""}
+          >
+            <option value="">Any status</option>
+            <option value="in_progress">In progress</option>
+            <option value="completed">Completed</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="corrected">Corrected</option>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="m_from">From</Label>
+          <Input
+            id="m_from"
+            name="m_from"
+            type="date"
+            defaultValue={mFrom}
+            required
+          />
+        </div>
+        <div>
+          <Label htmlFor="m_to">To</Label>
+          <Input
+            id="m_to"
+            name="m_to"
+            type="date"
+            defaultValue={mTo}
+            required
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="secondary"
+          className="max-sm:w-full sm:w-auto"
+        >
+          Filter
+        </Button>
+      </form>
 
-          {mgmt.items.length === 0 ? (
-            <EmptyState
-              title="No attendance matches"
-              description="No records in your authorized scope match these filters."
-            />
-          ) : (
-            <>
-              <AttendanceTable
-                rows={mgmt.items}
-                timezone={timezone}
-                asOf={now}
-                showEmployee
-                employeeNames={employeeNames}
-                showAcknowledgement
-                canAcknowledge={isManagement}
-                currentEmployeeId={actor.id}
-                acknowledgerNames={employeeNames}
-              />
-              <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
-                <span>
-                  Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total}{" "}
-                  {mgmt.total === 1 ? "record" : "records"}
-                </span>
-                <span className="flex gap-2">
-                  {mgmt.page > 1 ? (
-                    <Link
-                      href={mgmtQs(mgmt.page - 1)}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      Previous
-                    </Link>
-                  ) : null}
-                  {mgmt.page < mgmt.totalPages ? (
-                    <Link
-                      href={mgmtQs(mgmt.page + 1)}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      Next
-                    </Link>
-                  ) : null}
-                </span>
-              </div>
-            </>
-          )}
-        </Card>
+      {mgmt.items.length === 0 ? (
+        <EmptyState
+          title="No attendance matches"
+          description="No records in your authorized scope match these filters."
+        />
+      ) : (
+        <>
+          <AttendanceTable
+            rows={mgmt.items}
+            timezone={timezone}
+            asOf={now}
+            showEmployee
+            employeeNames={employeeNames}
+            showAcknowledgement
+            canAcknowledge
+            currentEmployeeId={actor.id}
+            acknowledgerNames={employeeNames}
+          />
+          <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+            <span>
+              Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total}{" "}
+              {mgmt.total === 1 ? "record" : "records"}
+            </span>
+            <span className="flex gap-2">
+              {mgmt.page > 1 ? (
+                <Link
+                  href={mgmtQs(mgmt.page - 1)}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  Previous
+                </Link>
+              ) : null}
+              {mgmt.page < mgmt.totalPages ? (
+                <Link
+                  href={mgmtQs(mgmt.page + 1)}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  Next
+                </Link>
+              ) : null}
+            </span>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function searchParam(
+  params: Record<string, string | string[] | undefined>,
+  key: string,
+): string {
+  const v = params[key];
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
+
+async function AttendancePageInner({ searchParams }: AttendancePageProps) {
+  await io();
+  const params = await searchParams;
+  const workHoursDenied = searchParam(params, "work_hours") === "denied";
+  const mgmtSuspenseKey = [
+    searchParam(params, "m_from"),
+    searchParam(params, "m_to"),
+    searchParam(params, "m_page"),
+    searchParam(params, "m_employee"),
+    searchParam(params, "m_status"),
+    searchParam(params, "m_search"),
+  ].join("|");
+
+  const [actor, timezone] = await Promise.all([
+    requireActiveProfileOrRedirect(),
+    getOrganizationTimezone(),
+  ]);
+  const isManagement = canAccessManagement(actor);
+  const todayWorkDate = todayInTimezone(timezone);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {workHoursDenied ? (
+        <Alert tone="info">
+          Work hours settings are only available to managers and administrators.
+        </Alert>
+      ) : null}
+      <PageHeader
+        title="Attendance"
+        description={`${formatDate(`${todayWorkDate}T12:00:00Z`, timezone)} · All times in ${timezone}`}
+      >
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link
+            href="/attendance/history"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+          >
+            History
+          </Link>
+          <Link
+            href="/attendance/dtr"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+          >
+            Daily Time Record
+          </Link>
+          <Link
+            href="/attendance/adjustments"
+            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+          >
+            Corrections
+          </Link>
+          {isManagement ? (
+            <Link
+              href="/attendance/work-hours"
+              className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            >
+              Work hours
+            </Link>
+          ) : null}
+        </div>
+      </PageHeader>
+
+      <Suspense fallback={<PersonalAttendanceFallback />}>
+        <PersonalAttendanceSection timezone={timezone} />
+      </Suspense>
+
+      {isManagement ? (
+        <Suspense
+          key={mgmtSuspenseKey}
+          fallback={<ManagementAttendanceFallback />}
+        >
+          <ManagementAttendancePanel
+            actor={actor}
+            timezone={timezone}
+            searchParams={searchParams}
+          />
+        </Suspense>
       ) : null}
     </div>
   );

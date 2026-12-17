@@ -446,22 +446,28 @@ export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
   return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
 
-export async function listReviewableAdjustments(): Promise<
-  AdjustmentListItem[]
-> {
+export async function listReviewableAdjustments(opts?: {
+  status?: AttendanceAdjustmentRow["status"];
+  limit?: number;
+}): Promise<AdjustmentListItem[]> {
   const current = await getCurrentProfile();
   if (!current.profile || current.status !== "active") return [];
   if (!["manager", "admin", "super_admin"].includes(current.profile.role))
     return [];
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data, error } = await supabase
+  const limit = Math.min(100, Math.max(1, opts?.limit ?? 100));
+  let query = supabase
     .from("attendance_adjustments")
     .select(
       "id, attendance_id, requested_by, requested_clock_in, requested_clock_out, reason, reviewer_comments, status",
     )
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(limit);
+  if (opts?.status) {
+    query = query.eq("status", opts.status);
+  }
+  const { data, error } = await query;
   if (error || !data) return [];
   return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
 }
@@ -473,6 +479,7 @@ export interface ManagementDashboardData {
   snapshot: TodayAttendanceSnapshot;
   staleOpen: { items: AttendanceWithBreaks[]; total: number };
   unacknowledged: { items: AttendanceWithBreaks[]; total: number };
+  activeEmployeeIds: string[];
 }
 
 function toAttendanceRecords(rows: unknown[] | null): AttendanceWithBreaks[] {
@@ -504,6 +511,7 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
     snapshot: summarizeTodayAttendance([], []),
     staleOpen: { items: [], total: 0 },
     unacknowledged: { items: [], total: 0 },
+    activeEmployeeIds: [],
   };
 
   const supabase = await createClient();
@@ -538,11 +546,14 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
   const todayBase = toAttendanceRecords(todayRes.data);
   const staleBase = toAttendanceRecords(staleRes.data);
   const unackBase = toAttendanceRecords(unackRes.data);
-  const [todayRecords, staleItems, unackItems] = await Promise.all([
-    attachBreaks(todayBase),
-    attachBreaks(staleBase),
-    attachBreaks(unackBase),
-  ]);
+  const combined = [...todayBase, ...staleBase, ...unackBase];
+  const withBreaks = await attachBreaks(combined);
+  const byId = new Map(withBreaks.map((r) => [r.id, r]));
+  const pick = (base: AttendanceWithBreaks[]) =>
+    base.map((r) => byId.get(r.id) ?? r);
+  const todayRecords = pick(todayBase);
+  const staleItems = pick(staleBase);
+  const unackItems = pick(unackBase);
 
   return {
     timezone,
@@ -557,6 +568,7 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
       items: unackItems,
       total: unackRes.count ?? unackItems.length,
     },
+    activeEmployeeIds,
   };
 }
 

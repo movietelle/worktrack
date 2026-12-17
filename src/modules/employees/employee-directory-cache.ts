@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {
   deleteRedisCacheKey,
   readRedisJsonCache,
@@ -29,7 +30,7 @@ type ManagerDirectoryListRow = Pick<
 >;
 
 /** Org-wide active employee ids for management dashboards and snapshot math. */
-export async function loadActiveEmployeeIds(): Promise<string[]> {
+export const loadActiveEmployeeIds = cache(async (): Promise<string[]> => {
   const cached = await readRedisJsonCache<string[]>(
     ACTIVE_EMPLOYEE_IDS_CACHE_KEY,
   );
@@ -51,7 +52,7 @@ export async function loadActiveEmployeeIds(): Promise<string[]> {
     EMPLOYEE_LIST_CACHE_TTL_SECONDS,
   );
   return ids;
-}
+});
 
 export async function getCachedManagerEmployeeList(): Promise<
   ManagerDirectoryListRow[] | null

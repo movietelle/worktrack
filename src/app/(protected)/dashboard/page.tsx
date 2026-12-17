@@ -31,7 +31,6 @@ import {
 } from "@/modules/attendance/queries";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
-import { loadActiveEmployeeIds } from "@/modules/employees/employee-directory-cache";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import type { ProfileRow } from "@/types/database";
 
@@ -346,17 +345,15 @@ async function ManagementDashboardSection({
   profile: ProfileRow;
 }) {
   const now = new Date();
-  const [mgmtData, reviewable, visibleEmployees, activeEmployeeIds] =
-    await Promise.all([
-      getManagementDashboardData(),
-      listReviewableAdjustments(),
-      listEmployeesForCaller(),
-      loadActiveEmployeeIds(),
-    ]);
+  const [mgmtData, reviewable, visibleEmployees] = await Promise.all([
+    getManagementDashboardData(),
+    listReviewableAdjustments({ status: "pending" }),
+    listEmployeesForCaller(),
+  ]);
 
   if (!mgmtData) return null;
 
-  const activeEmployees = activeEmployeeIds.length;
+  const activeEmployees = mgmtData.activeEmployeeIds.length;
   const tz = mgmtData.timezone;
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
@@ -367,11 +364,10 @@ async function ManagementDashboardSection({
   );
   const nameOf = (id: string) => employeeNames.get(id) ?? id;
 
-  const pending = reviewable.filter((i) => i.adjustment.status === "pending");
-  const actionablePending = pending.filter(
+  const actionablePending = reviewable.filter(
     (i) => i.adjustment.requested_by !== profile.id,
   );
-  const ownPending = pending.length - actionablePending.length;
+  const ownPending = reviewable.length - actionablePending.length;
   const pendingPreview = actionablePending.slice(0, PENDING_PREVIEW_LIMIT);
 
   const { snapshot, staleOpen, unacknowledged } = mgmtData;
@@ -406,9 +402,9 @@ async function ManagementDashboardSection({
           <CardHeader
             title="Correction requests"
             description={
-              pending.length === 0
+              reviewable.length === 0
                 ? "Nothing awaiting review."
-                : `${pending.length} pending review`
+                : `${reviewable.length} pending review`
             }
             action={
               <Link
@@ -419,7 +415,7 @@ async function ManagementDashboardSection({
               </Link>
             }
           />
-          {pending.length === 0 ? (
+          {reviewable.length === 0 ? (
             <EmptyState title="Nothing pending" />
           ) : (
             <>
