@@ -18,12 +18,14 @@ import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import {
   formatDuration,
+  getAttendancePhase,
   workedMinutes,
 } from "@/modules/attendance/calculations";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   type AdjustmentListItem,
   getManagementDashboardData,
+  getMyTodayAttendance,
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
@@ -35,6 +37,17 @@ export const metadata: Metadata = { title: "Dashboard" };
 export const instant = false;
 
 const PENDING_PREVIEW_LIMIT = 5;
+
+const attendancePhaseLabel: Record<
+  ReturnType<typeof getAttendancePhase>,
+  string
+> = {
+  not_started: "Not clocked in",
+  in_progress: "Clocked in",
+  on_break: "On break",
+  completed: "Completed",
+  incomplete: "Incomplete (no clock-out)",
+};
 
 export default function DashboardPage() {
   return (
@@ -198,7 +211,68 @@ async function DashboardPageInner() {
   );
 
   if (!isManagement) {
-    return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
+    const todayAttendance = await getMyTodayAttendance();
+    const todayWorkDate =
+      todayAttendance?.todayWorkDate ?? todayInTimezone(timezone);
+    const record = todayAttendance?.record ?? null;
+    const phase = getAttendancePhase(
+      record,
+      record?.breaks ?? [],
+      todayWorkDate,
+    );
+    const worked =
+      record !== null
+        ? formatDuration(workedMinutes(record, record.breaks, now))
+        : "—";
+
+    return (
+      <div className="flex flex-col gap-5">
+        {dashboardHeader}
+        <Card>
+          <CardHeader
+            title="Today"
+            description={formatDate(`${todayWorkDate}T12:00:00Z`, timezone)}
+            action={
+              <Link
+                href="/attendance"
+                className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+              >
+                Open attendance
+              </Link>
+            }
+          />
+          <CardBody className="flex flex-col gap-2 text-sm">
+            <p className="font-medium text-ink">
+              {attendancePhaseLabel[phase]}
+            </p>
+            {record ? (
+              <>
+                <p className="text-ink-2">
+                  <span className="text-muted">Worked </span>
+                  {worked}
+                </p>
+                <p className="text-ink-2">
+                  <span className="text-muted">In </span>
+                  {formatDateTimeInTimezone(record.clock_in_at, timezone, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                  {record.clock_out_at ? (
+                    <>
+                      <span className="text-muted"> · Out </span>
+                      {formatDateTimeInTimezone(record.clock_out_at, timezone, {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </>
+                  ) : null}
+                </p>
+              </>
+            ) : null}
+          </CardBody>
+        </Card>
+      </div>
+    );
   }
 
   const [mgmtData, reviewable, visibleEmployees] = await Promise.all([
