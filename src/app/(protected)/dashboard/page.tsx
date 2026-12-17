@@ -7,7 +7,6 @@ import {
   PageFallback,
   PageHeader,
 } from "@/components/shared/states";
-import { RoleBadge, StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import {
@@ -15,12 +14,7 @@ import {
   formatDateTimeInTimezone,
   todayInTimezone,
 } from "@/lib/dates/timezone";
-import {
-  canAccessManagement,
-  employmentStatusLabel,
-  isAdmin,
-  roleLabel,
-} from "@/lib/permissions/roles";
+import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import {
   formatDuration,
@@ -200,103 +194,19 @@ async function DashboardPageInner() {
   const headerDescription =
     isManagement && orgName ? `${orgName} · ${todayLabel}` : todayLabel;
 
-  const accountRows: Array<[string, string]> = [
-    ["Employee number", profile.employee_number],
-    [
-      "Member since",
-      formatDateTimeInTimezone(profile.created_at, timezone, {
-        hour: undefined,
-        minute: undefined,
-      }),
-    ],
-    ...(activeEmployees !== null
-      ? ([["Active employees", String(activeEmployees)]] as Array<
-          [string, string]
-        >)
-      : []),
-  ];
-
-  const attendanceLinks = [
-    {
-      href: "/attendance",
-      label: "Clock in / out",
-      detail: "Today's attendance",
-    },
-    {
-      href: "/attendance/dtr",
-      label: "Daily Time Record",
-      detail: "Monthly record for printing",
-    },
-    {
-      href: "/attendance/adjustments",
-      label: "Request a correction",
-      detail: "Fix incorrect times",
-    },
-  ];
-
-  const accountCard = (
-    <Card>
-      <CardHeader
-        title="Account"
-        action={
-          <div className="flex items-center gap-1.5">
-            <RoleBadge role={profile.role} label={roleLabel(profile.role)} />
-            <StatusBadge
-              status={profile.employment_status}
-              label={employmentStatusLabel(profile.employment_status)}
-            />
-          </div>
-        }
-      />
-      <CardBody>
-        <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          {accountRows.map(([label, value]) => (
-            <div key={label} className="rounded-input bg-paper-2 px-3.5 py-2.5">
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="mt-1 font-medium text-ink tabular-nums">
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </CardBody>
-    </Card>
-  );
-
-  const quickActionsCard = (
-    <Card>
-      <CardHeader title="Attendance" />
-      <ul className="divide-y divide-rule">
-        {attendanceLinks.map((link) => (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              className="group flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-paper-2"
-            >
-              <span>
-                <span className="block text-sm font-medium text-ink group-hover:text-accent">
-                  {link.label}
-                </span>
-                <span className="block text-xs text-muted">{link.detail}</span>
-              </span>
-              <ArrowRightIcon className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+  const dashboardHeader = (
+    <PageHeader title={displayName} description={headerDescription}>
+      <Link
+        href="/profile"
+        className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+      >
+        Account details
+      </Link>
+    </PageHeader>
   );
 
   if (!isManagement) {
-    return (
-      <div className="flex flex-col gap-5">
-        <PageHeader title={displayName} description={headerDescription} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          {accountCard}
-          {quickActionsCard}
-        </div>
-      </div>
-    );
+    return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
   }
 
   const [mgmtData, reviewable, visibleEmployees, gitHubOverview] =
@@ -308,15 +218,7 @@ async function DashboardPageInner() {
     ]);
 
   if (!mgmtData) {
-    return (
-      <div className="flex flex-col gap-5">
-        <PageHeader title={displayName} description={headerDescription} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          {accountCard}
-          {quickActionsCard}
-        </div>
-      </div>
-    );
+    return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
   }
 
   const tz = mgmtData.timezone;
@@ -340,7 +242,7 @@ async function DashboardPageInner() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={displayName} description={headerDescription} />
+      {dashboardHeader}
 
       <Card>
         <CardHeader
@@ -571,11 +473,6 @@ async function DashboardPageInner() {
           </CardBody>
         </Card>
       ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {accountCard}
-        {quickActionsCard}
-      </div>
     </div>
   );
 }
