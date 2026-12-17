@@ -21,7 +21,6 @@ import {
   workedMinutes,
 } from "@/modules/attendance/calculations";
 import { AcknowledgeButton } from "@/modules/attendance/components/acknowledge-button";
-import { AdjustmentReviewForm } from "@/modules/attendance/components/adjustment-review-form";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   type AdjustmentListItem,
@@ -105,7 +104,6 @@ function PendingCorrectionRow({
         <span className="text-muted">Reason: </span>
         {a.reason}
       </p>
-      <AdjustmentReviewForm adjustmentId={a.id} />
     </li>
   );
 }
