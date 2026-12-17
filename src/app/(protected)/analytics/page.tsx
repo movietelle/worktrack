@@ -207,8 +207,8 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
             title="GitHub activity"
             description={
               data.scope === "org"
-                ? `${gitHub.total} activities in range`
-                : `${gitHub.total} of your activities in range`
+                ? `${gitHub.total} items in range (distinct pull requests; other types count events)`
+                : `${gitHub.total} of your items in range (distinct pull requests; other types count events)`
             }
           />
           <CardBody>
@@ -218,6 +218,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
                   key={row.type}
                   label={row.label}
                   value={String(row.count)}
+                  detail={row.detail}
                 />
               ))}
               {data.scope === "org" ? (
