@@ -8,6 +8,7 @@ import {
   PageFallback,
   PageHeader,
 } from "@/components/shared/states";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -123,8 +124,15 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
     return `/attendance?${sp.toString()}`;
   };
 
+  const workHoursDenied = get("work_hours") === "denied";
+
   return (
     <div className="flex flex-col gap-6">
+      {workHoursDenied ? (
+        <Alert tone="info">
+          Work hours settings are only available to managers and administrators.
+        </Alert>
+      ) : null}
       <PageHeader
         title="Attendance"
         description={`${formatDate(`${todayWorkDate}T12:00:00Z`, timezone)} · All times in ${timezone}`}

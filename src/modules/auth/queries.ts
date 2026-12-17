@@ -61,7 +61,10 @@ export async function requireActiveProfileOrRedirect(): Promise<ProfileRow> {
     result.status === "inactive" ||
     !result.profile
   ) {
-    redirect("/dashboard");
+    // Protected layout normally renders a blocking card for these states.
+    // A stale client navigation can hit a page segment first; send to login
+    // instead of /dashboard so a refreshed session can load the intended route.
+    redirect("/login");
   }
   if (result.status !== "active") {
     redirect("/login");

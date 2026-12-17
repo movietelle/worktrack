@@ -16,22 +16,31 @@ import type {
   PaginatedResult,
 } from "./types";
 
-export const getOrganizationTimezone = cache(async (): Promise<string> => {
-  const settings = await getOrganizationSettings();
-  return settings?.timezone ?? "Asia/Manila";
-});
+export type OrganizationSettings = {
+  name: string;
+  timezone: string;
+  workday_start_time: string;
+  workday_end_time: string;
+  work_hours_enforced: boolean;
+  clock_in_early_minutes: number;
+};
 
-export const getOrganizationSettings = cache(async () => {
-  const supabase = await createClient();
-  if (!supabase) return null;
-  const { data } = await supabase
-    .from("organization_settings")
-    .select(
-      "name, timezone, workday_start_time, workday_end_time, work_hours_enforced, clock_in_early_minutes",
-    )
-    .eq("id", 1)
-    .maybeSingle();
-  if (!data) return null;
+export type OrganizationSettingsLoadResult =
+  | { ok: true; settings: OrganizationSettings }
+  | {
+      ok: false;
+      code: "unconfigured" | "query_failed" | "missing_row";
+      detail?: string;
+    };
+
+function mapOrganizationSettingsRow(data: {
+  name: string;
+  timezone: string;
+  workday_start_time: string;
+  workday_end_time: string;
+  work_hours_enforced: boolean | null;
+  clock_in_early_minutes: number | null;
+}): OrganizationSettings {
   return {
     name: data.name,
     timezone: normalizeTimezone(data.timezone),
@@ -40,7 +49,38 @@ export const getOrganizationSettings = cache(async () => {
     work_hours_enforced: data.work_hours_enforced ?? false,
     clock_in_early_minutes: data.clock_in_early_minutes ?? 5,
   };
+}
+
+export const loadOrganizationSettings = cache(
+  async (): Promise<OrganizationSettingsLoadResult> => {
+    const supabase = await createClient();
+    if (!supabase) return { ok: false, code: "unconfigured" };
+    const { data, error } = await supabase
+      .from("organization_settings")
+      .select(
+        "name, timezone, workday_start_time, workday_end_time, work_hours_enforced, clock_in_early_minutes",
+      )
+      .eq("id", 1)
+      .maybeSingle();
+    if (error) {
+      return { ok: false, code: "query_failed", detail: error.message };
+    }
+    if (!data) return { ok: false, code: "missing_row" };
+    return { ok: true, settings: mapOrganizationSettingsRow(data) };
+  },
+);
+
+export const getOrganizationTimezone = cache(async (): Promise<string> => {
+  const settings = await getOrganizationSettings();
+  return settings?.timezone ?? "Asia/Manila";
 });
+
+export const getOrganizationSettings = cache(
+  async (): Promise<OrganizationSettings | null> => {
+    const result = await loadOrganizationSettings();
+    return result.ok ? result.settings : null;
+  },
+);
 
 export async function attachBreaks(
   records: AttendanceWithBreaks[],
