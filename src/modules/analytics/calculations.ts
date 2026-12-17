@@ -35,21 +35,16 @@ export interface GitHubActivityLike {
 export interface GitHubTypeCount {
   type: GitHubActivityType;
   label: string;
-  detail?: string;
   count: number;
 }
 
-const GITHUB_TYPE_LABELS: Array<{
-  type: GitHubActivityType;
-  label: string;
-  detail?: string;
-}> = [
-  { type: "commit", label: "Commits", detail: "Events" },
-  { type: "pull_request", label: "Pull requests", detail: "Distinct PRs" },
-  { type: "pull_request_review", label: "PR reviews", detail: "Events" },
-  { type: "issue", label: "Issues", detail: "Events" },
-  { type: "issue_comment", label: "Issue comments", detail: "Events" },
-  { type: "release", label: "Releases", detail: "Events" },
+const GITHUB_TYPE_LABELS: Array<{ type: GitHubActivityType; label: string }> = [
+  { type: "commit", label: "Commits" },
+  { type: "pull_request", label: "Pull requests (distinct)" },
+  { type: "pull_request_review", label: "Pull request reviews" },
+  { type: "issue", label: "Issues" },
+  { type: "issue_comment", label: "Issue comments" },
+  { type: "release", label: "Releases" },
 ];
 
 function parseWorkDate(iso: string): Date {
@@ -212,10 +207,9 @@ export function gitHubCountsByType(
       (counts.get(activity.activity_type) ?? 0) + 1,
     );
   }
-  return GITHUB_TYPE_LABELS.map(({ type, label, detail }) => ({
+  return GITHUB_TYPE_LABELS.map(({ type, label }) => ({
     type,
     label,
-    detail,
     count: counts.get(type) ?? 0,
   }));
 }
