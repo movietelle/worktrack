@@ -61,7 +61,23 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (!isSupabaseConfigured()) {
-    return response;
+    // Dev without .env.local: allow pages to render setup hints. Production
+    // must not expose protected routes when auth cannot run.
+    if (process.env.NODE_ENV === "development") {
+      return response;
+    }
+    const { pathname } = request.nextUrl;
+    if (
+      isPublicPath(pathname) ||
+      isMetadataPath(pathname) ||
+      isSessionBypassPath(pathname)
+    ) {
+      return response;
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
   }
 
   const supabase = createServerClient(supabaseUrl()!, supabaseAnonKey()!, {
