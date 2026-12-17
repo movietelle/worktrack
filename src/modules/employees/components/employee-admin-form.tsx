@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select } from "@/components/ui/field";
+import { Label, Select } from "@/components/ui/field";
 import { jobTitleForRole } from "@/lib/permissions/roles";
 import {
   type EmployeeAdminState,
@@ -67,6 +67,9 @@ export function EmployeeAdminForm({
               </option>
             ))}
           </Select>
+          <p className="mt-1 text-xs text-muted">
+            Job title: {jobTitleForRole(role)}
+          </p>
         </div>
         <div>
           <Label htmlFor={`status-${employee.id}`}>Employment status</Label>
@@ -81,14 +84,6 @@ export function EmployeeAdminForm({
               </option>
             ))}
           </Select>
-        </div>
-        <div>
-          <Label htmlFor={`job-${employee.id}`}>Job title</Label>
-          <Input
-            id={`job-${employee.id}`}
-            disabled
-            value={jobTitleForRole(role)}
-          />
         </div>
         <div className="sm:col-span-2">
           <Button type="submit" size="sm" disabled={updating}>

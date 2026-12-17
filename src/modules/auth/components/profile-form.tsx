@@ -4,7 +4,6 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
-import { jobTitleForRole } from "@/lib/permissions/roles";
 import {
   type ProfileState,
   updateOwnProfileAction,
@@ -53,32 +52,21 @@ export function ProfileForm({ profile }: { profile: ProfileRow }) {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="phone">Phone</Label>
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            maxLength={30}
-            defaultValue={profile.phone ?? ""}
-            autoComplete="tel"
-          />
-        </div>
-        <div>
-          <Label htmlFor="job_title">Job title</Label>
-          <Input
-            id="job_title"
-            disabled
-            value={jobTitleForRole(profile.role)}
-          />
-        </div>
+      <div>
+        <Label htmlFor="phone">Phone</Label>
+        <Input
+          id="phone"
+          name="phone"
+          type="tel"
+          maxLength={30}
+          defaultValue={profile.phone ?? ""}
+          autoComplete="tel"
+        />
       </div>
 
       <p className="text-xs text-muted">
-        Job title is set automatically from your role. Email, employee number,
-        role, and employment status are managed by an administrator and cannot
-        be changed here.
+        Email, employee number, role, employment status, and job title are
+        managed by an administrator and cannot be changed here.
       </p>
 
       <div>
