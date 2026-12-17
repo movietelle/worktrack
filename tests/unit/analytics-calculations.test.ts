@@ -229,6 +229,27 @@ describe("gitHub aggregation", () => {
     ]);
   });
 
+  it("counts distinct pull requests, not webhook events", () => {
+    const byType = gitHubCountsByType([
+      {
+        activity_type: "pull_request",
+        employee_id: "emp-1",
+        externalRefId: 7001,
+      },
+      {
+        activity_type: "pull_request",
+        employee_id: "emp-1",
+        externalRefId: 7001,
+      },
+      {
+        activity_type: "pull_request",
+        employee_id: null,
+        externalRefId: 7002,
+      },
+    ]);
+    expect(byType.find((r) => r.type === "pull_request")?.count).toBe(2);
+  });
+
   it("totals attributed commits per employee, ignoring other types", () => {
     const totals = gitHubCommitTotalsByEmployee(activities);
     expect(totals.get("emp-1")).toBe(2);

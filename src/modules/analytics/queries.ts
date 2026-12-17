@@ -19,9 +19,11 @@ import {
   dailyBuckets,
   type GitHubActivityLike,
   type GitHubTypeCount,
+  gitHubActivityTotal,
   gitHubByRepository,
   gitHubCommitTotalsByEmployee,
   gitHubCountsByType,
+  gitHubUnattributedCount,
   type PerEmployeeAnalytics,
   perEmployeeAnalytics,
   type RepositoryBreakdown,
@@ -164,7 +166,7 @@ export async function getAnalytics(
       let q = db
         .from("github_activities")
         .select(
-          "activity_type, employee_id, occurred_at, github_repository_id, metadata",
+          "activity_type, employee_id, occurred_at, github_repository_id, external_ref_id, metadata",
         )
         .gte("occurred_at", startInstant)
         .lt("occurred_at", endInstant)
@@ -203,6 +205,7 @@ export async function getAnalytics(
     employee_id: string | null;
     occurred_at: string;
     github_repository_id: number | null;
+    external_ref_id: number | null;
     metadata: Record<string, unknown>;
   }
   const activities: GitHubActivityLike[] = (
@@ -212,6 +215,7 @@ export async function getAnalytics(
     employee_id: row.employee_id,
     workDate: workDateInTimezone(row.occurred_at, timezone),
     repositoryId: row.github_repository_id,
+    externalRefId: row.external_ref_id,
     repositoryName:
       typeof row.metadata?.repositoryFullName === "string"
         ? row.metadata.repositoryFullName
@@ -303,12 +307,9 @@ export async function getAnalytics(
     attendance: summarizeForAnalytics(records, from, to, todayWorkDate, asOf),
     daily: dailyBuckets(records, chartStartDate, to, todayWorkDate, asOf),
     gitHub: {
-      total: activities.length,
+      total: gitHubActivityTotal(activities),
       byType: gitHubCountsByType(activities),
-      unattributed:
-        scope === "org"
-          ? activities.filter((a) => a.employee_id === null).length
-          : 0,
+      unattributed: scope === "org" ? gitHubUnattributedCount(activities) : 0,
     },
     contribution,
     repositories: gitHubByRepository(activities),
