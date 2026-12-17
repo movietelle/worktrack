@@ -19,7 +19,7 @@ import {
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import { PrintButton } from "@/modules/attendance/components/print-button";
 import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Print DTR" };
@@ -61,12 +61,10 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
   await io();
   const now = new Date();
   const params = await searchParams;
-  const [current, timezone] = await Promise.all([
-    getCurrentProfile(),
+  const [actor, timezone] = await Promise.all([
+    requireActiveProfileOrRedirect(),
     getOrganizationTimezone(),
   ]);
-  if (!current.profile) return null;
-  const actor = current.profile;
 
   const today = todayInTimezone(timezone);
   const nowYear = Number(today.slice(0, 4));

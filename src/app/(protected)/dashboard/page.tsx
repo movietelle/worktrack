@@ -31,7 +31,7 @@ import {
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import { getGitHubOverview } from "@/modules/github/queries";
 
@@ -155,9 +155,7 @@ async function DashboardPageInner() {
   // Cache Components: cookies() resolving at prerender does not defer
   // later sync reads, so gate the whole request path behind io().
   await io();
-  const current = await getCurrentProfile();
-  if (!current.profile) return null;
-  const profile = current.profile;
+  const profile = await requireActiveProfileOrRedirect();
   const isManagement = canAccessManagement(profile);
   const isAdminUser = isAdmin(profile);
   const now = new Date();

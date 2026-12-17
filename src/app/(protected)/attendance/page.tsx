@@ -30,7 +30,7 @@ import {
   listAttendanceForManagement,
   listMyRecentAttendance,
 } from "@/modules/attendance/queries";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Attendance" };
@@ -62,12 +62,10 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
     return Array.isArray(v) ? v[0] : v;
   };
 
-  const [current, timezone] = await Promise.all([
-    getCurrentProfile(),
+  const [actor, timezone] = await Promise.all([
+    requireActiveProfileOrRedirect(),
     getOrganizationTimezone(),
   ]);
-  if (!current.profile) return null;
-  const actor = current.profile;
   const isManagement = canAccessManagement(actor);
 
   const todayWorkDate = todayInTimezone(timezone);

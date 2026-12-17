@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { hasCompletedOnboarding, isActive } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -48,4 +49,13 @@ export const getCurrentProfile = cache(
 export async function requireActiveProfile(): Promise<ProfileRow | null> {
   const result = await getCurrentProfile();
   return result.profile && result.status === "active" ? result.profile : null;
+}
+
+/** Defense in depth when a protected page re-reads the profile outside the layout gate. */
+export async function requireActiveProfileOrRedirect(): Promise<ProfileRow> {
+  const result = await getCurrentProfile();
+  if (result.status !== "active" || !result.profile) {
+    redirect("/login");
+  }
+  return result.profile;
 }

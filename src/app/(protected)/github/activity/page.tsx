@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/field";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { ActivityList } from "@/modules/github/components/activity-list";
 import { canMonitorGitHub } from "@/modules/github/permissions";
 import {
@@ -46,9 +46,7 @@ async function GitHubActivityPageInner({
     ? employeeParam[0]
     : employeeParam;
 
-  const current = await getCurrentProfile();
-  if (!current.profile) return null;
-  const actor = current.profile;
+  const actor = await requireActiveProfileOrRedirect();
   const seesAll = canMonitorGitHub(actor);
 
   const directory = seesAll ? await listGitHubEmployeeDirectory() : [];

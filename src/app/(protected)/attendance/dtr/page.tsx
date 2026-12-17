@@ -20,7 +20,7 @@ import {
 } from "@/modules/attendance/calculations";
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import { getDTR, getOrganizationTimezone } from "@/modules/attendance/queries";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
 export const metadata: Metadata = { title: "Daily Time Record" };
@@ -62,12 +62,10 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   await io();
   const now = new Date();
   const params = await searchParams;
-  const [current, timezone] = await Promise.all([
-    getCurrentProfile(),
+  const [actor, timezone] = await Promise.all([
+    requireActiveProfileOrRedirect(),
     getOrganizationTimezone(),
   ]);
-  if (!current.profile) return null;
-  const actor = current.profile;
 
   const today = todayInTimezone(timezone);
   const nowYear = Number(today.slice(0, 4));

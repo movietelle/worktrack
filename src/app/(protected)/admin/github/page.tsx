@@ -11,7 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import {
   initiateGitHubInstallAction,
   syncGitHubRepositoriesAction,
@@ -98,9 +98,7 @@ async function GitHubAdminPageInner(props: {
   searchParams: Promise<{ github_status?: string; github_error?: string }>;
 }) {
   await io();
-  const current = await getCurrentProfile();
-  if (!current.profile) return null;
-  const actor = current.profile;
+  const actor = await requireActiveProfileOrRedirect();
 
   if (!canMonitorGitHub(actor)) {
     redirect("/dashboard");

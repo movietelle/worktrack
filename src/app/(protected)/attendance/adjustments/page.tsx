@@ -23,7 +23,7 @@ import {
   listMyAttendancePage,
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 
 export const metadata: Metadata = {
   title: "Attendance Corrections",
@@ -129,12 +129,10 @@ async function AttendanceAdjustmentsPageInner({
   const initialAttendanceId = Array.isArray(rawAttendance)
     ? rawAttendance[0]
     : rawAttendance;
-  const [current, timezone] = await Promise.all([
-    getCurrentProfile(),
+  const [actor, timezone] = await Promise.all([
+    requireActiveProfileOrRedirect(),
     getOrganizationTimezone(),
   ]);
-  if (!current.profile) return null;
-  const actor = current.profile;
   const isManagement = canAccessManagement(actor);
 
   const today = todayInTimezone(timezone);

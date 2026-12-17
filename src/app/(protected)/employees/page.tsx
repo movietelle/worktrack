@@ -18,7 +18,7 @@ import {
   roleLabel,
 } from "@/lib/permissions/roles";
 import { initials } from "@/lib/utils/cn";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { EmployeeAdminForm } from "@/modules/employees/components/employee-admin-form";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 
@@ -36,9 +36,7 @@ export default function EmployeesPage() {
 
 async function EmployeesPageInner() {
   await io();
-  const current = await getCurrentProfile();
-  if (!current.profile) return null;
-  const actor = current.profile;
+  const actor = await requireActiveProfileOrRedirect();
 
   if (!canAccessManagement(actor)) {
     redirect("/dashboard");

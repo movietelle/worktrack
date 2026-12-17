@@ -7,7 +7,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import { employmentStatusLabel, roleLabel } from "@/lib/permissions/roles";
 import { ProfileForm } from "@/modules/auth/components/profile-form";
-import { getCurrentProfile } from "@/modules/auth/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "My Profile" };
 
@@ -23,9 +23,7 @@ export default function ProfilePage() {
 
 async function ProfilePageInner() {
   await io();
-  const current = await getCurrentProfile();
-  if (!current.profile) return null;
-  const profile = current.profile;
+  const profile = await requireActiveProfileOrRedirect();
 
   const rows: Array<[string, string]> = [
     ["Employee number", profile.employee_number],
