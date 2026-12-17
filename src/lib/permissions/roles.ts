@@ -41,7 +41,6 @@ export function isActive(profile: ProfileSummary | null | undefined): boolean {
   return profile?.employment_status === "active";
 }
 
-/** Onboarding is complete once both names are non-blank (phone stays optional). */
 export function hasCompletedOnboarding(
   profile: Pick<ProfileRow, "first_name" | "last_name"> | null | undefined,
 ): boolean {

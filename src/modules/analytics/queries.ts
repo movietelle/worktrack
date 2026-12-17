@@ -50,9 +50,7 @@ interface AnalyticsData {
 const RECORD_COLUMNS =
   "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at";
 
-/** PostgREST `max_rows` (see supabase/config.jsonc); fetch in pages to avoid silent truncation. */
 const POSTGREST_PAGE_SIZE = 1000;
-/** Safety cap for analytics scans (single-org internal app). */
 const ANALYTICS_MAX_ROWS = 100_000;
 
 type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;

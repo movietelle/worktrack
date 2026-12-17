@@ -50,7 +50,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_state:
     "The installation link was invalid, expired, or already used. Start the installation again.",
   wrong_initiator:
-    "This installation must be finished by the administrator who started it. Sign in as that user or start installation again.",
+    "Finish installation as the admin who started it, or start again.",
   cancelled: "GitHub installation was cancelled.",
   wrong_organization:
     "That installation belongs to a different GitHub organization than the one configured for WorkTrack.",
@@ -61,8 +61,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   no_installation: "No active GitHub installation to synchronize yet.",
   sync_failed:
     "Repository synchronization failed. See the last synchronization error below.",
-  audit_failed:
-    "Install could not be recorded in the audit log. Try again or check server configuration.",
+  audit_failed: "Could not record install in the audit log. Try again.",
 };
 
 const STATUS_MESSAGES: Record<string, string> = {

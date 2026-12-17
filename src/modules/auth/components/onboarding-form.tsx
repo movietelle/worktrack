@@ -64,8 +64,7 @@ export function OnboardingForm({ profile }: { profile: ProfileRow }) {
       </div>
 
       <p className="text-xs text-muted">
-        Your name appears on attendance records and Daily Time Records. You can
-        update these details later from your profile.
+        Used on attendance and DTR. You can change this later under Profile.
       </p>
 
       <div>

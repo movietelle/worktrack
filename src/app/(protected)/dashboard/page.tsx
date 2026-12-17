@@ -152,8 +152,6 @@ function ViewAllLink({ href, label }: { href: string; label: string }) {
 }
 
 async function DashboardPageInner() {
-  // Cache Components: cookies() resolving at prerender does not defer
-  // later sync reads, so gate the whole request path behind io().
   await io();
   const profile = await requireActiveProfileOrRedirect();
   const isManagement = canAccessManagement(profile);
@@ -167,8 +165,7 @@ async function DashboardPageInner() {
 
   if (supabase) {
     const empCountQuery = canAccessManagement(profile)
-      ? // Managers cannot read profiles org-wide; count via the directory view.
-        supabase
+      ? supabase
           .from(isAdmin(profile) ? "profiles" : "employee_directory")
           .select("id", { count: "exact", head: true })
           .eq("employment_status", "active")
@@ -380,7 +377,7 @@ async function DashboardPageInner() {
           {pending.length === 0 ? (
             <EmptyState
               title="Nothing pending"
-              description="No correction requests are waiting for review in your scope."
+              description="No pending correction requests."
             />
           ) : (
             <>
@@ -394,7 +391,7 @@ async function DashboardPageInner() {
               {pendingPreview.length === 0 ? (
                 <EmptyState
                   title="Nothing for you to review"
-                  description="The pending requests are your own; another manager or administrator must review them."
+                  description="You cannot review your own requests."
                 />
               ) : (
                 <ul className="divide-y divide-rule">
@@ -439,7 +436,7 @@ async function DashboardPageInner() {
           {unacknowledged.items.length === 0 ? (
             <EmptyState
               title="All caught up"
-              description="Completed days from other employees will appear here until acknowledged."
+              description="Unacknowledged completed days list here."
             />
           ) : (
             <>
@@ -471,7 +468,7 @@ async function DashboardPageInner() {
             title="Forgotten clock-outs"
             description={`${staleOpen.total} ${
               staleOpen.total === 1 ? "day is" : "days are"
-            } still open from earlier dates. Ask the employee to request a correction.`}
+            } still open from earlier dates.`}
             action={
               <Link
                 href="/attendance/adjustments"
@@ -511,7 +508,7 @@ async function DashboardPageInner() {
       <Card>
         <CardHeader
           title="Today's attendance"
-          description="Everyone's record for today, including acknowledgement."
+          description="All employees today"
           action={
             <Link
               href="/attendance"
@@ -524,7 +521,7 @@ async function DashboardPageInner() {
         {mgmtData.todayRecords.length === 0 ? (
           <EmptyState
             title="Nobody has clocked in yet"
-            description="Today's records will appear here as employees clock in."
+            description="No clock-ins yet today."
           />
         ) : (
           <AttendanceTable
@@ -545,7 +542,7 @@ async function DashboardPageInner() {
         <Card>
           <CardHeader
             title="GitHub sync"
-            description="Attribution and delivery health."
+            description="Webhook sync status"
             action={
               <Link
                 href="/admin/github"

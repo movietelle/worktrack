@@ -32,9 +32,6 @@ export const getCurrentProfile = cache(
 
     if (error || !profile) return { status: "missing_profile", profile: null };
 
-    // "incomplete" = active employment but blank first/last name. The
-    // protected layout sends these users to /onboarding, and every
-    // status === "active" guard blocks them from actions/queries meanwhile.
     return {
       status: !isActive(profile)
         ? "inactive"
@@ -51,7 +48,6 @@ export async function requireActiveProfile(): Promise<ProfileRow | null> {
   return result.profile && result.status === "active" ? result.profile : null;
 }
 
-/** Defense in depth when a protected page re-reads the profile outside the layout gate. */
 export async function requireActiveProfileOrRedirect(): Promise<ProfileRow> {
   const result = await getCurrentProfile();
   if (result.status === "configured" || result.status === "unauthenticated") {

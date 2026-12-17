@@ -53,8 +53,6 @@ export default function AttendancePage(props: AttendancePageProps) {
 }
 
 async function AttendancePageInner({ searchParams }: AttendancePageProps) {
-  // Cache Components: clock reads must sit behind io() so prerendering
-  // defers them to request time instead of baking in build time.
   await io();
   const now = new Date();
   const params = await searchParams;

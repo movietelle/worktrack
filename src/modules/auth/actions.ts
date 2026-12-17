@@ -105,8 +105,6 @@ export async function updateOwnProfileAction(
   return { success: "Profile updated." };
 }
 
-/** First-run onboarding: like updateOwnProfileAction, but an "incomplete"
- *  (active but nameless) profile may submit, and success lands on /dashboard. */
 export async function completeOnboardingAction(
   _prevState: ProfileState,
   formData: FormData,

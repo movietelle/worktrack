@@ -1,6 +1,4 @@
--- WorkTrack: block attendance self-service until first/last name are set.
--- The app layout redirects incomplete profiles to /onboarding; this aligns
--- PostgREST/RPC access with that rule.
+-- Block attendance RPCs until first and last name are set (see /onboarding).
 
 create or replace function private.has_completed_onboarding()
 returns boolean

@@ -10,7 +10,6 @@ function coerceWorkDate(value: string | undefined, fallback: string): string {
   return parsed.success ? parsed.data : fallback;
 }
 
-/** Clamp untrusted query params to a safe inclusive work-date window. */
 export function parseAnalyticsDateRange(
   raw: { from?: string; to?: string },
   todayWorkDate: string,
