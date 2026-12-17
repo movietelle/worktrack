@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
-import {
-  adminProfileUpdateSchema,
-  setEmploymentStatusSchema,
-} from "@/lib/validation/employees";
+import { adminProfileUpdateSchema } from "@/lib/validation/employees";
 
 describe("loginSchema", () => {
   it("accepts a valid email/password and normalizes email", () => {
@@ -93,20 +90,5 @@ describe("admin schemas", () => {
       job_title: "Manager",
     });
     expect(withJobTitle.success).toBe(false);
-  });
-
-  it("setEmploymentStatusSchema only accepts known statuses", () => {
-    expect(
-      setEmploymentStatusSchema.safeParse({
-        profile_id: "10000000-0000-4000-8000-000000000004",
-        employment_status: "inactive",
-      }).success,
-    ).toBe(true);
-    expect(
-      setEmploymentStatusSchema.safeParse({
-        profile_id: "10000000-0000-4000-8000-000000000004",
-        employment_status: "fired",
-      }).success,
-    ).toBe(false);
   });
 });

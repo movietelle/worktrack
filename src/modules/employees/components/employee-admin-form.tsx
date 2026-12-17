@@ -7,7 +7,6 @@ import { Input, Label, Select } from "@/components/ui/field";
 import { jobTitleForRole } from "@/lib/permissions/roles";
 import {
   type EmployeeAdminState,
-  setEmploymentStatusAction,
   updateEmployeeAction,
 } from "@/modules/employees/actions";
 import type { AppRole, EmploymentStatus, ProfileRow } from "@/types/database";
@@ -38,19 +37,12 @@ export function EmployeeAdminForm({
     updateEmployeeAction,
     initialState,
   );
-  const [statusState, statusAction, statusPending] = useActionState(
-    setEmploymentStatusAction,
-    initialState,
-  );
   const [role, setRole] = useState<AppRole>(employee.role);
 
   return (
     <div className="flex flex-col gap-4">
       {state.error ? <Alert tone="error">{state.error}</Alert> : null}
       {state.success ? <Alert tone="success">{state.success}</Alert> : null}
-      {statusState.error ? (
-        <Alert tone="error">{statusState.error}</Alert>
-      ) : null}
 
       <form action={updateAction} className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="profile_id" value={employee.id} />
@@ -103,37 +95,6 @@ export function EmployeeAdminForm({
             {updating ? "Saving…" : "Save changes"}
           </Button>
         </div>
-      </form>
-
-      <form
-        action={statusAction}
-        className="flex flex-wrap items-end gap-2 border-t border-rule pt-3"
-      >
-        <input type="hidden" name="profile_id" value={employee.id} />
-        <div>
-          <Label htmlFor={`quick-status-${employee.id}`}>
-            Quick status change
-          </Label>
-          <Select
-            id={`quick-status-${employee.id}`}
-            name="employment_status"
-            defaultValue={employee.employment_status}
-          >
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          disabled={statusPending}
-        >
-          {statusPending ? "Applying…" : "Apply status"}
-        </Button>
       </form>
     </div>
   );

@@ -10,10 +10,3 @@ export const adminProfileUpdateSchema = z
     employment_status: employmentStatusSchema,
   })
   .strict();
-
-export const setEmploymentStatusSchema = z
-  .object({
-    profile_id: z.string().uuid("Invalid employee"),
-    employment_status: employmentStatusSchema,
-  })
-  .strict();
