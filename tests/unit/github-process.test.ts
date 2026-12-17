@@ -314,6 +314,7 @@ describe("reconcileInstallation", () => {
     let seenMaxCommits: number | undefined;
     const client = {
       listInstallationRepositories: async () => [fakeNormalizedRepo()],
+      listRecentPullRequests: async () => [],
       listRecentCommits: async (
         _id: number,
         _owner: string,
@@ -363,6 +364,43 @@ describe("reconcileInstallation", () => {
     );
   });
 
+  it("backfills pull requests for reconciliation", async () => {
+    const store = new FakeGitHubStore();
+    const installation = await seedInstallation(store);
+    await store.upsertRepositories(installation.uuid, [fakeNormalizedRepo()]);
+
+    const client = {
+      listInstallationRepositories: async () => [fakeNormalizedRepo()],
+      listRecentCommits: async () => [],
+      listRecentPullRequests: async () => [
+        {
+          id: 9001,
+          number: 7,
+          htmlUrl: "https://example.test/pr/7",
+          title: "Open feature",
+          state: "open",
+          merged: false,
+          createdAt: "2026-12-10T09:00:00Z",
+          updatedAt: "2026-12-16T09:00:00Z",
+          closedAt: null,
+          mergedAt: null,
+          authorLogin: "eve-gh",
+          authorId: 1001,
+        },
+      ],
+    } as unknown as GitHubClient;
+
+    const outcome = await reconcileInstallation(client, store, installation);
+    expect(outcome.status).toBe("succeeded");
+    expect(outcome.activities).toBe(1);
+    const row = [...store.activities.values()].find(
+      (a) => a.activity_type === "pull_request",
+    );
+    expect(row?.external_ref_id).toBe(9001);
+    expect(row?.external_ref_number).toBe(7);
+    expect(row?.source).toBe("reconciliation");
+  });
+
   it("reports partial status when one repository fails", async () => {
     const store = new FakeGitHubStore();
     const installation = await seedInstallation(store);
@@ -383,6 +421,7 @@ describe("reconcileInstallation", () => {
           fullName: "acme/web",
         }),
       ],
+      listRecentPullRequests: async () => [],
       listRecentCommits: async (_id: number, _owner: string, repo: string) => {
         if (repo === "web") throw new Error("boom");
         return [];

@@ -1,9 +1,14 @@
 import type { GitHubClient } from "./client";
 import { mapWithConcurrency } from "./concurrency";
-import { normalizeApiCommit } from "./normalize";
+import { normalizeApiCommit, normalizeApiPullRequest } from "./normalize";
 import type { ActivityInsertRow, GitHubStore } from "./store";
 import { syncInstallationRepositories } from "./sync";
-import { type InstallationRef, MAX_COMMITS_PER_REPO } from "./types";
+import {
+  type ActivityDraft,
+  type InstallationRef,
+  MAX_COMMITS_PER_REPO,
+  MAX_PULL_REQUESTS_PER_REPO,
+} from "./types";
 import { errorMessage } from "./values";
 
 interface ReconcileOutcome {
@@ -19,6 +24,7 @@ interface ReconcileOutcome {
 interface ReconcileOptions {
   windowDays?: number;
   maxCommitsPerRepo?: number;
+  maxPullRequestsPerRepo?: number;
   actorId?: string | null;
   now?: Date;
 }
@@ -51,6 +57,8 @@ export async function reconcileInstallation(
 
   const windowDays = opts.windowDays ?? 30;
   const maxCommits = opts.maxCommitsPerRepo ?? MAX_COMMITS_PER_REPO;
+  const maxPullRequests =
+    opts.maxPullRequestsPerRepo ?? MAX_PULL_REQUESTS_PER_REPO;
   const now = opts.now ?? new Date();
   const sinceIso = new Date(
     now.getTime() - windowDays * 24 * 60 * 60 * 1000,
@@ -85,13 +93,28 @@ export async function reconcileInstallation(
           repo.name,
           { sinceIso, maxCommits },
         );
-        const drafts = commits.map((commit) =>
-          normalizeApiCommit(
-            commit,
-            repo.githubRepositoryId,
-            installation.githubInstallationId,
-          ),
+        const pullRequests = await client.listRecentPullRequests(
+          installation.githubInstallationId,
+          repo.ownerLogin,
+          repo.name,
+          { sinceIso, maxPullRequests },
         );
+        const drafts: ActivityDraft[] = [
+          ...commits.map((commit) =>
+            normalizeApiCommit(
+              commit,
+              repo.githubRepositoryId,
+              installation.githubInstallationId,
+            ),
+          ),
+          ...pullRequests.map((pr) =>
+            normalizeApiPullRequest(
+              pr,
+              repo.githubRepositoryId,
+              installation.githubInstallationId,
+            ),
+          ),
+        ];
         const existing = await store.listActivityAttributions(
           drafts.map((d) => d.dedupeKey),
         );

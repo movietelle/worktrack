@@ -30,6 +30,7 @@ export interface GitHubActivityLike {
   repositoryId?: number | null;
   repositoryName?: string | null;
   externalRefId?: number | null;
+  externalRefNumber?: number | null;
 }
 
 export interface GitHubTypeCount {
@@ -183,15 +184,26 @@ export function dailyBuckets(
   return buckets;
 }
 
+function pullRequestDedupeKey(activity: GitHubActivityLike): string | null {
+  if (activity.activity_type !== "pull_request") return null;
+  if (activity.externalRefId != null) {
+    return `id:${activity.externalRefId}`;
+  }
+  if (activity.repositoryId != null && activity.externalRefNumber != null) {
+    return `repo:${activity.repositoryId}:pr:${activity.externalRefNumber}`;
+  }
+  return null;
+}
+
 function countDistinctPullRequest(
   activity: GitHubActivityLike,
-  seen: Set<number>,
+  seen: Set<string>,
 ): boolean {
   if (activity.activity_type !== "pull_request") return true;
-  const id = activity.externalRefId;
-  if (id == null) return true;
-  if (seen.has(id)) return false;
-  seen.add(id);
+  const key = pullRequestDedupeKey(activity);
+  if (key === null) return true;
+  if (seen.has(key)) return false;
+  seen.add(key);
   return true;
 }
 
@@ -199,7 +211,7 @@ export function gitHubCountsByType(
   activities: GitHubActivityLike[],
 ): GitHubTypeCount[] {
   const counts = new Map<GitHubActivityType, number>();
-  const seenPullRequests = new Set<number>();
+  const seenPullRequests = new Set<string>();
   for (const activity of activities) {
     if (!countDistinctPullRequest(activity, seenPullRequests)) continue;
     counts.set(
@@ -224,7 +236,7 @@ export function gitHubActivityTotal(activities: GitHubActivityLike[]): number {
 export function gitHubUnattributedCount(
   activities: GitHubActivityLike[],
 ): number {
-  const seenPullRequests = new Set<number>();
+  const seenPullRequests = new Set<string>();
   let total = 0;
   for (const activity of activities) {
     if (activity.employee_id !== null) continue;

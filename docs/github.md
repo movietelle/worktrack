@@ -44,7 +44,7 @@ Hourly (SQL below), the cron endpoint:
 
 1. drains pending deliveries,
 2. purges webhook payloads older than the retention window,
-3. for each active installation, refreshes repository metadata and backfills commits from the last `GITHUB_RECONCILIATION_WINDOW_DAYS` days (default 30, capped at 100 commits per repo, one `per_page=100` request per repo). Existing commit rows whose stored attribution disagrees with the API author are corrected in place.
+3. for each active installation, refreshes repository metadata and backfills commits and pull requests from the last `GITHUB_RECONCILIATION_WINDOW_DAYS` days (default 30, capped at 100 commits and 100 pull requests per repo). Open pull requests are always included; recently updated closed pull requests are included when their `updated_at` falls in the window. Existing commit rows whose stored attribution disagrees with the API author are corrected in place.
 
 Backfilled commits use the same dedupe keys as push webhooks, so they never duplicate delivered activity. A failing repository produces a `partial` run instead of aborting the rest.
 

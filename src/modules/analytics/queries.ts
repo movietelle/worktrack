@@ -166,7 +166,7 @@ export async function getAnalytics(
       let q = db
         .from("github_activities")
         .select(
-          "activity_type, employee_id, occurred_at, github_repository_id, external_ref_id, metadata",
+          "activity_type, employee_id, occurred_at, github_repository_id, external_ref_id, external_ref_number, metadata",
         )
         .gte("occurred_at", startInstant)
         .lt("occurred_at", endInstant)
@@ -205,7 +205,8 @@ export async function getAnalytics(
     employee_id: string | null;
     occurred_at: string;
     github_repository_id: number | null;
-    external_ref_id: number | null;
+    external_ref_id: number | string | null;
+    external_ref_number: number | null;
     metadata: Record<string, unknown>;
   }
   const activities: GitHubActivityLike[] = (
@@ -215,7 +216,9 @@ export async function getAnalytics(
     employee_id: row.employee_id,
     workDate: workDateInTimezone(row.occurred_at, timezone),
     repositoryId: row.github_repository_id,
-    externalRefId: row.external_ref_id,
+    externalRefId:
+      row.external_ref_id == null ? null : Number(row.external_ref_id),
+    externalRefNumber: row.external_ref_number,
     repositoryName:
       typeof row.metadata?.repositoryFullName === "string"
         ? row.metadata.repositoryFullName

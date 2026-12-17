@@ -1,4 +1,4 @@
-import type { RawCommit } from "./client";
+import type { RawCommit, RawPullRequest } from "./client";
 import type { ActivityDraft, GitHubActorRef } from "./types";
 import { numOf as num, recordOf as record, strOf as str } from "./values";
 
@@ -253,6 +253,45 @@ export function normalizeWebhookEvent(
     default:
       return [];
   }
+}
+
+export function normalizeApiPullRequest(
+  pr: RawPullRequest,
+  githubRepositoryId: number,
+  githubInstallationId: number | null,
+): ActivityDraft {
+  const updatedAt = pr.updatedAt ?? pr.createdAt ?? new Date(0).toISOString();
+  const action =
+    pr.merged || pr.mergedAt
+      ? "merged"
+      : pr.state === "closed"
+        ? "closed"
+        : "opened";
+  return {
+    dedupeKey: `pull_request:${pr.id}:reconcile:${updatedAt}`,
+    activityType: "pull_request",
+    action,
+    githubRepositoryId,
+    githubInstallationId,
+    githubActorId: pr.authorId,
+    githubUsername: pr.authorLogin,
+    externalRefType: "pull_request",
+    externalRefId: pr.id,
+    externalRefNumber: pr.number,
+    externalRefUrl: pr.htmlUrl,
+    title: truncate(pr.title),
+    occurredAt:
+      pr.mergedAt ??
+      pr.closedAt ??
+      pr.updatedAt ??
+      pr.createdAt ??
+      new Date(0).toISOString(),
+    source: "reconciliation",
+    metadata: {
+      merged: pr.merged || Boolean(pr.mergedAt),
+      state: pr.state,
+    },
+  };
 }
 
 export function normalizeApiCommit(

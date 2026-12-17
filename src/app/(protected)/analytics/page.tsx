@@ -207,8 +207,8 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
             title="GitHub activity"
             description={
               data.scope === "org"
-                ? `${gitHub.total} in range · pull requests are unique PRs; other types count webhook events`
-                : `${gitHub.total} of yours in range · pull requests are unique PRs; other types count webhook events`
+                ? `${gitHub.total} in range · pull requests are unique PRs with activity between From and To`
+                : `${gitHub.total} of yours in range · pull requests are unique PRs with activity between From and To`
             }
           />
           <CardBody>

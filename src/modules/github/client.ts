@@ -1,6 +1,7 @@
 import { createGitHubAppJwt } from "./jwt";
 import {
   MAX_COMMITS_PER_REPO,
+  MAX_PULL_REQUESTS_PER_REPO,
   type NormalizedInstallation,
   type NormalizedRepository,
 } from "./types";
@@ -44,6 +45,21 @@ export interface RawCommit {
   authorId: number | null;
   authorName: string | null;
   committedAt: string | null;
+}
+
+export interface RawPullRequest {
+  id: number;
+  number: number;
+  htmlUrl: string | null;
+  title: string | null;
+  state: string | null;
+  merged: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+  closedAt: string | null;
+  mergedAt: string | null;
+  authorLogin: string | null;
+  authorId: number | null;
 }
 
 function parseLinkHeader(header: string | null): Record<string, string> {
@@ -281,6 +297,86 @@ export class GitHubClient {
       return commits.filter((c) => c.sha.length > 0).slice(0, max);
     });
   }
+
+  async listRecentPullRequests(
+    githubInstallationId: number,
+    ownerLogin: string,
+    repoName: string,
+    opts: { sinceIso: string; maxPullRequests?: number },
+  ): Promise<RawPullRequest[]> {
+    return this.withInstallationToken(githubInstallationId, async (token) => {
+      const max = Math.max(
+        0,
+        opts.maxPullRequests ?? MAX_PULL_REQUESTS_PER_REPO,
+      );
+      const sinceMs = Date.parse(opts.sinceIso);
+      const pulls: RawPullRequest[] = [];
+      const seen = new Set<number>();
+
+      const append = (raw: RawPullRequest) => {
+        if (seen.has(raw.id)) return;
+        seen.add(raw.id);
+        pulls.push(raw);
+      };
+
+      const loadState = async (state: "open" | "closed") => {
+        let page = 1;
+        while (pulls.length < max && page <= 10) {
+          const path = `/repos/${encodeURIComponent(ownerLogin)}/${encodeURIComponent(repoName)}/pulls?state=${state}&sort=updated&direction=desc&per_page=100&page=${page}`;
+          const result = await this.request(path, { token });
+          const items = Array.isArray(result.body) ? result.body : [];
+          if (items.length === 0) break;
+          for (const item of items) {
+            const parsed = parsePullRequest(item);
+            if (!parsed) continue;
+            const updatedMs = Date.parse(
+              parsed.updatedAt ?? parsed.createdAt ?? "",
+            );
+            if (
+              state === "closed" &&
+              !Number.isNaN(sinceMs) &&
+              !Number.isNaN(updatedMs) &&
+              updatedMs < sinceMs
+            ) {
+              return;
+            }
+            append(parsed);
+            if (pulls.length >= max) return;
+          }
+          if (items.length < 100) break;
+          page += 1;
+        }
+      };
+
+      await loadState("open");
+      if (pulls.length < max) {
+        await loadState("closed");
+      }
+      return pulls.slice(0, max);
+    });
+  }
+}
+
+function parsePullRequest(value: unknown): RawPullRequest | null {
+  const raw = record(value);
+  const id = num(raw.id);
+  const number = num(raw.number);
+  const user = record(raw.user);
+  if (id === null || number === null) return null;
+  return {
+    id,
+    number,
+    htmlUrl: str(raw.html_url),
+    title: str(raw.title),
+    state: str(raw.state),
+    merged: Boolean(str(raw.merged_at)),
+    createdAt: str(raw.created_at),
+    updatedAt: str(raw.updated_at),
+    closedAt: str(raw.closed_at),
+    mergedAt: str(raw.merged_at),
+    authorLogin: str(user.login),
+    authorId: num(user.id),
+  };
 }
 
 export function normalizeRepository(
