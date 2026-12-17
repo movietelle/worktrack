@@ -270,7 +270,7 @@ describe("handleGitHubWebhook", () => {
       webhookSecret: "",
       store,
     });
-    expect(result.status).toBe(500);
+    expect(result.status).toBe(503);
     expect(store.deliveries.size).toBe(0);
   });
 });

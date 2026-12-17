@@ -27,7 +27,7 @@ export async function handleGitHubWebhook(
   deps: WebhookHandlerDeps,
 ): Promise<WebhookHandlerResult> {
   if (!deps.webhookSecret) {
-    return { status: 500, body: { error: "Webhook is not configured" } };
+    return { status: 503, body: { error: "Webhook is not configured" } };
   }
   if (
     !verifyGitHubSignature(input.rawBody, input.signature, deps.webhookSecret)
