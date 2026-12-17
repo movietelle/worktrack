@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
   EmptyState,
@@ -89,7 +90,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
       : Promise.resolve(null),
     isManagement ? listEmployeesForCaller() : Promise.resolve([]),
   ]);
-  if (!today) return null;
+  if (!today) redirect("/login");
   const { record } = today;
   const employeeNames = new Map(
     visibleEmployees.map((e) => [

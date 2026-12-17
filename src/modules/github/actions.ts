@@ -53,13 +53,16 @@ export async function initiateGitHubInstallAction(): Promise<void> {
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await store.createInstallState(stateHash, actor.id, expiresAt);
 
-  await service.from("audit_logs").insert({
+  const { error: auditError } = await service.from("audit_logs").insert({
     actor_id: actor.id,
     action: "github.install_initiated",
     entity_type: "github_installations",
     entity_id: null,
     metadata: {},
   });
+  if (auditError) {
+    redirect("/admin/github?github_error=audit_failed");
+  }
   redirect(installUrl);
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
   EmptyState,
@@ -16,6 +17,7 @@ import { getAnalytics } from "@/modules/analytics/queries";
 import { parseAnalyticsDateRange } from "@/modules/analytics/validations/range";
 import { formatDuration } from "@/modules/attendance/calculations";
 import { getOrganizationTimezone } from "@/modules/attendance/queries";
+import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -118,12 +120,13 @@ function DailyChart({
 async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
   await io();
   const params = await searchParams;
+  await requireActiveProfileOrRedirect();
   const timezone = await getOrganizationTimezone();
   const today = todayInTimezone(timezone);
   const { from, to } = parseAnalyticsDateRange(params, today);
 
   const data = await getAnalytics(from, to);
-  if (!data) return null;
+  if (!data) redirect("/login");
 
   const { attendance, gitHub } = data;
 

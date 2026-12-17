@@ -61,6 +61,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   no_installation: "No active GitHub installation to synchronize yet.",
   sync_failed:
     "Repository synchronization failed. See the last synchronization error below.",
+  audit_failed:
+    "Install could not be recorded in the audit log. Try again or check server configuration.",
 };
 
 const STATUS_MESSAGES: Record<string, string> = {

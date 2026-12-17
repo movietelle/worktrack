@@ -54,7 +54,20 @@ export async function requireActiveProfile(): Promise<ProfileRow | null> {
 /** Defense in depth when a protected page re-reads the profile outside the layout gate. */
 export async function requireActiveProfileOrRedirect(): Promise<ProfileRow> {
   const result = await getCurrentProfile();
-  if (result.status !== "active" || !result.profile) {
+  if (result.status === "configured" || result.status === "unauthenticated") {
+    redirect("/login");
+  }
+  if (result.status === "incomplete") {
+    redirect("/onboarding");
+  }
+  if (
+    result.status === "missing_profile" ||
+    result.status === "inactive" ||
+    !result.profile
+  ) {
+    redirect("/dashboard");
+  }
+  if (result.status !== "active") {
     redirect("/login");
   }
   return result.profile;

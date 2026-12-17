@@ -18,5 +18,5 @@ test("webhook endpoint does not redirect to /login when signed out", async ({
   });
   // No valid signature: the endpoint itself answers (401/503), proving
   // the request reached the webhook handler rather than the login page.
-  expect([400, 401, 500, 503]).toContain(response.status());
+  expect([400, 401, 503]).toContain(response.status());
 });
