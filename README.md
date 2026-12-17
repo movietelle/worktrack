@@ -9,7 +9,7 @@ WorkTrack is an internal web app for a single organization: attendance and Daily
 | Auth, employees, attendance/DTR/corrections | **Done** — core production surface |
 | Analytics (`/analytics`) | **Done** — attendance + GitHub activity (role-scoped) |
 | Slack notifications | **Done** in code; verify webhooks in your workspace ([`docs/slack.md`](docs/slack.md)) |
-| Upstash Redis (rate limit + caches) | **Optional** — fail open when unset ([`docs/redis.md`](docs/redis.md)) |
+| Upstash Redis (rate limit + caches) | **Recommended in prod** — org/employee metadata plus settled past attendance; fail open when unset ([`docs/redis.md`](docs/redis.md)) |
 | GitHub App sync | **Done** in code; **real installation not verified** ([`docs/github.md`](docs/github.md)) |
 | Accomplishments, AI reports, approvals, projects | **Planned** — see [`src/modules/README.md`](src/modules/README.md) |
 

@@ -11,8 +11,9 @@ See `.env.example` for variable names. Credentials are **server-only**; never ex
 | Sign-in rate limiting | `src/lib/ratelimit.ts`, `src/modules/auth/actions.ts` | No limit; all login attempts go to Supabase Auth |
 | Organization settings cache | `src/modules/attendance/organization-settings-cache.ts` | Every request loads `organization_settings` from Postgres |
 | Employee directory lists | `src/modules/employees/employee-directory-cache.ts` | Lists are loaded from Postgres / `employee_directory` on each request |
+| Settled past attendance rows | `src/modules/attendance/attendance-records-cache.ts` | Break rows are loaded from Postgres on every history/DTR/analytics read |
 
-Attendance **records** are not cached in Redis. History and DTR always read live rows under RLS.
+Attendance list queries still read `attendance_records` from Postgres under RLS. **Today's** row, anything **in progress**, and days with a **pending correction** never use Redis. For older settled days, record + breaks may be served from Redis (24h TTL, invalidated on clock/break/adjustment/ack writes).
 
 ## Caching details
 

@@ -4,6 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { loadActiveEmployeeIds } from "@/modules/employees/employee-directory-cache";
 import {
+  getCachedPastAttendanceRecord,
+  isPastDayCacheableRecord,
+  loadPendingAdjustmentAttendanceIds,
+  setCachedPastAttendanceRecord,
+} from "./attendance-records-cache";
+import {
   monthBounds,
   summarizeTodayAttendance,
   type TodayAttendanceSnapshot,
@@ -115,6 +121,54 @@ export async function attachBreaks(
   return records.map((r) => ({ ...r, breaks: byId.get(r.id) ?? [] }));
 }
 
+/** Loads breaks; reuses Redis for settled days before today. */
+export async function attachBreaksWithPastDayCache(
+  records: AttendanceWithBreaks[],
+  todayWorkDate: string,
+): Promise<AttendanceWithBreaks[]> {
+  if (records.length === 0) return records;
+
+  const resolved = new Map<string, AttendanceWithBreaks>();
+  const needsBreakFetch: AttendanceWithBreaks[] = [];
+
+  for (const record of records) {
+    if (!isPastDayCacheableRecord(record, todayWorkDate)) {
+      needsBreakFetch.push(record);
+      continue;
+    }
+    const cached = await getCachedPastAttendanceRecord(
+      record.employee_id,
+      record.work_date,
+    );
+    if (cached && cached.id === record.id) {
+      resolved.set(record.id, cached);
+    } else {
+      needsBreakFetch.push(record);
+    }
+  }
+
+  if (needsBreakFetch.length > 0) {
+    const hydrated = await attachBreaks(needsBreakFetch);
+    const cacheCandidates = hydrated.filter((r) =>
+      isPastDayCacheableRecord(r, todayWorkDate),
+    );
+    const pendingIds = await loadPendingAdjustmentAttendanceIds(
+      cacheCandidates.map((r) => r.id),
+    );
+    for (const record of hydrated) {
+      resolved.set(record.id, record);
+      if (
+        isPastDayCacheableRecord(record, todayWorkDate) &&
+        !pendingIds.has(record.id)
+      ) {
+        await setCachedPastAttendanceRecord(record);
+      }
+    }
+  }
+
+  return records.map((r) => resolved.get(r.id) ?? r);
+}
+
 interface TodayAttendance {
   record: AttendanceWithBreaks | null;
   timezone: string;
@@ -178,6 +232,8 @@ export async function listMyAttendancePage(opts: {
   const supabase = await createClient();
   if (!supabase) return empty;
 
+  const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
+
   const start = (page - 1) * pageSize;
   const { data, count, error } = await supabase
     .from("attendance_records")
@@ -192,11 +248,12 @@ export async function listMyAttendancePage(opts: {
     .range(start, start + pageSize - 1);
   if (error || !data) return empty;
   return {
-    items: await attachBreaks(
+    items: await attachBreaksWithPastDayCache(
       data.map((r) => ({
         ...(r as unknown as AttendanceRecordRow),
         breaks: [],
       })),
+      todayWorkDate,
     ),
     total: count ?? data.length,
     page,
@@ -256,8 +313,10 @@ export async function getDTR(
     }),
   );
 
+  const todayWorkDate = todayInTimezone(timezone);
+
   const [withBreaks, adjustmentsResult] = await Promise.all([
-    attachBreaks(base),
+    attachBreaksWithPastDayCache(base, todayWorkDate),
     base.length > 0
       ? supabase
           .from("attendance_adjustments")
@@ -318,6 +377,8 @@ export async function listAttendanceForManagement(
   const supabase = await createClient();
   if (!supabase) return empty;
 
+  const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
+
   let employeeIds: string[] | null = filters.employeeId
     ? [filters.employeeId]
     : null;
@@ -362,11 +423,12 @@ export async function listAttendanceForManagement(
   if (error || !data) return empty;
 
   return {
-    items: await attachBreaks(
+    items: await attachBreaksWithPastDayCache(
       data.map((r) => ({
         ...(r as unknown as AttendanceRecordRow),
         breaks: [],
       })),
+      todayWorkDate,
     ),
     page,
     pageSize,
@@ -547,7 +609,10 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
   const staleBase = toAttendanceRecords(staleRes.data);
   const unackBase = toAttendanceRecords(unackRes.data);
   const combined = [...todayBase, ...staleBase, ...unackBase];
-  const withBreaks = await attachBreaks(combined);
+  const withBreaks = await attachBreaksWithPastDayCache(
+    combined,
+    todayWorkDate,
+  );
   const byId = new Map(withBreaks.map((r) => [r.id, r]));
   const pick = (base: AttendanceWithBreaks[]) =>
     base.map((r) => byId.get(r.id) ?? r);
@@ -588,10 +653,12 @@ export async function listMyRecentAttendance(
     .order("work_date", { ascending: false })
     .limit(limit);
   if (error || !data) return [];
-  return attachBreaks(
+  const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
+  return attachBreaksWithPastDayCache(
     data.map((r) => ({
       ...(r as unknown as AttendanceRecordRow),
       breaks: [],
     })),
+    todayWorkDate,
   );
 }

@@ -6,7 +6,7 @@ import {
 import { canAccessManagement } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import {
-  attachBreaks,
+  attachBreaksWithPastDayCache,
   getOrganizationTimezone,
 } from "@/modules/attendance/queries";
 import type { AttendanceRecordRow } from "@/modules/attendance/types";
@@ -196,11 +196,12 @@ export async function getAnalytics(
       ? firstAttendanceDate
       : from;
 
-  const records = await attachBreaks(
+  const records = await attachBreaksWithPastDayCache(
     (recordRows as unknown as AttendanceRecordRow[]).map((r) => ({
       ...r,
       breaks: [],
     })),
+    todayWorkDate,
   );
   interface ActivityRow {
     activity_type: GitHubActivityLike["activity_type"];

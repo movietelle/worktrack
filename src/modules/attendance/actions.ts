@@ -17,6 +17,10 @@ import type {
   AttendanceBreakRow,
   AttendanceRecordRow,
 } from "@/types/database";
+import {
+  invalidatePastAttendanceRecordCache,
+  invalidatePastAttendanceRecordCachesByIds,
+} from "./attendance-records-cache";
 import { attendanceErrorMessage } from "./errors";
 import { invalidateOrganizationSettingsCache } from "./organization-settings-cache";
 import { getOrganizationSettings, getOrganizationTimezone } from "./queries";
@@ -115,6 +119,12 @@ export async function clockInAction(
       workDate: record.work_date,
     });
   }
+  if (record) {
+    await invalidatePastAttendanceRecordCache(
+      record.employee_id,
+      record.work_date,
+    );
+  }
   revalidateAttendance();
   return { success: "Clocked in." };
 }
@@ -144,6 +154,12 @@ export async function clockOutAction(
       workDate: record.work_date,
       clockInAt: record.clock_in_at,
     });
+  }
+  if (record) {
+    await invalidatePastAttendanceRecordCache(
+      record.employee_id,
+      record.work_date,
+    );
   }
   revalidateAttendance();
   const workHours = await loadWorkHours();
@@ -233,6 +249,11 @@ export async function startBreakAction(
       breakType: record.break_type,
     });
   }
+  if (record) {
+    await invalidatePastAttendanceRecordCachesByIds(supabase, [
+      record.attendance_id,
+    ]);
+  }
   revalidateAttendance();
   return { success: "Break started." };
 }
@@ -262,6 +283,11 @@ export async function endBreakAction(
       breakType: record.break_type,
       breakStartedAt: record.break_start_at,
     });
+  }
+  if (record) {
+    await invalidatePastAttendanceRecordCachesByIds(supabase, [
+      record.attendance_id,
+    ]);
   }
   revalidateAttendance();
   return { success: "Break ended." };
@@ -338,6 +364,7 @@ export async function requestAdjustmentAction(
       originalClockOut: adjustment.original_clock_out,
     });
   }
+  await invalidatePastAttendanceRecordCachesByIds(supabase, [v.attendance_id]);
   revalidateAttendance();
   return { success: "Correction request submitted for review." };
 }
@@ -364,6 +391,9 @@ export async function acknowledgeAttendanceAction(
     p_attendance_id: parsed.data.attendance_id,
   });
   if (error) return { error: attendanceErrorMessage(error) };
+  await invalidatePastAttendanceRecordCachesByIds(supabase, [
+    parsed.data.attendance_id,
+  ]);
   revalidateAttendance();
   return { success: "Hours acknowledged." };
 }
@@ -417,6 +447,11 @@ export async function approveAdjustmentAction(
       originalClockOut: adjustment.original_clock_out,
     });
   }
+  if (adjustment) {
+    await invalidatePastAttendanceRecordCachesByIds(supabase, [
+      adjustment.attendance_id,
+    ]);
+  }
   revalidateAttendance();
   return { success: "Correction approved and applied." };
 }
@@ -469,6 +504,11 @@ export async function rejectAdjustmentAction(
       originalClockIn: adjustment.original_clock_in,
       originalClockOut: adjustment.original_clock_out,
     });
+  }
+  if (adjustment) {
+    await invalidatePastAttendanceRecordCachesByIds(supabase, [
+      adjustment.attendance_id,
+    ]);
   }
   revalidateAttendance();
   return { success: "Correction rejected. The record was not changed." };

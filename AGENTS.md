@@ -90,7 +90,7 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 
 - All writes go through transactional RPCs (`clock_in`, `clock_out`, `start_break`, `end_break`, `request_attendance_adjustment`, `approve_attendance_adjustment`, `reject_attendance_adjustment`). Server Actions validate with Zod, re-check the active actor, then call the RPC. Never write attendance tables directly, never use the browser clock — timestamps are DB `now()`, and `work_date` derives from `organization_settings.timezone` (default `Asia/Manila`) inside `clock_in()` (helpers: `src/lib/dates/timezone.ts`).
 - Attendance tables are SELECT-only for `authenticated`; RLS + RPCs re-check actor/ownership/reviewer. One record per employee/day, one active break at a time; clock-out is blocked during a break. No QR/camera attendance and no per-employee schedules exist — don't invent late/undertime/overtime calculations. Duration math lives in `src/modules/attendance/calculations.ts`. Optional org-wide work hours (`/attendance/work-hours`, `update_organization_work_hours`) gate clock-in timing and early clock-out confirmation only when `work_hours_enforced` is true.
-- Attendance rows are not Redis-cached; only `organization_settings` and employee directory lists use optional Redis (`organization-settings-cache.ts`, `employee-directory-cache.ts`).
+- Optional Redis also caches settled **past** attendance rows (record + breaks, excluding today/in-progress/pending correction) via `attendance-records-cache.ts`, with invalidation on attendance writes. `organization_settings` and employee directory lists use `organization-settings-cache.ts` and `employee-directory-cache.ts`.
 
 ## GitHub — see `docs/github.md`
 
