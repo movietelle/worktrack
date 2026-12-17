@@ -8,6 +8,7 @@ const noindexSources = [
   "/employees",
   "/profile",
   "/attendance",
+  "/analytics",
   "/github",
   "/admin",
   "/api",
