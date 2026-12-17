@@ -16,7 +16,7 @@ export function EmployeeLayout({
         { href: "/dashboard", label: "Dashboard" },
         { href: "/attendance", label: "Attendance" },
         { href: "/analytics", label: "Analytics" },
-        { href: "/github/activity", label: "GitHub Activity" },
+        { href: "/github/activity", label: "GitHub commits" },
         { href: "/profile", label: "My Profile" },
       ]}
     >
