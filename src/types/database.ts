@@ -36,6 +36,8 @@ export interface OrganizationSettingsRow {
   timezone: string;
   workday_start_time: string;
   workday_end_time: string;
+  work_hours_enforced: boolean;
+  clock_in_early_minutes: number;
   updated_by: string | null;
   created_at: string;
   updated_at: string;

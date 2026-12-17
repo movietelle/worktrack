@@ -17,14 +17,29 @@ import type {
 } from "./types";
 
 export const getOrganizationTimezone = cache(async (): Promise<string> => {
+  const settings = await getOrganizationSettings();
+  return settings?.timezone ?? "Asia/Manila";
+});
+
+export const getOrganizationSettings = cache(async () => {
   const supabase = await createClient();
-  if (!supabase) return "Asia/Manila";
+  if (!supabase) return null;
   const { data } = await supabase
     .from("organization_settings")
-    .select("timezone")
+    .select(
+      "name, timezone, workday_start_time, workday_end_time, work_hours_enforced, clock_in_early_minutes",
+    )
     .eq("id", 1)
     .maybeSingle();
-  return normalizeTimezone(data?.timezone);
+  if (!data) return null;
+  return {
+    name: data.name,
+    timezone: normalizeTimezone(data.timezone),
+    workday_start_time: data.workday_start_time,
+    workday_end_time: data.workday_end_time,
+    work_hours_enforced: data.work_hours_enforced ?? false,
+    clock_in_early_minutes: data.clock_in_early_minutes ?? 5,
+  };
 });
 
 export async function attachBreaks(

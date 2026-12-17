@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { zonedWallTimeToInstant } from "@/lib/dates/timezone";
+import {
+  earlyClockOutNotice,
+  isClockOutBeforeWorkEnd,
+  type OrganizationWorkHours,
+} from "@/lib/dates/work-hours";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
@@ -13,16 +18,33 @@ import type {
   AttendanceRecordRow,
 } from "@/types/database";
 import { attendanceErrorMessage } from "./errors";
-import { getOrganizationTimezone } from "./queries";
+import { getOrganizationSettings, getOrganizationTimezone } from "./queries";
 import {
   acknowledgeAttendanceSchema,
   correctionRequestSchema,
   reviewAdjustmentSchema,
 } from "./validations/attendance";
+import {
+  organizationWorkHoursSchema,
+  pgTimeFromInput,
+} from "./validations/work-hours";
 
 export interface AttendanceActionState {
   error?: string;
   success?: string;
+  warning?: string;
+}
+
+async function loadWorkHours(): Promise<OrganizationWorkHours | null> {
+  const settings = await getOrganizationSettings();
+  if (!settings) return null;
+  return {
+    enforced: settings.work_hours_enforced,
+    timezone: settings.timezone,
+    startTime: settings.workday_start_time,
+    endTime: settings.workday_end_time,
+    earlyMinutes: settings.clock_in_early_minutes,
+  };
 }
 
 async function requireActiveActor() {
@@ -123,7 +145,56 @@ export async function clockOutAction(
     });
   }
   revalidateAttendance();
+  const workHours = await loadWorkHours();
+  if (
+    workHours &&
+    record?.clock_out_at &&
+    isClockOutBeforeWorkEnd(new Date(record.clock_out_at), workHours)
+  ) {
+    return {
+      success: "Clocked out.",
+      warning: earlyClockOutNotice(workHours),
+    };
+  }
   return { success: "Clocked out." };
+}
+
+export async function updateOrganizationWorkHoursAction(
+  _prev: AttendanceActionState,
+  formData: FormData,
+): Promise<AttendanceActionState> {
+  void _prev;
+  const actor = await requireActiveActor();
+  if (!actor) {
+    return { error: "Your session is not active. Please sign in again." };
+  }
+  if (!canAccessManagement(actor)) {
+    return { error: "You are not permitted to perform this action." };
+  }
+  const parsed = organizationWorkHoursSchema.safeParse({
+    workday_start_time: formData.get("workday_start_time"),
+    workday_end_time: formData.get("workday_end_time"),
+    work_hours_enforced: formData.get("work_hours_enforced") === "on",
+    clock_in_early_minutes: formData.get("clock_in_early_minutes"),
+  });
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid work hours settings.",
+    };
+  }
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const { error } = await supabase.rpc("update_organization_work_hours", {
+    p_workday_start_time: pgTimeFromInput(parsed.data.workday_start_time),
+    p_workday_end_time: pgTimeFromInput(parsed.data.workday_end_time),
+    p_work_hours_enforced: parsed.data.work_hours_enforced,
+    p_clock_in_early_minutes: parsed.data.clock_in_early_minutes,
+  });
+  if (error) return { error: attendanceErrorMessage(error) };
+  revalidateAttendance();
+  revalidatePath("/attendance/work-hours");
+  return { success: "Work hours saved." };
 }
 
 const breakTypeSchema = ["break", "lunch", "personal"] as const;

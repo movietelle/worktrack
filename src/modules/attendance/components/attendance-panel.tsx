@@ -7,6 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
+  clockInTooEarlyMessage,
+  earlyClockOutConfirm,
+  isClockInAllowed,
+  isClockOutBeforeWorkEnd,
+  type OrganizationWorkHours,
+} from "@/lib/dates/work-hours";
+import {
   type AttendanceActionState,
   clockInAction,
   clockOutAction,
@@ -35,13 +42,19 @@ export function AttendancePanel({
   timezone,
   todayWorkDate,
   asOf,
+  workHours,
 }: {
   record: AttendanceWithBreaks | null;
   timezone: string;
   todayWorkDate: string;
   asOf: string;
+  workHours: OrganizationWorkHours | null;
 }) {
   const asOfDate = new Date(asOf);
+  const hours: OrganizationWorkHours | null = workHours
+    ? { ...workHours, timezone: workHours.timezone || timezone }
+    : null;
+  const clockInAllowed = hours ? isClockInAllowed(asOfDate, hours) : true;
   const [inState, inAction, inPending] = useActionState(
     clockInAction,
     initialState,
@@ -75,6 +88,7 @@ export function AttendancePanel({
     outState.success ??
     breakStartState.success ??
     breakEndState.success;
+  const warning = outState.warning;
 
   const rows: Array<[string, string]> = record
     ? [
@@ -94,7 +108,14 @@ export function AttendancePanel({
   return (
     <div className="flex flex-col gap-4">
       {error ? <Alert tone="error">{error}</Alert> : null}
+      {warning ? <Alert tone="info">{warning}</Alert> : null}
       {success ? <Alert tone="success">{success}</Alert> : null}
+      {hours?.enforced ? (
+        <p className="text-xs text-muted">
+          Workday {hours.startTime.slice(0, 5)}–{hours.endTime.slice(0, 5)} (
+          {timezone}). Clock-in opens {hours.earlyMinutes} minutes before start.
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{phaseLabels[phase]}</Badge>
@@ -121,9 +142,12 @@ export function AttendancePanel({
       )}
 
       {phase === "not_started" ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
+          {!clockInAllowed && hours ? (
+            <Alert tone="info">{clockInTooEarlyMessage(hours)}</Alert>
+          ) : null}
           <form action={inAction}>
-            <Button type="submit" disabled={inPending}>
+            <Button type="submit" disabled={inPending || !clockInAllowed}>
               {inPending ? "Clocking in…" : "Clock in"}
             </Button>
           </form>
@@ -131,7 +155,18 @@ export function AttendancePanel({
       ) : null}
       {phase === "in_progress" ? (
         <div className="flex flex-wrap gap-2">
-          <form action={outAction}>
+          <form
+            action={outAction}
+            onSubmit={(event) => {
+              if (
+                hours &&
+                isClockOutBeforeWorkEnd(asOfDate, hours) &&
+                !window.confirm(earlyClockOutConfirm(hours))
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
             <Button type="submit" variant="secondary" disabled={outPending}>
               {outPending ? "Clocking out…" : "Clock out"}
             </Button>

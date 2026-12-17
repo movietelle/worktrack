@@ -17,6 +17,7 @@ import {
   formatDateTimeInTimezone,
   todayInTimezone,
 } from "@/lib/dates/timezone";
+import type { OrganizationWorkHours } from "@/lib/dates/work-hours";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import {
   attendanceStatusLabel,
@@ -27,6 +28,7 @@ import { AttendancePanel } from "@/modules/attendance/components/attendance-pane
 import { AttendanceTable } from "@/modules/attendance/components/attendance-table";
 import {
   getMyTodayAttendance,
+  getOrganizationSettings,
   getOrganizationTimezone,
   listAttendanceForManagement,
   listMyRecentAttendance,
@@ -72,24 +74,35 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
   const mTo = get("m_to") ?? todayWorkDate;
   const mPage = Math.max(1, Number.parseInt(get("m_page") ?? "1", 10) || 1);
 
-  const [today, recent, mgmt, visibleEmployees] = await Promise.all([
-    getMyTodayAttendance(),
-    listMyRecentAttendance(7),
-    isManagement
-      ? listAttendanceForManagement({
-          from: mFrom,
-          to: mTo,
-          employeeId: get("m_employee") || undefined,
-          status: get("m_status") || undefined,
-          search: get("m_search") || undefined,
-          page: mPage,
-          pageSize: MGMT_PAGE_SIZE,
-        })
-      : Promise.resolve(null),
-    isManagement ? listEmployeesForCaller() : Promise.resolve([]),
-  ]);
+  const [today, recent, mgmt, visibleEmployees, orgSettings] =
+    await Promise.all([
+      getMyTodayAttendance(),
+      listMyRecentAttendance(7),
+      isManagement
+        ? listAttendanceForManagement({
+            from: mFrom,
+            to: mTo,
+            employeeId: get("m_employee") || undefined,
+            status: get("m_status") || undefined,
+            search: get("m_search") || undefined,
+            page: mPage,
+            pageSize: MGMT_PAGE_SIZE,
+          })
+        : Promise.resolve(null),
+      isManagement ? listEmployeesForCaller() : Promise.resolve([]),
+      getOrganizationSettings(),
+    ]);
   if (!today) redirect("/login");
   const { record } = today;
+  const workHours: OrganizationWorkHours | null = orgSettings
+    ? {
+        enforced: orgSettings.work_hours_enforced,
+        timezone: orgSettings.timezone,
+        startTime: orgSettings.workday_start_time,
+        endTime: orgSettings.workday_end_time,
+        earlyMinutes: orgSettings.clock_in_early_minutes,
+      }
+    : null;
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
       e.id,
@@ -135,6 +148,14 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
           >
             Corrections
           </Link>
+          {isManagement ? (
+            <Link
+              href="/attendance/work-hours"
+              className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            >
+              Work hours
+            </Link>
+          ) : null}
         </div>
       </PageHeader>
 
@@ -146,6 +167,7 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
             timezone={timezone}
             todayWorkDate={todayWorkDate}
             asOf={now.toISOString()}
+            workHours={workHours}
           />
         </CardBody>
       </Card>

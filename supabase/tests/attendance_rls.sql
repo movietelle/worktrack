@@ -5,7 +5,7 @@
 -- deterministic for transition assertions.
 
 begin;
-select plan(61);
+select plan(63);
 
 -- fixtures
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
@@ -273,6 +273,15 @@ select throws_ok(
        gen_random_uuid(), pg_catalog.now(), null, 'blocked') $$,
   '42501', null, 'suspended employee cannot request attendance correction');
 
+-- organization work hours (managers/admins only)
+select pg_temp.act_as('10000000-0000-0000-0000-000000000003');
+select lives_ok(
+  $$ select public.update_organization_work_hours(time '09:00', time '18:00', true, 5) $$,
+  'manager can update work hours');
+select pg_temp.act_as('10000000-0000-0000-0000-000000000004');
+select throws_ok(
+  $$ select public.update_organization_work_hours(time '09:00', time '18:00', true, 5) $$,
+  '42501', null, 'employee cannot update work hours');
 -- incomplete onboarding (active but blank name)
 select pg_temp.act_as('10000000-0000-0000-0000-000000000009');
 select throws_ok($$ select public.clock_in() $$, '42501', null, 'incomplete profile cannot clock in');

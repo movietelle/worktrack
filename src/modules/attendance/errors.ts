@@ -2,6 +2,8 @@ export function attendanceErrorMessage(
   error: { message?: string } | null,
 ): string {
   const msg = (error?.message ?? "").toLowerCase();
+  if (msg.includes("clock-in is allowed at"))
+    return error?.message ?? "Clock-in is not allowed yet.";
   if (msg.includes("unfinished attendance"))
     return "You already have an unfinished attendance record. Please clock out first.";
   if (msg.includes("no active attendance"))
