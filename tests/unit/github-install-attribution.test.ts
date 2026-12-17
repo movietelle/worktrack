@@ -16,15 +16,23 @@ import { linkGitHubIdentitySchema } from "@/modules/github/validations/github";
 function deps(overrides: Record<string, unknown> = {}) {
   const { state, stateHash } = generateInstallState();
   const consumed = new Set<string>();
+  const initiator = "admin-1";
   return {
     state,
     stateHash,
     deps: {
+      peekState: vi.fn<(hash: string) => Promise<string | null>>(
+        async (hash) => {
+          if (hash !== stateHash || consumed.has(hash)) return null;
+          return initiator;
+        },
+      ),
+      expectedInitiatorId: initiator,
       consumeState: vi.fn<(hash: string) => Promise<string | null>>(
         async (hash) => {
           if (hash !== stateHash || consumed.has(hash)) return null;
           consumed.add(hash);
-          return "admin-1";
+          return initiator;
         },
       ),
       fetchInstallation: vi.fn<(id: number) => Promise<NormalizedInstallation>>(
@@ -59,6 +67,17 @@ describe("installation callback", () => {
 
     const replay = await completeInstallationCallback(params, d as never);
     expect(replay).toMatchObject({ ok: false, code: "invalid_state" });
+  });
+
+  it("rejects callbacks from a different administrator before consuming state", async () => {
+    const { state, deps: d } = deps({ expectedInitiatorId: "admin-2" });
+    const result = await completeInstallationCallback(
+      { installationId: "555001", setupAction: "install", state },
+      d as never,
+    );
+    expect(result).toMatchObject({ ok: false, code: "wrong_initiator" });
+    expect(d.consumeState).not.toHaveBeenCalled();
+    expect(d.upsertInstallation).not.toHaveBeenCalled();
   });
 
   it("rejects invalid state and wrong-organization installations", async () => {

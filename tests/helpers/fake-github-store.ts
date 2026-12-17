@@ -272,6 +272,13 @@ export class FakeGitHubStore implements GitHubStore {
     return purged;
   }
 
+  async peekInstallState(stateHash: string): Promise<string | null> {
+    const entry = this.installStates.get(stateHash);
+    if (!entry || entry.consumed) return null;
+    if (new Date(entry.expiresAt).getTime() <= Date.now()) return null;
+    return entry.initiator;
+  }
+
   async consumeInstallState(stateHash: string): Promise<string | null> {
     const entry = this.installStates.get(stateHash);
     if (!entry || entry.consumed) return null;

@@ -86,6 +86,7 @@ export interface GitHubStore {
   ): Promise<void>;
   applyRepositoryEvent(payload: Record<string, unknown>): Promise<void>;
   purgeOldPayloads(retentionDays: number): Promise<number>;
+  peekInstallState(stateHash: string): Promise<string | null>;
   consumeInstallState(stateHash: string): Promise<string | null>;
   createInstallState(
     stateHash: string,
@@ -446,6 +447,19 @@ export class SupabaseGitHubStore implements GitHubStore {
       .in("id", ids);
     if (updateError) throw new Error(updateError.message);
     return ids.length;
+  }
+
+  async peekInstallState(stateHash: string): Promise<string | null> {
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from("github_install_states")
+      .select("initiated_by")
+      .eq("state_hash", stateHash)
+      .is("consumed_at", null)
+      .gt("expires_at", now)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? String((data as Record<string, unknown>).initiated_by) : null;
   }
 
   async consumeInstallState(stateHash: string): Promise<string | null> {

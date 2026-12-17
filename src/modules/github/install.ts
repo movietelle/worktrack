@@ -11,6 +11,8 @@ export function generateInstallState(): { state: string; stateHash: string } {
 }
 
 interface InstallationCallbackDeps {
+  peekState?(stateHash: string): Promise<string | null>;
+  expectedInitiatorId?: string;
   consumeState(stateHash: string): Promise<string | null>;
   fetchInstallation(
     githubInstallationId: number,
@@ -63,7 +65,30 @@ export async function completeInstallationCallback(
     };
   }
 
-  const initiatorId = await deps.consumeState(hashInstallState(params.state));
+  const stateHash = hashInstallState(params.state);
+  if (deps.expectedInitiatorId) {
+    if (!deps.peekState) {
+      throw new Error("peekState is required when expectedInitiatorId is set");
+    }
+    const owner = await deps.peekState(stateHash);
+    if (!owner) {
+      return {
+        ok: false,
+        code: "invalid_state",
+        error: "Installation state is invalid, expired, or already used.",
+      };
+    }
+    if (owner !== deps.expectedInitiatorId) {
+      return {
+        ok: false,
+        code: "wrong_initiator",
+        error:
+          "This installation must be completed by the same administrator who started it.",
+      };
+    }
+  }
+
+  const initiatorId = await deps.consumeState(stateHash);
   if (!initiatorId) {
     return {
       ok: false,

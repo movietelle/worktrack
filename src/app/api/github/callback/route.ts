@@ -36,6 +36,8 @@ export async function GET(request: Request) {
       state: url.searchParams.get("state"),
     },
     {
+      peekState: (hash) => store.peekInstallState(hash),
+      expectedInitiatorId: current.profile.id,
       consumeState: (hash) => store.consumeInstallState(hash),
       fetchInstallation: (id) => client.getInstallation(id),
       upsertInstallation: (info) =>

@@ -49,6 +49,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     "GitHub App credentials are not configured on the server. Set GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, and GITHUB_WEBHOOK_SECRET (see docs/github.md).",
   invalid_state:
     "The installation link was invalid, expired, or already used. Start the installation again.",
+  wrong_initiator:
+    "This installation must be finished by the administrator who started it. Sign in as that user or start installation again.",
   cancelled: "GitHub installation was cancelled.",
   wrong_organization:
     "That installation belongs to a different GitHub organization than the one configured for WorkTrack.",
