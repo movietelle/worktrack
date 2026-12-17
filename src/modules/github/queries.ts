@@ -12,7 +12,7 @@ import type {
   GitHubWebhookDeliveryRow,
 } from "@/types/database";
 import { getGitHubConfig, isGitHubAppConfigured } from "./config";
-import { canMonitorGitHub } from "./permissions";
+import { canConfigureGitHub, canMonitorGitHub } from "./permissions";
 import { RECENT_COMMIT_LIMIT } from "./types";
 
 interface GitHubOverview {
@@ -275,6 +275,8 @@ export async function listRecentGitHubCommits(
 export async function listRecentGitHubDeliveries(
   limit = 25,
 ): Promise<GitHubWebhookDeliveryRow[]> {
+  const profile = await requireActiveProfile();
+  if (!profile || !canConfigureGitHub(profile)) return [];
   const supabase = await createClient();
   if (!supabase) return [];
   const { data } = await supabase
@@ -290,6 +292,8 @@ export async function listRecentGitHubDeliveries(
 export async function listGitHubSyncRuns(
   limit = 10,
 ): Promise<GitHubSyncRunRow[]> {
+  const profile = await requireActiveProfile();
+  if (!profile || !canConfigureGitHub(profile)) return [];
   const supabase = await createClient();
   if (!supabase) return [];
   const { data } = await supabase
