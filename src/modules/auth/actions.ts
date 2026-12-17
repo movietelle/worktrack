@@ -8,6 +8,7 @@ import { getLoginRateLimiter } from "@/lib/ratelimit";
 import { safeNextPath } from "@/lib/supabase/middleware";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
+import { invalidateEmployeeListCaches } from "@/modules/employees/employee-directory-cache";
 import {
   isLoginRateLimitedForRequest,
   LOGIN_RATE_LIMIT_MESSAGE,
@@ -117,6 +118,7 @@ export async function updateOwnProfileAction(
       error: "Could not save your profile. Some fields may not be editable.",
     };
   }
+  await invalidateEmployeeListCaches();
   revalidatePath("/profile");
   revalidatePath("/", "layout");
   return { success: "Profile updated." };
@@ -167,6 +169,7 @@ export async function completeOnboardingAction(
       error: "Could not save your profile. Some fields may not be editable.",
     };
   }
+  await invalidateEmployeeListCaches();
   revalidatePath("/profile");
   revalidatePath("/", "layout");
   redirect("/dashboard");

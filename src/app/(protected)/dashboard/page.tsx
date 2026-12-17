@@ -15,8 +15,7 @@ import {
   formatDateTimeInTimezone,
   todayInTimezone,
 } from "@/lib/dates/timezone";
-import { canAccessManagement, isAdmin } from "@/lib/permissions/roles";
-import { createClient } from "@/lib/supabase/server";
+import { canAccessManagement } from "@/lib/permissions/roles";
 import {
   attendanceStatusLabel,
   formatDuration,
@@ -32,7 +31,9 @@ import {
 } from "@/modules/attendance/queries";
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
+import { loadActiveEmployeeIds } from "@/modules/employees/employee-directory-cache";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
+import type { ProfileRow } from "@/types/database";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -201,123 +202,161 @@ function ViewAllLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-async function DashboardPageInner() {
-  await io();
-  const profile = await requireActiveProfileOrRedirect();
-  const isManagement = canAccessManagement(profile);
-  const now = new Date();
-
-  const supabase = await createClient();
-  const orgSettings = await getOrganizationSettings();
-  let orgName: string | null = orgSettings?.name ?? null;
-  let timezone = orgSettings?.timezone ?? "Asia/Manila";
-  let activeEmployees: number | null = null;
-
-  if (supabase && canAccessManagement(profile)) {
-    const { count } = await supabase
-      .from(isAdmin(profile) ? "profiles" : "employee_directory")
-      .select("id", { count: "exact", head: true })
-      .eq("employment_status", "active");
-    activeEmployees = count ?? null;
-  }
-
-  const displayName =
+function dashboardDisplayName(profile: ProfileRow): string {
+  return (
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
-    profile.email;
+    profile.email
+  );
+}
 
+function AccountDetailsLink() {
+  return (
+    <Link
+      href="/profile"
+      className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+    >
+      Account details
+    </Link>
+  );
+}
+
+async function EmployeeDashboardSection({ profile }: { profile: ProfileRow }) {
+  const now = new Date();
+  const [orgSettings, todayAttendance] = await Promise.all([
+    getOrganizationSettings(),
+    getMyTodayAttendance(),
+  ]);
+  const timezone = orgSettings?.timezone ?? "Asia/Manila";
+  const displayName = dashboardDisplayName(profile);
   const todayLabel = formatDate(
     `${todayInTimezone(timezone)}T12:00:00Z`,
     timezone,
   );
-  const headerDescription =
-    isManagement && orgName ? `${orgName} · ${todayLabel}` : todayLabel;
+  const todayWorkDate =
+    todayAttendance?.todayWorkDate ?? todayInTimezone(timezone);
+  const record = todayAttendance?.record ?? null;
+  const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
+  const worked =
+    record !== null
+      ? formatDuration(workedMinutes(record, record.breaks, now))
+      : "—";
 
-  const dashboardHeader = (
-    <PageHeader title={displayName} description={headerDescription}>
-      <Link
-        href="/profile"
-        className="text-sm font-medium text-accent underline-offset-4 hover:underline"
-      >
-        Account details
-      </Link>
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title={displayName} description={todayLabel}>
+        <AccountDetailsLink />
+      </PageHeader>
+      <Card>
+        <CardHeader
+          title="Today"
+          description={formatDate(`${todayWorkDate}T12:00:00Z`, timezone)}
+          action={
+            <Link
+              href="/attendance"
+              className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+            >
+              Open attendance
+            </Link>
+          }
+        />
+        <CardBody className="flex flex-col gap-2 text-sm">
+          <p className="font-medium text-ink">{attendancePhaseLabel[phase]}</p>
+          {record ? (
+            <>
+              <p className="text-ink-2">
+                <span className="text-muted">Worked </span>
+                {worked}
+              </p>
+              <p className="text-ink-2">
+                <span className="text-muted">In </span>
+                {formatDateTimeInTimezone(record.clock_in_at, timezone, {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+                {record.clock_out_at ? (
+                  <>
+                    <span className="text-muted"> · Out </span>
+                    {formatDateTimeInTimezone(record.clock_out_at, timezone, {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </>
+                ) : null}
+              </p>
+            </>
+          ) : null}
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+async function ManagementDashboardHeader({ profile }: { profile: ProfileRow }) {
+  const orgSettings = await getOrganizationSettings();
+  const timezone = orgSettings?.timezone ?? "Asia/Manila";
+  const todayLabel = formatDate(
+    `${todayInTimezone(timezone)}T12:00:00Z`,
+    timezone,
+  );
+  const orgName = orgSettings?.name ?? null;
+  const description =
+    orgName !== null ? `${orgName} · ${todayLabel}` : todayLabel;
+
+  return (
+    <PageHeader title={dashboardDisplayName(profile)} description={description}>
+      <AccountDetailsLink />
     </PageHeader>
   );
+}
 
-  if (!isManagement) {
-    const todayAttendance = await getMyTodayAttendance();
-    const todayWorkDate =
-      todayAttendance?.todayWorkDate ?? todayInTimezone(timezone);
-    const record = todayAttendance?.record ?? null;
-    const phase = getAttendancePhase(
-      record,
-      record?.breaks ?? [],
-      todayWorkDate,
-    );
-    const worked =
-      record !== null
-        ? formatDuration(workedMinutes(record, record.breaks, now))
-        : "—";
-
-    return (
-      <div className="flex flex-col gap-5">
-        {dashboardHeader}
+function ManagementDashboardSkeleton() {
+  return (
+    <>
+      <Card>
+        <CardBody>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div
+                key={i}
+                className="h-16 animate-pulse rounded-input bg-paper-2"
+              />
+            ))}
+          </div>
+        </CardBody>
+      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader
-            title="Today"
-            description={formatDate(`${todayWorkDate}T12:00:00Z`, timezone)}
-            action={
-              <Link
-                href="/attendance"
-                className="text-sm font-medium text-accent underline-offset-4 hover:underline"
-              >
-                Open attendance
-              </Link>
-            }
-          />
-          <CardBody className="flex flex-col gap-2 text-sm">
-            <p className="font-medium text-ink">
-              {attendancePhaseLabel[phase]}
-            </p>
-            {record ? (
-              <>
-                <p className="text-ink-2">
-                  <span className="text-muted">Worked </span>
-                  {worked}
-                </p>
-                <p className="text-ink-2">
-                  <span className="text-muted">In </span>
-                  {formatDateTimeInTimezone(record.clock_in_at, timezone, {
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                  {record.clock_out_at ? (
-                    <>
-                      <span className="text-muted"> · Out </span>
-                      {formatDateTimeInTimezone(record.clock_out_at, timezone, {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </>
-                  ) : null}
-                </p>
-              </>
-            ) : null}
+          <CardBody>
+            <div className="h-40 animate-pulse rounded-input bg-paper-2" />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            <div className="h-40 animate-pulse rounded-input bg-paper-2" />
           </CardBody>
         </Card>
       </div>
-    );
-  }
+    </>
+  );
+}
 
-  const [mgmtData, reviewable, visibleEmployees] = await Promise.all([
-    getManagementDashboardData(),
-    listReviewableAdjustments(),
-    listEmployeesForCaller(),
-  ]);
+async function ManagementDashboardSection({
+  profile,
+}: {
+  profile: ProfileRow;
+}) {
+  const now = new Date();
+  const [mgmtData, reviewable, visibleEmployees, activeEmployeeIds] =
+    await Promise.all([
+      getManagementDashboardData(),
+      listReviewableAdjustments(),
+      listEmployeesForCaller(),
+      loadActiveEmployeeIds(),
+    ]);
 
-  if (!mgmtData) {
-    return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
-  }
+  if (!mgmtData) return null;
 
+  const activeEmployees = activeEmployeeIds.length;
   const tz = mgmtData.timezone;
   const employeeNames = new Map(
     visibleEmployees.map((e) => [
@@ -338,9 +377,7 @@ async function DashboardPageInner() {
   const { snapshot, staleOpen, unacknowledged } = mgmtData;
 
   return (
-    <div className="flex flex-col gap-5">
-      {dashboardHeader}
-
+    <>
       <Card>
         <CardHeader
           title="Today"
@@ -355,7 +392,7 @@ async function DashboardPageInner() {
               label="Not in yet"
               value={snapshot.notInYet}
               detail={
-                activeEmployees !== null
+                activeEmployees > 0
                   ? `of ${activeEmployees} active employees`
                   : undefined
               }
@@ -552,6 +589,37 @@ async function DashboardPageInner() {
           </>
         )}
       </Card>
+    </>
+  );
+}
+
+async function DashboardPageInner() {
+  await io();
+  const profile = await requireActiveProfileOrRedirect();
+
+  if (!canAccessManagement(profile)) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <EmployeeDashboardSection profile={profile} />
+      </Suspense>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Suspense
+        fallback={
+          <PageHeader
+            title={dashboardDisplayName(profile)}
+            description="Loading…"
+          />
+        }
+      >
+        <ManagementDashboardHeader profile={profile} />
+      </Suspense>
+      <Suspense fallback={<ManagementDashboardSkeleton />}>
+        <ManagementDashboardSection profile={profile} />
+      </Suspense>
     </div>
   );
 }

@@ -19,15 +19,18 @@ export const getCurrentProfile = cache(
     const supabase = await createClient();
     if (!supabase) return { status: "configured", profile: null };
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { status: "unauthenticated", profile: null };
+    // Proxy already refreshed the session via getClaims(); avoid a second Auth
+    // HTTP round trip on every protected navigation (getUser always hits Auth).
+    const { data: claimsData, error: claimsError } =
+      await supabase.auth.getClaims();
+    const userId =
+      !claimsError && claimsData?.claims?.sub ? claimsData.claims.sub : null;
+    if (!userId) return { status: "unauthenticated", profile: null };
 
     const { data: profile, error } = await supabase
       .from("profiles")
       .select(PROFILE_COLUMNS)
-      .eq("id", user.id)
+      .eq("id", userId)
       .maybeSingle();
 
     if (error || !profile) return { status: "missing_profile", profile: null };

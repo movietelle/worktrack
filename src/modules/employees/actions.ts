@@ -9,6 +9,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { adminProfileUpdateSchema } from "@/lib/validation/employees";
 import { getCurrentProfile } from "@/modules/auth/queries";
+import { invalidateEmployeeListCaches } from "@/modules/employees/employee-directory-cache";
 import type { ProfileRow } from "@/types/database";
 
 export interface EmployeeAdminState {
@@ -70,6 +71,7 @@ export async function updateEmployeeAction(
     .eq("id", v.profile_id);
 
   if (error) return { error: "Could not update this employee." };
+  await invalidateEmployeeListCaches();
   revalidatePath("/employees");
   // Only self-edits change the shell (name/role/status); avoid
   // invalidating every layout for other employees' updates.

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { normalizeTimezone, todayInTimezone } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
+import { loadActiveEmployeeIds } from "@/modules/employees/employee-directory-cache";
 import {
   monthBounds,
   summarizeTodayAttendance,
@@ -510,13 +511,13 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
 
   const columns =
     "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at";
-  const [todayRes, directoryRes, staleRes, unackRes] = await Promise.all([
+  const [todayRes, activeEmployeeIds, staleRes, unackRes] = await Promise.all([
     supabase
       .from("attendance_records")
       .select(columns)
       .eq("work_date", todayWorkDate)
       .order("clock_in_at", { ascending: false }),
-    supabase.from("employee_directory").select("id"),
+    loadActiveEmployeeIds(),
     supabase
       .from("attendance_records")
       .select(columns, { count: "exact" })
@@ -547,10 +548,7 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
     timezone,
     todayWorkDate,
     todayRecords,
-    snapshot: summarizeTodayAttendance(
-      todayRecords,
-      (directoryRes.data ?? []).map((r) => r.id),
-    ),
+    snapshot: summarizeTodayAttendance(todayRecords, activeEmployeeIds),
     staleOpen: {
       items: staleItems,
       total: staleRes.count ?? staleItems.length,

@@ -137,62 +137,64 @@ export async function getAnalytics(
     `${date}T00:00:00.000Z`;
   const startInstant = dayStartInstant(from);
   const endInstant = dayStartInstant(shiftWorkDate(to, 1));
-  const firstAttendanceDate = await getFirstAttendanceDate();
   const graphStartDate = shiftWorkDate(todayWorkDate, -29);
-  const chartStartDate =
-    firstAttendanceDate && firstAttendanceDate > from
-      ? firstAttendanceDate
-      : from;
   const graphStartInstant = dayStartInstant(graphStartDate);
   const graphEndInstant = dayStartInstant(shiftWorkDate(todayWorkDate, 1));
 
   const db = supabase as SupabaseClient;
-  const [recordRows, activityRows, graphRows] = await Promise.all([
-    fetchAllPages(async (pageFrom, pageTo) => {
-      let q = db
-        .from("attendance_records")
-        .select(RECORD_COLUMNS)
-        .gte("work_date", from)
-        .lte("work_date", to)
-        .order("work_date", { ascending: true })
-        .order("employee_id", { ascending: true })
-        .range(pageFrom, pageTo);
-      if (scope === "own") {
-        q = q.eq("employee_id", profile.id);
-      }
-      return q;
-    }),
-    fetchAllPages(async (pageFrom, pageTo) => {
-      let q = db
-        .from("github_activities")
-        .select(
-          "activity_type, employee_id, occurred_at, github_repository_id, external_ref_id, external_ref_number, metadata",
-        )
-        .gte("occurred_at", startInstant)
-        .lt("occurred_at", endInstant)
-        .order("occurred_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(pageFrom, pageTo);
-      if (scope === "own") {
-        q = q.eq("employee_id", profile.id);
-      }
-      return q;
-    }),
-    fetchAllPages(async (pageFrom, pageTo) => {
-      let q = db
-        .from("github_activities")
-        .select("occurred_at, activity_type")
-        .gte("occurred_at", graphStartInstant)
-        .lt("occurred_at", graphEndInstant)
-        .order("occurred_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(pageFrom, pageTo);
-      if (scope === "own") {
-        q = q.eq("employee_id", profile.id);
-      }
-      return q;
-    }),
-  ]);
+  const [firstAttendanceDate, recordRows, activityRows, graphRows] =
+    await Promise.all([
+      getFirstAttendanceDate(),
+      fetchAllPages(async (pageFrom, pageTo) => {
+        let q = db
+          .from("attendance_records")
+          .select(RECORD_COLUMNS)
+          .gte("work_date", from)
+          .lte("work_date", to)
+          .order("work_date", { ascending: true })
+          .order("employee_id", { ascending: true })
+          .range(pageFrom, pageTo);
+        if (scope === "own") {
+          q = q.eq("employee_id", profile.id);
+        }
+        return q;
+      }),
+      fetchAllPages(async (pageFrom, pageTo) => {
+        let q = db
+          .from("github_activities")
+          .select(
+            "activity_type, employee_id, occurred_at, github_repository_id, external_ref_id, external_ref_number, metadata",
+          )
+          .gte("occurred_at", startInstant)
+          .lt("occurred_at", endInstant)
+          .order("occurred_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(pageFrom, pageTo);
+        if (scope === "own") {
+          q = q.eq("employee_id", profile.id);
+        }
+        return q;
+      }),
+      fetchAllPages(async (pageFrom, pageTo) => {
+        let q = db
+          .from("github_activities")
+          .select("occurred_at, activity_type")
+          .gte("occurred_at", graphStartInstant)
+          .lt("occurred_at", graphEndInstant)
+          .order("occurred_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(pageFrom, pageTo);
+        if (scope === "own") {
+          q = q.eq("employee_id", profile.id);
+        }
+        return q;
+      }),
+    ]);
+
+  const chartStartDate =
+    firstAttendanceDate && firstAttendanceDate > from
+      ? firstAttendanceDate
+      : from;
 
   const records = await attachBreaks(
     (recordRows as unknown as AttendanceRecordRow[]).map((r) => ({
