@@ -30,7 +30,6 @@ import {
 import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
-import { getGitHubOverview } from "@/modules/github/queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -151,7 +150,6 @@ async function DashboardPageInner() {
   await io();
   const profile = await requireActiveProfileOrRedirect();
   const isManagement = canAccessManagement(profile);
-  const isAdminUser = isAdmin(profile);
   const now = new Date();
 
   const supabase = await createClient();
@@ -207,13 +205,11 @@ async function DashboardPageInner() {
     return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
   }
 
-  const [mgmtData, reviewable, visibleEmployees, gitHubOverview] =
-    await Promise.all([
-      getManagementDashboardData(),
-      listReviewableAdjustments(),
-      listEmployeesForCaller(),
-      isAdminUser ? getGitHubOverview() : Promise.resolve(null),
-    ]);
+  const [mgmtData, reviewable, visibleEmployees] = await Promise.all([
+    getManagementDashboardData(),
+    listReviewableAdjustments(),
+    listEmployeesForCaller(),
+  ]);
 
   if (!mgmtData) {
     return <div className="flex flex-col gap-5">{dashboardHeader}</div>;
@@ -437,40 +433,6 @@ async function DashboardPageInner() {
           />
         )}
       </Card>
-
-      {isAdminUser && gitHubOverview ? (
-        <Card>
-          <CardHeader
-            title="GitHub sync"
-            description="Webhook sync status"
-            action={
-              <Link
-                href="/admin/github"
-                className="text-sm font-medium text-accent underline-offset-4 hover:underline"
-              >
-                Open integration
-              </Link>
-            }
-          />
-          <CardBody>
-            <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
-              <StatTile
-                label="Unattributed activities"
-                value={gitHubOverview.unattributedActivities}
-                detail="Link identities to attribute them"
-              />
-              <StatTile
-                label="Failed deliveries"
-                value={gitHubOverview.failedDeliveries}
-              />
-              <StatTile
-                label="Total activities"
-                value={gitHubOverview.activitiesTotal}
-              />
-            </dl>
-          </CardBody>
-        </Card>
-      ) : null}
     </div>
   );
 }
