@@ -1,11 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { jobTitleForRole } from "@/lib/permissions/roles";
+import { getLoginRateLimiter } from "@/lib/ratelimit";
 import { safeNextPath } from "@/lib/supabase/middleware";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
+import {
+  isLoginRateLimitedForRequest,
+  LOGIN_RATE_LIMIT_MESSAGE,
+} from "./login-rate-limit";
 import { getCurrentProfile } from "./queries";
 
 export interface LoginState {
@@ -23,6 +29,17 @@ export async function loginAction(
   });
   if (!parsed.success) {
     return { error: "Enter a valid email address and password." };
+  }
+
+  const headerList = await headers();
+  if (
+    await isLoginRateLimitedForRequest(
+      getLoginRateLimiter(),
+      headerList,
+      parsed.data.email,
+    )
+  ) {
+    return { error: LOGIN_RATE_LIMIT_MESSAGE, email: parsed.data.email };
   }
 
   const supabase = await createClient();
