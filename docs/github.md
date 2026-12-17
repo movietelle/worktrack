@@ -1,8 +1,8 @@
 # GitHub App integration
 
-WorkTrack reads the organization's GitHub repositories through a GitHub App (never personal access tokens) and stores commits, pull requests, reviews, issues, comments, and releases in normalized tables. Later work builds reports on those tables instead of raw webhook payloads. New commits from push webhooks are also posted to Slack when `SLACK_GITHUB_WEBHOOK_URL` is set (see `docs/slack.md`).
+WorkTrack reads the organization's GitHub repositories through a GitHub App (never personal access tokens) and stores commits, pull requests, reviews, issues, comments, and releases in normalized tables. Analytics at `/analytics` and the activity feed at `/github/activity` read these normalized tables, not raw webhook payloads. New commits from push webhooks are also posted to Slack when `SLACK_GITHUB_WEBHOOK_URL` is set (see [`docs/slack.md`](slack.md)).
 
-Status: implemented and tested against mocked GitHub responses. Not yet verified against a real GitHub App installation. See "Deployment requirements".
+Status: implemented and tested against mocked GitHub responses. Not yet verified against a real GitHub App installation. See [Deployment requirements](#deployment-requirements) and the status table in [`README.md`](../README.md).
 
 ## Architecture
 

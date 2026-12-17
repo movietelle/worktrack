@@ -69,9 +69,9 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 ## Layout
 
 - `src/app/(protected)/` — protected routes; `src/app/api/github/{webhook,callback,cron/reconcile}` are the only API routes.
-- `src/modules/{auth,employees,attendance,github}/` — business logic (queries/actions/validations per module). Planned modules in `src/modules/README.md` (accomplishments, reports, approvals, projects, analytics) do not exist yet — don't create stubs unless asked.
-- `src/components/ui|layout|shared/` — custom Tailwind components; there is no shadcn/ui.
-- `src/lib/supabase/{client,server,service,middleware,env}.ts`, `src/lib/{permissions,validation,dates,seo}/`.
+- `src/modules/{auth,employees,attendance,github,slack,analytics}/` — business logic (queries/actions/validations per module). Planned modules in `src/modules/README.md` (accomplishments, reports, approvals, projects) do not exist yet — don't create stubs unless asked.
+- `src/components/ui|layout|shared/` — custom Tailwind components; there is no shadcn/ui. Mobile shell: `app-shell.tsx`, `mobile-menu.tsx` (brand + hamburger below `md`).
+- `src/lib/supabase/{client,server,service,middleware,env}.ts`, `src/lib/{permissions,validation,dates,seo,redis,redis-cache,ratelimit}/`. Optional Upstash Redis: `docs/redis.md`.
 
 ## Next.js 16 quirks in this repo
 
@@ -89,7 +89,8 @@ Local setup: `cp .env.example .env.local`, fill anon/service keys from `supabase
 ## Attendance
 
 - All writes go through transactional RPCs (`clock_in`, `clock_out`, `start_break`, `end_break`, `request_attendance_adjustment`, `approve_attendance_adjustment`, `reject_attendance_adjustment`). Server Actions validate with Zod, re-check the active actor, then call the RPC. Never write attendance tables directly, never use the browser clock — timestamps are DB `now()`, and `work_date` derives from `organization_settings.timezone` (default `Asia/Manila`) inside `clock_in()` (helpers: `src/lib/dates/timezone.ts`).
-- Attendance tables are SELECT-only for `authenticated`; RLS + RPCs re-check actor/ownership/reviewer. One record per employee/day, one active break at a time; clock-out is blocked during a break. No QR/camera attendance and no per-employee schedules exist — don't invent late/undertime/overtime calculations. Duration math lives in `src/modules/attendance/calculations.ts`.
+- Attendance tables are SELECT-only for `authenticated`; RLS + RPCs re-check actor/ownership/reviewer. One record per employee/day, one active break at a time; clock-out is blocked during a break. No QR/camera attendance and no per-employee schedules exist — don't invent late/undertime/overtime calculations. Duration math lives in `src/modules/attendance/calculations.ts`. Optional org-wide work hours (`/attendance/work-hours`, `update_organization_work_hours`) gate clock-in timing and early clock-out confirmation only when `work_hours_enforced` is true.
+- Attendance rows are not Redis-cached; only `organization_settings` and employee directory lists use optional Redis (`organization-settings-cache.ts`, `employee-directory-cache.ts`).
 
 ## GitHub — see `docs/github.md`
 
