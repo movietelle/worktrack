@@ -189,6 +189,44 @@ export function unacknowledgedDays(
   return records.filter((r) => !r.acknowledged_at).length;
 }
 
+export interface TodayAttendanceSnapshot {
+  clockedInNow: number;
+  onBreakNow: number;
+  completedToday: number;
+  notInYet: number;
+}
+
+/** Org-wide snapshot for one workday, used by the management dashboard. */
+export function summarizeTodayAttendance(
+  records: Array<
+    Pick<AttendanceRecordRow, "employee_id" | "status"> & {
+      breaks: AttendanceBreakRow[];
+    }
+  >,
+  activeEmployeeIds: Iterable<string>,
+): TodayAttendanceSnapshot {
+  const active = new Set(activeEmployeeIds);
+  const presentActive = new Set<string>();
+  let clockedInNow = 0;
+  let onBreakNow = 0;
+  let completedToday = 0;
+  for (const r of records) {
+    if (active.has(r.employee_id)) presentActive.add(r.employee_id);
+    if (r.status === "in_progress") {
+      clockedInNow += 1;
+      if (hasActiveBreak(r.breaks)) onBreakNow += 1;
+    } else if (r.status === "completed" || r.status === "corrected") {
+      completedToday += 1;
+    }
+  }
+  return {
+    clockedInNow,
+    onBreakNow,
+    completedToday,
+    notInYet: Math.max(0, active.size - presentActive.size),
+  };
+}
+
 export function canPrintDtr(
   records: Array<Pick<AttendanceRecordRow, "acknowledged_at">>,
   isManagementViewer: boolean,

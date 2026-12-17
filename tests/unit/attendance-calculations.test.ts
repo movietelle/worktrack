@@ -5,6 +5,7 @@ import {
   getAttendancePhase,
   monthBounds,
   summarizeRecords,
+  summarizeTodayAttendance,
   totalBreakMinutes,
   unacknowledgedDays,
   workedMinutes,
@@ -239,6 +240,73 @@ describe("unacknowledgedDays", () => {
     expect(canPrintDtr(unacked, true)).toBe(true);
     expect(canPrintDtr(acked, false)).toBe(true);
     expect(canPrintDtr([], false)).toBe(true);
+  });
+});
+
+describe("summarizeTodayAttendance", () => {
+  it("counts in-progress, on-break, completed, and not-yet-in employees", () => {
+    const rows = [
+      {
+        ...record({
+          employee_id: "emp-1",
+          status: "in_progress",
+          clock_out_at: null,
+        }),
+        breaks: [brk("2026-01-05T12:00:00.000Z", null)],
+      },
+      {
+        ...record({
+          id: "rec-2",
+          employee_id: "emp-2",
+          status: "in_progress",
+          clock_out_at: null,
+        }),
+        breaks: [],
+      },
+      {
+        ...record({ id: "rec-3", employee_id: "emp-3", status: "completed" }),
+        breaks: [],
+      },
+      {
+        ...record({ id: "rec-4", employee_id: "emp-4", status: "corrected" }),
+        breaks: [],
+      },
+    ];
+    expect(
+      summarizeTodayAttendance(rows, [
+        "emp-1",
+        "emp-2",
+        "emp-3",
+        "emp-4",
+        "emp-5",
+      ]),
+    ).toEqual({
+      clockedInNow: 2,
+      onBreakNow: 1,
+      completedToday: 2,
+      notInYet: 1,
+    });
+  });
+
+  it("ignores records from employees outside the active set for notInYet", () => {
+    const rows = [
+      {
+        ...record({ employee_id: "gone", status: "completed" }),
+        breaks: [],
+      },
+    ];
+    expect(summarizeTodayAttendance(rows, ["emp-1"])).toEqual({
+      clockedInNow: 0,
+      onBreakNow: 0,
+      completedToday: 1,
+      notInYet: 1,
+    });
+    expect(summarizeTodayAttendance([], [])).toEqual({
+      clockedInNow: 0,
+      onBreakNow: 0,
+      completedToday: 0,
+      notInYet: 0,
+    });
   });
 });
 

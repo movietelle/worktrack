@@ -2,7 +2,11 @@ import { cache } from "react";
 import { normalizeTimezone, todayInTimezone } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
-import { monthBounds } from "./calculations";
+import {
+  monthBounds,
+  summarizeTodayAttendance,
+  type TodayAttendanceSnapshot,
+} from "./calculations";
 import type {
   AttendanceAdjustmentRow,
   AttendanceBreakRow,
@@ -395,6 +399,103 @@ export async function listReviewableAdjustments(): Promise<
     .limit(100);
   if (error || !data) return [];
   return loadAdjustmentItems(data as unknown as AttendanceAdjustmentRow[]);
+}
+
+export interface ManagementDashboardData {
+  timezone: string;
+  todayWorkDate: string;
+  todayRecords: AttendanceWithBreaks[];
+  snapshot: TodayAttendanceSnapshot;
+  staleOpen: { items: AttendanceWithBreaks[]; total: number };
+  unacknowledged: { items: AttendanceWithBreaks[]; total: number };
+}
+
+function toAttendanceRecords(rows: unknown[] | null): AttendanceWithBreaks[] {
+  return ((rows ?? []) as unknown as AttendanceRecordRow[]).map((r) => ({
+    ...r,
+    breaks: [],
+  }));
+}
+
+const DASHBOARD_STALE_LIMIT = 10;
+const DASHBOARD_UNACK_LIMIT = 10;
+
+/** Everything the management dashboard needs in one round trip: today's
+ *  records, stale still-open days from earlier dates (forgotten
+ *  clock-outs), and completed days awaiting acknowledgement by someone
+ *  other than the employee. Lists are preview-sized; totals are exact. */
+export async function getManagementDashboardData(): Promise<ManagementDashboardData | null> {
+  const current = await getCurrentProfile();
+  if (!current.profile || current.status !== "active") return null;
+  if (!["manager", "admin", "super_admin"].includes(current.profile.role))
+    return null;
+
+  const timezone = await getOrganizationTimezone();
+  const todayWorkDate = todayInTimezone(timezone);
+  const empty: ManagementDashboardData = {
+    timezone,
+    todayWorkDate,
+    todayRecords: [],
+    snapshot: summarizeTodayAttendance([], []),
+    staleOpen: { items: [], total: 0 },
+    unacknowledged: { items: [], total: 0 },
+  };
+
+  const supabase = await createClient();
+  if (!supabase) return empty;
+
+  const columns =
+    "id, employee_id, work_date, clock_in_at, clock_out_at, status, acknowledged_by, acknowledged_at";
+  const [todayRes, directoryRes, staleRes, unackRes] = await Promise.all([
+    supabase
+      .from("attendance_records")
+      .select(columns)
+      .eq("work_date", todayWorkDate)
+      .order("clock_in_at", { ascending: false }),
+    supabase.from("employee_directory").select("id"),
+    supabase
+      .from("attendance_records")
+      .select(columns, { count: "exact" })
+      .eq("status", "in_progress")
+      .lt("work_date", todayWorkDate)
+      .order("work_date", { ascending: true })
+      .range(0, DASHBOARD_STALE_LIMIT - 1),
+    supabase
+      .from("attendance_records")
+      .select(columns, { count: "exact" })
+      .in("status", ["completed", "corrected"])
+      .is("acknowledged_at", null)
+      .neq("employee_id", current.profile.id)
+      .order("work_date", { ascending: false })
+      .range(0, DASHBOARD_UNACK_LIMIT - 1),
+  ]);
+
+  const todayBase = toAttendanceRecords(todayRes.data);
+  const staleBase = toAttendanceRecords(staleRes.data);
+  const unackBase = toAttendanceRecords(unackRes.data);
+  const [todayRecords, staleItems, unackItems] = await Promise.all([
+    attachBreaks(todayBase),
+    attachBreaks(staleBase),
+    attachBreaks(unackBase),
+  ]);
+
+  return {
+    timezone,
+    todayWorkDate,
+    todayRecords,
+    snapshot: summarizeTodayAttendance(
+      todayRecords,
+      (directoryRes.data ?? []).map((r) => r.id),
+    ),
+    staleOpen: {
+      items: staleItems,
+      total: staleRes.count ?? staleItems.length,
+    },
+    unacknowledged: {
+      items: unackItems,
+      total: unackRes.count ?? unackItems.length,
+    },
+  };
 }
 
 export async function listMyRecentAttendance(
