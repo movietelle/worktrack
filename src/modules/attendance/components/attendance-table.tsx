@@ -140,14 +140,10 @@ export function AttendanceTable({
                       {attendanceStatusLabel(r.status)}
                     </Badge>
                     {r.hasApprovedAdjustment ? (
-                      <Badge className="border-accent bg-accent-wash text-accent-deep">
-                        Correction applied
-                      </Badge>
+                      <Badge tone="accent">Correction applied</Badge>
                     ) : null}
                     {r.hasPendingAdjustment ? (
-                      <Badge className="border-warning bg-warning-wash text-warning-deep">
-                        Correction pending
-                      </Badge>
+                      <Badge tone="warning">Correction pending</Badge>
                     ) : null}
                   </span>
                 </td>
@@ -156,9 +152,7 @@ export function AttendanceTable({
                     {r.acknowledged_at ? (
                       <div className="flex flex-col gap-1">
                         <span>
-                          <Badge className="border-success bg-success-wash text-success-deep">
-                            Acknowledged
-                          </Badge>
+                          <Badge tone="success">Acknowledged</Badge>
                         </span>
                         <span className="text-xs text-muted">
                           {r.acknowledged_by

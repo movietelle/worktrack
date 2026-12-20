@@ -91,7 +91,7 @@ async function GitHubActivityPageInner({
         <CardBody>
           {identity ? (
             <p className="text-sm text-ink">
-              <Badge className="border-success bg-success-wash text-success-deep">
+              <Badge tone="success">
                 @{identity.github_username} · ID {identity.github_user_id}
               </Badge>{" "}
               <span className="ml-2 text-muted">

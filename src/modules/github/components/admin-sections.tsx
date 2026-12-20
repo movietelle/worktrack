@@ -81,13 +81,9 @@ export function GitHubOverviewCard({
                 </dt>
                 <dd className="mt-1">
                   {overview.appConfigured ? (
-                    <Badge className="border-success bg-success-wash text-success-deep">
-                      Configured (server-side)
-                    </Badge>
+                    <Badge tone="success">Configured (server-side)</Badge>
                   ) : (
-                    <Badge className="border-warning bg-warning-wash text-warning-deep">
-                      Not configured
-                    </Badge>
+                    <Badge tone="warning">Not configured</Badge>
                   )}
                 </dd>
               </div>
@@ -222,23 +218,13 @@ export function GitHubRepositoriesCard({
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {repo.visibility ? <Badge>{repo.visibility}</Badge> : null}
-                {repo.is_archived ? (
-                  <Badge className="border-rule-2 bg-paper-3 text-ink-2">
-                    Archived
-                  </Badge>
-                ) : null}
+                {repo.is_archived ? <Badge tone="muted">Archived</Badge> : null}
                 {repo.removed_at ? (
-                  <Badge className="border-error bg-error-wash text-error-deep">
-                    Removed
-                  </Badge>
+                  <Badge tone="error">Removed</Badge>
                 ) : repo.sync_enabled ? (
-                  <Badge className="border-success bg-success-wash text-success-deep">
-                    Sync on
-                  </Badge>
+                  <Badge tone="success">Sync on</Badge>
                 ) : (
-                  <Badge className="border-warning bg-warning-wash text-warning-deep">
-                    Sync off
-                  </Badge>
+                  <Badge tone="warning">Sync off</Badge>
                 )}
                 {isAdminUser && !repo.removed_at ? (
                   <RepositorySyncToggleForm
@@ -354,16 +340,14 @@ export function GitHubIdentityMappingCard({
                   </p>
                   {link.mapping ? (
                     <span className="flex items-center gap-2">
-                      <Badge className="border-success bg-success-wash text-success-deep">
+                      <Badge tone="success">
                         @{link.mapping.github_username} · ID{" "}
                         {link.mapping.github_user_id}
                       </Badge>
                       <UnlinkIdentityForm employeeId={link.employeeId} />
                     </span>
                   ) : (
-                    <Badge className="border-warning bg-warning-wash text-warning-deep">
-                      Not linked
-                    </Badge>
+                    <Badge tone="warning">Not linked</Badge>
                   )}
                 </div>
                 {!link.mapping ? (

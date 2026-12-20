@@ -5,23 +5,29 @@ import type { AppRole, EmploymentStatus } from "@/types/database";
 const base =
   "inline-flex items-center whitespace-nowrap rounded-input px-2 py-0.5 text-[11px] font-medium leading-4";
 
+export type BadgeTone =
+  "neutral" | "success" | "warning" | "error" | "accent" | "muted";
+
+const toneClasses: Record<BadgeTone, string> = {
+  neutral: "border border-rule bg-paper-2 text-ink-2",
+  success: "border border-success bg-success-wash text-success-deep",
+  warning: "border border-warning bg-warning-wash text-warning-deep",
+  error: "border border-error bg-error-wash text-error-deep",
+  accent: "border border-accent bg-accent-wash text-accent-deep",
+  muted: "border border-rule-2 bg-paper-3 text-ink-2",
+};
+
 export function Badge({
   children,
+  tone = "neutral",
   className,
 }: {
   children: ReactNode;
+  tone?: BadgeTone;
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        base,
-        "border border-rule bg-paper-2 text-ink-2",
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <span className={cn(base, toneClasses[tone], className)}>{children}</span>
   );
 }
 
@@ -32,17 +38,13 @@ export function RoleBadge({
   role: AppRole;
   label: string;
 }) {
-  return (
-    <span className={cn(base, "border border-rule bg-paper-2 text-ink-2")}>
-      {label}
-    </span>
-  );
+  return <span className={cn(base, toneClasses.neutral)}>{label}</span>;
 }
 
-const statusClasses: Record<EmploymentStatus, string> = {
-  active: "border-success bg-success-wash text-success-deep",
-  inactive: "border-rule-2 bg-paper-3 text-ink-2",
-  suspended: "border-error bg-error-wash text-error-deep",
+const statusTones: Record<EmploymentStatus, BadgeTone> = {
+  active: "success",
+  inactive: "muted",
+  suspended: "error",
 };
 
 export function StatusBadge({
@@ -52,5 +54,7 @@ export function StatusBadge({
   status: EmploymentStatus;
   label: string;
 }) {
-  return <span className={cn(base, statusClasses[status])}>{label}</span>;
+  return (
+    <span className={cn(base, toneClasses[statusTones[status]])}>{label}</span>
+  );
 }

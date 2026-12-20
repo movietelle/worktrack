@@ -37,11 +37,9 @@ export function ActivityList({
               <div className="flex flex-wrap gap-1.5">
                 <Badge>{activityTypeLabel(activity.activity_type)}</Badge>
                 {employeeName ? (
-                  <Badge className="border-success bg-success-wash text-success-deep">
-                    {employeeName}
-                  </Badge>
+                  <Badge tone="success">{employeeName}</Badge>
                 ) : (
-                  <Badge className="border-warning bg-warning-wash text-warning-deep">
+                  <Badge tone="warning">
                     Unattributed
                     {activity.github_username
                       ? ` · @${activity.github_username}`
