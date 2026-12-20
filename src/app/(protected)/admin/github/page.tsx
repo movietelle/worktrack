@@ -3,27 +3,16 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import {
-  EmptyState,
-  PageFallback,
-  PageHeader,
-} from "@/components/shared/states";
+import { PageFallback, PageHeader } from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import {
-  initiateGitHubInstallAction,
-  syncGitHubRepositoriesAction,
-} from "@/modules/github/actions";
-import {
-  LinkIdentityForm,
-  RepositorySyncToggleForm,
-  RetryDeliveryForm,
-  UnlinkIdentityForm,
-} from "@/modules/github/components/github-forms";
-import { formatManilaDateTime } from "@/modules/github/format";
+  GitHubDeliveriesCard,
+  GitHubIdentityMappingCard,
+  GitHubOverviewCard,
+  GitHubRepositoriesCard,
+  GitHubSyncRunsCard,
+} from "@/modules/github/components/admin-sections";
 import {
   canConfigureGitHub,
   canMonitorGitHub,
@@ -69,20 +58,6 @@ const STATUS_MESSAGES: Record<string, string> = {
   synced: "Repositories synchronized.",
 };
 
-function healthLabel(overview: {
-  appConfigured: boolean;
-  installation: { status: string; last_synced_at: string | null } | null;
-}): string {
-  if (!overview.appConfigured) return "Not configured";
-  if (!overview.installation) return "Not installed";
-  if (overview.installation.status !== "active") {
-    return `Installation ${overview.installation.status}`;
-  }
-  return overview.installation.last_synced_at
-    ? "Connected"
-    : "Connected — never synced";
-}
-
 export default function GitHubAdminPage(props: {
   searchParams: Promise<{ github_status?: string; github_error?: string }>;
 }) {
@@ -127,8 +102,6 @@ async function GitHubAdminPageInner(props: {
     isAdminUser ? listUnmappedGitHubActors() : Promise.resolve([]),
   ]);
 
-  const installation = overview?.installation ?? null;
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -157,318 +130,21 @@ async function GitHubAdminPageInner(props: {
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader
-          title="Connection overview"
-          description="GitHub App installation and synchronization health."
-        />
-        <CardBody>
-          {!overview ? (
-            <Alert tone="error">GitHub overview is unavailable.</Alert>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <dt className="text-xs font-medium text-muted">
-                    App credentials
-                  </dt>
-                  <dd className="mt-1">
-                    {overview.appConfigured ? (
-                      <Badge className="border-success bg-success-wash text-success-deep">
-                        Configured (server-side)
-                      </Badge>
-                    ) : (
-                      <Badge className="border-warning bg-warning-wash text-warning-deep">
-                        Not configured
-                      </Badge>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted">Health</dt>
-                  <dd className="mt-1 text-ink">{healthLabel(overview)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted">
-                    Installation status
-                  </dt>
-                  <dd className="mt-1 text-ink">
-                    {installation
-                      ? installation.status.replaceAll("_", " ")
-                      : "No installation"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted">
-                    GitHub organization
-                  </dt>
-                  <dd className="mt-1 text-ink">
-                    {installation?.account_login ?? "—"}
-                    {installation?.account_type
-                      ? ` (${installation.account_type})`
-                      : ""}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted">
-                    Last successful synchronization
-                  </dt>
-                  <dd className="mt-1 text-ink">
-                    {formatManilaDateTime(installation?.last_synced_at)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-muted">
-                    Repositories / activities
-                  </dt>
-                  <dd className="mt-1 text-ink">
-                    {overview.repositoriesTotal} repositories (
-                    {overview.repositoriesSyncEnabled} syncing) ·{" "}
-                    {overview.activitiesTotal} activities (
-                    {overview.unattributedActivities} unattributed) ·{" "}
-                    {overview.failedDeliveries} failed deliveries
-                  </dd>
-                </div>
-              </dl>
-              {installation?.last_sync_error ? (
-                <Alert tone="error">
-                  Last synchronization error ({installation.last_sync_status}):{" "}
-                  {installation.last_sync_error}
-                </Alert>
-              ) : null}
-              {overview.lastSyncRun ? (
-                <p className="text-xs text-muted">
-                  Latest {overview.lastSyncRun.kind} run:{" "}
-                  {overview.lastSyncRun.status} · started{" "}
-                  {formatManilaDateTime(overview.lastSyncRun.started_at)}
-                  {overview.lastSyncRun.error
-                    ? ` · ${overview.lastSyncRun.error}`
-                    : ""}
-                </p>
-              ) : null}
-              {isAdminUser ? (
-                <div className="flex flex-wrap gap-2">
-                  <form action={initiateGitHubInstallAction}>
-                    <Button type="submit" disabled={!overview.appConfigured}>
-                      {installation
-                        ? "Reconnect GitHub App"
-                        : "Install GitHub App"}
-                    </Button>
-                  </form>
-                  <form action={syncGitHubRepositoriesAction}>
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      disabled={!overview.appConfigured || !installation}
-                    >
-                      Sync repositories
-                    </Button>
-                  </form>
-                </div>
-              ) : null}
-              {!overview.webhookConfigured ? (
-                <p className="text-xs text-muted">
-                  Webhook secret is not configured (GITHUB_WEBHOOK_SECRET) —
-                  deliveries cannot be accepted yet.
-                </p>
-              ) : null}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+      <GitHubOverviewCard overview={overview} isAdminUser={isAdminUser} />
 
-      <Card>
-        <CardHeader
-          title="Repositories"
-          description="Synchronized from the GitHub installation. Renames update the same repository."
-        />
-        {repositories.length === 0 ? (
-          <EmptyState
-            title="No repositories synchronized"
-            description="Install the GitHub App and run a sync to populate this list."
-          />
-        ) : (
-          <ul className="divide-y divide-rule">
-            {repositories.map((repo) => (
-              <li
-                key={repo.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-              >
-                <div>
-                  <p className="text-sm font-medium text-ink">
-                    {repo.full_name}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {repo.default_branch
-                      ? `default: ${repo.default_branch} · `
-                      : ""}
-                    last synced {formatManilaDateTime(repo.last_synced_at)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {repo.visibility ? <Badge>{repo.visibility}</Badge> : null}
-                  {repo.is_archived ? (
-                    <Badge className="border-rule-2 bg-paper-3 text-ink-2">
-                      Archived
-                    </Badge>
-                  ) : null}
-                  {repo.removed_at ? (
-                    <Badge className="border-error bg-error-wash text-error-deep">
-                      Removed
-                    </Badge>
-                  ) : repo.sync_enabled ? (
-                    <Badge className="border-success bg-success-wash text-success-deep">
-                      Sync on
-                    </Badge>
-                  ) : (
-                    <Badge className="border-warning bg-warning-wash text-warning-deep">
-                      Sync off
-                    </Badge>
-                  )}
-                  {isAdminUser && !repo.removed_at ? (
-                    <RepositorySyncToggleForm
-                      repositoryId={repo.id}
-                      syncEnabled={repo.sync_enabled}
-                    />
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <GitHubRepositoriesCard
+        repositories={repositories}
+        isAdminUser={isAdminUser}
+      />
 
       {isAdminUser ? (
         <>
-          <Card>
-            <CardHeader
-              title="Webhook deliveries"
-              description="Durable ingestion queue. Raw payloads are restricted to administrators and purged after the retention window."
-            />
-            {deliveries.length === 0 ? (
-              <EmptyState
-                title="No deliveries yet"
-                description="GitHub webhook deliveries appear here once the app is installed."
-              />
-            ) : (
-              <ul className="max-h-80 divide-y divide-rule overflow-y-auto">
-                {deliveries.map((delivery) => (
-                  <li
-                    key={delivery.id}
-                    className="flex flex-wrap items-start justify-between gap-3 px-5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-ink">
-                        {delivery.event_type}
-                        {delivery.action ? ` · ${delivery.action}` : ""}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {formatManilaDateTime(delivery.received_at)} · delivery{" "}
-                        {delivery.delivery_id.slice(0, 8)}… · attempts{" "}
-                        {delivery.attempts} · status {delivery.status}
-                      </p>
-                      {delivery.last_error ? (
-                        <p className="mt-1 text-xs text-error-deep">
-                          {delivery.last_error}
-                        </p>
-                      ) : null}
-                    </div>
-                    {delivery.status === "failed" ||
-                    delivery.status === "ignored" ? (
-                      <RetryDeliveryForm deliveryUuid={delivery.id} />
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card>
-            <CardHeader
-              title="Employee identity mapping"
-              description="Link employees to GitHub identities by immutable GitHub user ID. Linking is audited and backfills attribution."
-            />
-            <CardBody className="flex flex-col gap-6">
-              {unmappedActors.length > 0 ? (
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">
-                    Unmapped GitHub activity
-                  </h3>
-                  <ul className="mt-2 flex flex-col gap-1 text-sm text-ink-2">
-                    {unmappedActors.map((unmapped) => (
-                      <li key={unmapped.githubUserId}>
-                        @{unmapped.githubUsername} (ID {unmapped.githubUserId})
-                        — {unmapped.activityCount} unattributed activit
-                        {unmapped.activityCount === 1 ? "y" : "ies"}, latest{" "}
-                        {formatManilaDateTime(unmapped.lastSeenAt)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {employeeLinks.length === 0 ? (
-                <EmptyState
-                  title="No employees"
-                  description="Employee accounts appear here once provisioned."
-                />
-              ) : (
-                <ul className="flex flex-col gap-5">
-                  {employeeLinks.map((link) => (
-                    <li
-                      key={link.employeeId}
-                      className="border-t border-rule pt-4 first:border-t-0 first:pt-0"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-ink">
-                          {link.employeeLabel}
-                        </p>
-                        {link.mapping ? (
-                          <span className="flex items-center gap-2">
-                            <Badge className="border-success bg-success-wash text-success-deep">
-                              @{link.mapping.github_username} · ID{" "}
-                              {link.mapping.github_user_id}
-                            </Badge>
-                            <UnlinkIdentityForm employeeId={link.employeeId} />
-                          </span>
-                        ) : (
-                          <Badge className="border-warning bg-warning-wash text-warning-deep">
-                            Not linked
-                          </Badge>
-                        )}
-                      </div>
-                      {!link.mapping ? (
-                        <div className="mt-2">
-                          <LinkIdentityForm employeeId={link.employeeId} />
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardBody>
-          </Card>
-
-          {syncRuns.length > 0 ? (
-            <Card>
-              <CardHeader
-                title="Synchronization runs"
-                description="Recent repository sync and reconciliation runs."
-              />
-              <ul className="divide-y divide-rule">
-                {syncRuns.map((run) => (
-                  <li key={run.id} className="px-5 py-3 text-sm">
-                    <span className="font-medium text-ink">
-                      {run.kind} — {run.status}
-                    </span>{" "}
-                    <span className="text-muted">
-                      {formatManilaDateTime(run.started_at)}
-                      {run.error ? ` · ${run.error}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+          <GitHubDeliveriesCard deliveries={deliveries} />
+          <GitHubIdentityMappingCard
+            employeeLinks={employeeLinks}
+            unmappedActors={unmappedActors}
+          />
+          <GitHubSyncRunsCard syncRuns={syncRuns} />
         </>
       ) : null}
     </div>
