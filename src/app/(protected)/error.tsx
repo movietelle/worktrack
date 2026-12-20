@@ -11,9 +11,12 @@ export default function ProtectedError({
 }) {
   return (
     <div className="flex flex-col gap-4">
+      <h1 className="max-w-none font-display text-xl font-semibold text-ink">
+        Something went wrong
+      </h1>
       <Alert tone="error">
-        Something went wrong while loading this page. If the problem persists,
-        contact an administrator.
+        This page could not be loaded. If the problem persists, contact an
+        administrator.
       </Alert>
       <div>
         <Button type="button" variant="secondary" onClick={reset}>

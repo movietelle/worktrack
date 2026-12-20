@@ -34,7 +34,7 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
       <main className="flex min-h-screen items-center justify-center bg-paper-2 px-4">
         <Card className="w-full max-w-md">
           <CardBody className="flex flex-col gap-3">
-            <h1 className="text-base font-semibold text-ink">
+            <h1 className="max-w-none text-base font-semibold text-ink">
               Profile not provisioned
             </h1>
             <p className="text-sm text-ink-2">
@@ -58,7 +58,7 @@ async function ProtectedContent({ children }: { children: ReactNode }) {
       <main className="flex min-h-screen items-center justify-center bg-paper-2 px-4">
         <Card className="w-full max-w-md">
           <CardBody className="flex flex-col gap-3">
-            <h1 className="text-base font-semibold text-ink">
+            <h1 className="max-w-none text-base font-semibold text-ink">
               Account access restricted
             </h1>
             <p className="text-sm text-ink-2">

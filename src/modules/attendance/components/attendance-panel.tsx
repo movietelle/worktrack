@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
-import { Select } from "@/components/ui/field";
 import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   clockInTooEarlyMessage,

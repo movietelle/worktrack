@@ -50,7 +50,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           autoComplete="current-password"
           required
           aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? "login-error" : undefined}
+          aria-describedby={state.error ? "login-form-error" : undefined}
         />
         <FieldError id="password-error" message={undefined} />
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BrandMark, CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { NavItem, NavList } from "./nav-list";
@@ -13,6 +13,16 @@ export function MobileMenu({
   userBlock: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   return (
     <>
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-paper px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">

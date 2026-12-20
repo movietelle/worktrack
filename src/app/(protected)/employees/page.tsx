@@ -113,7 +113,7 @@ async function EmployeesPageInner() {
 
                   {editable ? (
                     <details className="mt-3 pl-12">
-                      <summary className="inline-flex cursor-pointer items-center text-xs font-medium text-muted transition-colors hover:text-ink">
+                      <summary className="inline-flex cursor-pointer items-center rounded-input text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                         Edit role &amp; status
                       </summary>
                       <div className="mt-3 rounded-card border border-rule bg-paper-2 p-4">

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
 type Tone = "error" | "success" | "info";
@@ -13,11 +13,12 @@ export function Alert({
   tone = "info",
   children,
   className,
+  ...props
 }: {
   tone?: Tone;
   children: ReactNode;
   className?: string;
-}) {
+} & HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
@@ -26,6 +27,7 @@ export function Alert({
         toneClasses[tone],
         className,
       )}
+      {...props}
     >
       {children}
     </div>

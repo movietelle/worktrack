@@ -31,7 +31,10 @@ export function ContributionGraph({
 }) {
   return (
     <div>
-      <span className="sr-only">{grid.total} commits in the last 30 days</span>
+      <span className="sr-only">
+        {grid.total} {grid.total === 1 ? "commit" : "commits"} in the last 30
+        days
+      </span>
       <div className="pb-1">
         <div
           className="mx-auto w-full"

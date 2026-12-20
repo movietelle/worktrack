@@ -32,7 +32,9 @@ export function CardHeader({
   return (
     <div className="flex items-start justify-between gap-3 border-b border-rule px-5 py-4">
       <div className="min-w-0">
-        <h2 className="font-display text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="max-w-none font-display text-sm font-semibold text-ink">
+          {title}
+        </h2>
         {description ? (
           <p className="mt-0.5 text-xs text-muted">{description}</p>
         ) : null}
