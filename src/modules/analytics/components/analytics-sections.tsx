@@ -26,9 +26,13 @@ export function DailyChart({
   const valueOf = (bucket: DailyBucket) =>
     org ? (bucket.avgWorkedMinutesPerEmployee ?? 0) : bucket.workedMinutes;
   const max = Math.max(1, ...buckets.map(valueOf));
+  const summary = org
+    ? `Daily average worked time per employee for ${buckets.length} days.`
+    : `Daily worked time for ${buckets.length} days.`;
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[420px]">
+      <span className="sr-only">{summary}</span>
+      <div className="min-w-[420px]" aria-hidden="true">
         <div className="flex h-44 items-stretch gap-2 border-b border-rule px-1">
           {buckets.map((bucket) => {
             const value = valueOf(bucket);

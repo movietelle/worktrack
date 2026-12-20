@@ -35,15 +35,18 @@ export function MobileMenu({
           {menuOpen ? <CloseIcon /> : <MenuIcon />}
         </Button>
       </header>
-      {menuOpen ? (
-        <div
-          id="mobile-nav"
-          className="border-b border-rule bg-paper px-3 py-3 md:hidden"
-        >
-          <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
-          {userBlock}
-        </div>
-      ) : null}
+      <div
+        id="mobile-nav"
+        hidden={!menuOpen}
+        className="border-b border-rule bg-paper px-3 py-3 md:hidden"
+      >
+        {menuOpen ? (
+          <>
+            <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
+            {userBlock}
+          </>
+        ) : null}
+      </div>
     </>
   );
 }

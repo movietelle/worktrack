@@ -17,7 +17,11 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="next" value={nextPath} />
-      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+      {state.error ? (
+        <Alert tone="error" id="login-form-error">
+          {state.error}
+        </Alert>
+      ) : null}
 
       <div>
         <Label htmlFor="email" required>
@@ -31,13 +35,8 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           required
           defaultValue={state.email ?? ""}
           aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? "login-error" : undefined}
+          aria-describedby={state.error ? "login-form-error" : undefined}
         />
-        {state.error ? (
-          <span id="login-error" className="sr-only">
-            Sign-in failed
-          </span>
-        ) : null}
       </div>
 
       <div>
@@ -51,6 +50,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           autoComplete="current-password"
           required
           aria-invalid={state.error ? true : undefined}
+          aria-describedby={state.error ? "login-error" : undefined}
         />
         <FieldError id="password-error" message={undefined} />
       </div>

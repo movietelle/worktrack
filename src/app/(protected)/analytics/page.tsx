@@ -158,7 +158,10 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
       />
 
       <Card>
-        <form method="get" className="flex flex-wrap items-end gap-3 px-5 py-4">
+        <form
+          method="get"
+          className="flex flex-wrap items-end gap-3 px-5 py-4 max-sm:flex-col max-sm:items-stretch"
+        >
           <div>
             <Label htmlFor="from">From</Label>
             <Input
@@ -173,7 +176,11 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
             <Label htmlFor="to">To</Label>
             <Input id="to" name="to" type="date" defaultValue={to} required />
           </div>
-          <Button type="submit" variant="secondary">
+          <Button
+            type="submit"
+            variant="secondary"
+            className="max-sm:w-full sm:w-auto"
+          >
             Filter
           </Button>
         </form>
