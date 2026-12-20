@@ -5,6 +5,8 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
+import { Select } from "@/components/ui/field";
 import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   clockInTooEarlyMessage,
@@ -120,9 +122,7 @@ export function AttendancePanel({
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{phaseLabels[phase]}</Badge>
         {record?.status === "corrected" ? (
-          <Badge className="border-accent bg-accent-wash text-accent-deep">
-            Corrected
-          </Badge>
+          <Badge tone="accent">Corrected</Badge>
         ) : null}
       </div>
 
@@ -175,16 +175,16 @@ export function AttendancePanel({
             <label htmlFor="break-type" className="sr-only">
               Break type
             </label>
-            <select
+            <Select
               id="break-type"
               name="break_type"
               defaultValue="break"
-              className="h-10 rounded-input border border-muted bg-paper px-2 text-sm"
+              className="w-auto min-w-[7.5rem] shrink-0"
             >
               <option value="break">Break</option>
               <option value="lunch">Lunch</option>
               <option value="personal">Personal</option>
-            </select>
+            </Select>
             <Button
               type="submit"
               variant="secondary"

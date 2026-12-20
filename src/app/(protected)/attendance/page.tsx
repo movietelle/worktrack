@@ -10,7 +10,7 @@ import {
   Skeleton,
 } from "@/components/shared/states";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { attendanceStatusBadgeTone, Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -138,7 +138,9 @@ async function PersonalAttendanceSection({ timezone }: { timezone: string }) {
                   <span className="font-medium text-ink">
                     {formatDate(`${r.work_date}T12:00:00Z`, timezone)}
                   </span>{" "}
-                  <Badge>{attendanceStatusLabel(r.status)}</Badge>
+                  <Badge tone={attendanceStatusBadgeTone(r.status)}>
+                    {attendanceStatusLabel(r.status)}
+                  </Badge>
                   <span className="ml-2 text-muted">
                     {formatDateTimeInTimezone(r.clock_in_at, timezone, {
                       hour: "numeric",

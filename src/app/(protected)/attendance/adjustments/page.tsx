@@ -7,7 +7,7 @@ import {
   PageHeader,
   Skeleton,
 } from "@/components/shared/states";
-import { Badge } from "@/components/ui/badge";
+import { adjustmentStatusBadgeTone, Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import {
   formatDate,
@@ -75,7 +75,9 @@ function AdjustmentRow({
             </span>
           ) : null}
         </p>
-        <Badge>{a.status.charAt(0).toUpperCase() + a.status.slice(1)}</Badge>
+        <Badge tone={adjustmentStatusBadgeTone(a.status)}>
+          {a.status.charAt(0).toUpperCase() + a.status.slice(1)}
+        </Badge>
       </div>
       <p className="text-sm text-ink-2">
         <span className="text-muted">Clock-in: </span>

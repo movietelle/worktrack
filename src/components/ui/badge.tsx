@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
-import type { AppRole, EmploymentStatus } from "@/types/database";
+import type {
+  AppRole,
+  AttendanceAdjustmentStatus,
+  AttendanceStatus,
+  EmploymentStatus,
+} from "@/types/database";
 
 const base =
   "inline-flex items-center whitespace-nowrap rounded-input px-2 py-0.5 text-[11px] font-medium leading-4";
@@ -57,4 +62,31 @@ export function StatusBadge({
   return (
     <span className={cn(base, toneClasses[statusTones[status]])}>{label}</span>
   );
+}
+
+export function attendanceStatusBadgeTone(status: string): BadgeTone {
+  switch (status as AttendanceStatus) {
+    case "completed":
+      return "success";
+    case "corrected":
+      return "accent";
+    case "incomplete":
+      return "warning";
+    case "in_progress":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
+
+const adjustmentStatusTones: Record<AttendanceAdjustmentStatus, BadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "error",
+};
+
+export function adjustmentStatusBadgeTone(
+  status: AttendanceAdjustmentStatus,
+): BadgeTone {
+  return adjustmentStatusTones[status];
 }

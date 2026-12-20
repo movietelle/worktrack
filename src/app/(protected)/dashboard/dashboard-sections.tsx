@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { attendanceStatusBadgeTone, Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
@@ -90,7 +90,9 @@ export function TodayAttendanceRow({
         <span className="text-xs text-muted tabular-nums">
           {formatDuration(workedMinutes(record, record.breaks, now))}
         </span>
-        <Badge>{attendanceStatusLabel(record.status)}</Badge>
+        <Badge tone={attendanceStatusBadgeTone(record.status)}>
+          {attendanceStatusLabel(record.status)}
+        </Badge>
       </div>
     </li>
   );

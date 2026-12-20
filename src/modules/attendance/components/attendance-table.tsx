@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { attendanceStatusBadgeTone, Badge } from "@/components/ui/badge";
 import { formatDate, formatDateTimeInTimezone } from "@/lib/dates/timezone";
 import {
   attendanceStatusLabel,
@@ -16,12 +16,6 @@ function timeOrDash(iso: string | null, timezone: string): string {
       })
     : "—";
 }
-
-const statusToneClasses: Record<string, string> = {
-  completed: "border-success bg-success-wash text-success-deep",
-  corrected: "border-accent bg-accent-wash text-accent-deep",
-  incomplete: "border-warning bg-warning-wash text-warning-deep",
-};
 
 export function AttendanceTable({
   rows,
@@ -136,7 +130,7 @@ export function AttendanceTable({
                 </td>
                 <td className="whitespace-nowrap px-4 py-3">
                   <span className="flex flex-wrap gap-1">
-                    <Badge className={statusToneClasses[r.status] ?? undefined}>
+                    <Badge tone={attendanceStatusBadgeTone(r.status)}>
                       {attendanceStatusLabel(r.status)}
                     </Badge>
                     {r.hasApprovedAdjustment ? (
