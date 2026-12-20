@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StatTile } from "@/components/shared/stat-tile";
 import {
   EmptyState,
   PageFallback,
   PageHeader,
 } from "@/components/shared/states";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { ArrowRightIcon } from "@/components/ui/icons";
 import {
   formatDate,
   formatDateTimeInTimezone,
@@ -17,22 +16,27 @@ import {
 } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import {
-  attendanceStatusLabel,
   formatDuration,
   getAttendancePhase,
   workedMinutes,
 } from "@/modules/attendance/calculations";
 import {
-  type AdjustmentListItem,
   getManagementDashboardData,
   getMyTodayAttendance,
   getOrganizationSettings,
   listReviewableAdjustments,
 } from "@/modules/attendance/queries";
-import type { AttendanceWithBreaks } from "@/modules/attendance/types";
 import { requireActiveProfileOrRedirect } from "@/modules/auth/queries";
 import { listEmployeesForCaller } from "@/modules/employees/queries";
 import type { ProfileRow } from "@/types/database";
+import {
+  AccountDetailsLink,
+  ManagementDashboardSkeleton,
+  PendingCorrectionRow,
+  TodayAttendanceRow,
+  UnacknowledgedRow,
+  ViewAllLink,
+} from "./dashboard-sections";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -60,162 +64,10 @@ export default function DashboardPage() {
   );
 }
 
-function StatTile({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: number | string;
-  detail?: string;
-}) {
-  return (
-    <div className="rounded-input bg-paper-2 px-3.5 py-2.5">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold text-ink tabular-nums">
-        {value}
-      </dd>
-      {detail ? <p className="mt-0.5 text-xs text-muted">{detail}</p> : null}
-    </div>
-  );
-}
-
-function PendingCorrectionRow({
-  item,
-  timezone,
-}: {
-  item: AdjustmentListItem;
-  timezone: string;
-}) {
-  const a = item.adjustment;
-  const fmt = (iso: string | null) =>
-    iso
-      ? formatDateTimeInTimezone(iso, timezone, {
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        })
-      : "unchanged";
-  return (
-    <li className="flex flex-col gap-2 px-5 py-4">
-      <p className="text-sm font-medium text-ink">
-        {item.workDate
-          ? formatDate(`${item.workDate}T12:00:00Z`, timezone)
-          : "Unknown day"}
-        {item.employeeName ? (
-          <span className="font-normal text-muted"> · {item.employeeName}</span>
-        ) : null}
-      </p>
-      <p className="text-sm text-ink-2">
-        <span className="text-muted">Clock-in: </span>
-        {fmt(a.requested_clock_in)}
-        {"  ·  "}
-        <span className="text-muted">Clock-out: </span>
-        {fmt(a.requested_clock_out)}
-      </p>
-      <p className="text-sm text-ink-2">
-        <span className="text-muted">Reason: </span>
-        {a.reason}
-      </p>
-    </li>
-  );
-}
-
-function TodayAttendanceRow({
-  record,
-  timezone,
-  employeeName,
-  now,
-}: {
-  record: AttendanceWithBreaks;
-  timezone: string;
-  employeeName: string;
-  now: Date;
-}) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-ink">{employeeName}</p>
-        <p className="text-xs text-muted">
-          In{" "}
-          {formatDateTimeInTimezone(record.clock_in_at, timezone, {
-            hour: "numeric",
-            minute: "2-digit",
-          })}
-          {record.clock_out_at
-            ? ` · Out ${formatDateTimeInTimezone(
-                record.clock_out_at,
-                timezone,
-                {
-                  hour: "numeric",
-                  minute: "2-digit",
-                },
-              )}`
-            : null}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="text-xs text-muted tabular-nums">
-          {formatDuration(workedMinutes(record, record.breaks, now))}
-        </span>
-        <Badge>{attendanceStatusLabel(record.status)}</Badge>
-      </div>
-    </li>
-  );
-}
-
-function UnacknowledgedRow({
-  record,
-  timezone,
-  employeeName,
-  now,
-}: {
-  record: AttendanceWithBreaks;
-  timezone: string;
-  employeeName: string;
-  now: Date;
-}) {
-  return (
-    <li className="px-5 py-3.5">
-      <p className="truncate text-sm font-medium text-ink">{employeeName}</p>
-      <p className="text-xs text-muted">
-        {formatDate(`${record.work_date}T12:00:00Z`, timezone)} · Worked{" "}
-        {formatDuration(workedMinutes(record, record.breaks, now))}
-      </p>
-    </li>
-  );
-}
-
-function ViewAllLink({ href, label }: { href: string; label: string }) {
-  return (
-    <div className="border-t border-rule px-5 py-3">
-      <Link
-        href={href}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
-      >
-        {label}
-        <ArrowRightIcon className="h-4 w-4" />
-      </Link>
-    </div>
-  );
-}
-
 function dashboardDisplayName(profile: ProfileRow): string {
   return (
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.email
-  );
-}
-
-function AccountDetailsLink() {
-  return (
-    <Link
-      href="/profile"
-      className="text-sm font-medium text-accent underline-offset-4 hover:underline"
-    >
-      Account details
-    </Link>
   );
 }
 
@@ -308,37 +160,6 @@ async function ManagementDashboardHeader({ profile }: { profile: ProfileRow }) {
   );
 }
 
-function ManagementDashboardSkeleton() {
-  return (
-    <>
-      <Card>
-        <CardBody>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <div
-                key={i}
-                className="h-16 animate-pulse rounded-input bg-paper-2"
-              />
-            ))}
-          </div>
-        </CardBody>
-      </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardBody>
-            <div className="h-40 animate-pulse rounded-input bg-paper-2" />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <div className="h-40 animate-pulse rounded-input bg-paper-2" />
-          </CardBody>
-        </Card>
-      </div>
-    </>
-  );
-}
-
 async function ManagementDashboardSection({
   profile,
 }: {
@@ -381,10 +202,23 @@ async function ManagementDashboardSection({
         />
         <CardBody>
           <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
-            <StatTile label="Clocked in now" value={snapshot.clockedInNow} />
-            <StatTile label="On break now" value={snapshot.onBreakNow} />
-            <StatTile label="Completed today" value={snapshot.completedToday} />
             <StatTile
+              size="lg"
+              label="Clocked in now"
+              value={snapshot.clockedInNow}
+            />
+            <StatTile
+              size="lg"
+              label="On break now"
+              value={snapshot.onBreakNow}
+            />
+            <StatTile
+              size="lg"
+              label="Completed today"
+              value={snapshot.completedToday}
+            />
+            <StatTile
+              size="lg"
               label="Not in yet"
               value={snapshot.notInYet}
               detail={
