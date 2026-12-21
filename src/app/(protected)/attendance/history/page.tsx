@@ -90,16 +90,16 @@ async function AttendanceHistoryTableSection({
             asOf={now}
             showAcknowledgement
           />
-          <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 text-sm text-ink-2">
             <span>
               Page {page} of {totalPages} · {result.total}{" "}
               {result.total === 1 ? "record" : "records"}
             </span>
-            <span className="flex gap-2">
+            <span className="flex shrink-0 gap-3">
               {page > 1 ? (
                 <Link
                   href={qs(page - 1)}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center font-medium underline decoration-rule-2 underline-offset-4 hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
                 >
                   Previous
                 </Link>
@@ -140,9 +140,9 @@ async function AttendanceHistoryPageInner({
       >
         <Link
           href="/attendance"
-          className="text-sm font-medium text-ink-2 underline-offset-4 hover:underline"
+          className="inline-flex min-h-9 items-center text-sm font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
         >
-          Back to today
+          ← Back to attendance
         </Link>
       </PageHeader>
 

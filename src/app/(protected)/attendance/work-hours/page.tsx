@@ -60,9 +60,9 @@ async function WorkHoursPageInner() {
     const backLinkEarly = (
       <Link
         href="/attendance"
-        className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+        className="inline-flex min-h-9 items-center text-sm font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent sm:min-h-0 sm:no-underline sm:hover:underline"
       >
-        Back to attendance
+        ← Back to attendance
       </Link>
     );
     return (

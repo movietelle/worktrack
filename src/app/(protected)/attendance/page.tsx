@@ -315,16 +315,16 @@ async function ManagementAttendancePanel({
             currentEmployeeId={actor.id}
             acknowledgerNames={employeeNames}
           />
-          <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 text-sm text-ink-2">
             <span>
               Page {mgmt.page} of {mgmt.totalPages} · {mgmt.total}{" "}
               {mgmt.total === 1 ? "record" : "records"}
             </span>
-            <span className="flex gap-2">
+            <span className="flex shrink-0 gap-3">
               {mgmt.page > 1 ? (
                 <Link
                   href={mgmtQs(mgmt.page - 1)}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center font-medium underline decoration-rule-2 underline-offset-4 hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
                 >
                   Previous
                 </Link>
@@ -332,7 +332,7 @@ async function ManagementAttendancePanel({
               {mgmt.page < mgmt.totalPages ? (
                 <Link
                   href={mgmtQs(mgmt.page + 1)}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center font-medium underline decoration-rule-2 underline-offset-4 hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
                 >
                   Next
                 </Link>
@@ -387,26 +387,26 @@ async function AttendancePageInner({ searchParams }: AttendancePageProps) {
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
           <Link
             href="/attendance/history"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             History
           </Link>
           <Link
             href="/attendance/dtr"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             Daily Time Record
           </Link>
           <Link
             href="/attendance/adjustments"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             Corrections
           </Link>
           {isManagement ? (
             <Link
               href="/attendance/work-hours"
-              className="font-medium text-ink-2 underline-offset-4 hover:underline"
+              className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
             >
               Work hours
             </Link>

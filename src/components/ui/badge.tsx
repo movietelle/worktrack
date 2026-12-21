@@ -8,7 +8,7 @@ import type {
 } from "@/types/database";
 
 const base =
-  "inline-flex items-center whitespace-nowrap rounded-input px-2 py-0.5 text-[11px] font-medium leading-4";
+  "inline-flex max-w-full items-center whitespace-normal rounded-input px-2 py-0.5 text-left text-[11px] font-medium leading-4 [overflow-wrap:anywhere]";
 
 export type BadgeTone =
   "neutral" | "success" | "warning" | "error" | "accent" | "muted";
@@ -43,7 +43,11 @@ export function RoleBadge({
   role: AppRole;
   label: string;
 }) {
-  return <span className={cn(base, toneClasses.neutral)}>{label}</span>;
+  return (
+    <span className={cn(base, toneClasses.neutral, "whitespace-nowrap")}>
+      {label}
+    </span>
+  );
 }
 
 const statusTones: Record<EmploymentStatus, BadgeTone> = {
@@ -60,7 +64,11 @@ export function StatusBadge({
   label: string;
 }) {
   return (
-    <span className={cn(base, toneClasses[statusTones[status]])}>{label}</span>
+    <span
+      className={cn(base, toneClasses[statusTones[status]], "whitespace-nowrap")}
+    >
+      {label}
+    </span>
   );
 }
 

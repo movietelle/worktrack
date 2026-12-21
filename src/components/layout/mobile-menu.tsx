@@ -24,8 +24,8 @@ export function MobileMenu({
   }, [menuOpen]);
 
   return (
-    <>
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-paper px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+    <div className="sticky top-0 z-30 md:hidden">
+      <header className="flex items-center justify-between border-b border-rule bg-paper/95 py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
           <BrandMark className="h-6 w-6 shrink-0" aria-hidden />
           <p className="font-display text-base font-semibold text-ink">
@@ -36,7 +36,7 @@ export function MobileMenu({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-10 w-10 shrink-0 p-0"
+          className="h-11 w-11 shrink-0 p-0"
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
           aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -45,18 +45,23 @@ export function MobileMenu({
           {menuOpen ? <CloseIcon /> : <MenuIcon />}
         </Button>
       </header>
-      <div
-        id="mobile-nav"
-        hidden={!menuOpen}
-        className="border-b border-rule bg-paper px-3 py-3 md:hidden"
-      >
-        {menuOpen ? (
-          <>
+
+      {menuOpen ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 top-full -z-10 h-dvh bg-ink/20 backdrop-blur-[1px]"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div
+            id="mobile-nav"
+            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-rule bg-paper py-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_8px_24px_-4px_rgb(15_23_42/0.12)]"
+          >
             <NavList items={navItems} onNavigate={() => setMenuOpen(false)} />
             {userBlock}
-          </>
-        ) : null}
-      </div>
-    </>
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }

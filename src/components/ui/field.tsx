@@ -1,12 +1,10 @@
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-} from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
+export { Select } from "./select";
+
 const controlClasses =
-  "h-10 w-full rounded-input border border-muted bg-paper px-3 text-sm text-ink placeholder:text-muted " +
+  "h-10 w-full min-w-0 max-w-full rounded-input border border-muted bg-paper px-3 text-sm text-ink placeholder:text-muted " +
   "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus " +
   "disabled:cursor-not-allowed disabled:bg-paper-3 disabled:text-muted disabled:opacity-55 ";
 
@@ -15,18 +13,6 @@ export function Input({
   ...props
 }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClasses, className)} {...props} />;
-}
-
-export function Select({
-  className,
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select className={cn(controlClasses, "pr-8", className)} {...props}>
-      {children}
-    </select>
-  );
 }
 
 export function Label({

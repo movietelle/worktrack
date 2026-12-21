@@ -50,8 +50,8 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0 flex-1">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
+      <div className="min-w-0 sm:flex-1">
         <h1 className="max-w-none font-display text-xl font-semibold text-ink">
           {title}
         </h1>
@@ -60,7 +60,9 @@ export function PageHeader({
         ) : null}
       </div>
       {children ? (
-        <div className="flex items-center gap-2">{children}</div>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          {children}
+        </div>
       ) : null}
     </div>
   );
