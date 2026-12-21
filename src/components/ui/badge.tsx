@@ -8,7 +8,7 @@ import type {
 } from "@/types/database";
 
 const base =
-  "inline-flex max-w-full items-center whitespace-normal rounded-input px-2 py-0.5 text-left text-[11px] font-medium leading-4 [overflow-wrap:anywhere]";
+  "inline-flex max-w-full items-center whitespace-nowrap rounded-input px-2 py-0.5 text-left text-[11px] font-medium leading-4";
 
 export type BadgeTone =
   "neutral" | "success" | "warning" | "error" | "accent" | "muted";

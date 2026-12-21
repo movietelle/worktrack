@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -224,8 +225,9 @@ async function ManagementAttendancePanel({
   return (
     <Card>
       <CardHeader title="Organization attendance" />
-      <form
-        method="get"
+      <Form
+        action="/attendance"
+        scroll={false}
         className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4 max-sm:flex-col max-sm:items-stretch"
       >
         <div className="sm:min-w-[12rem] sm:max-w-xs">
@@ -295,7 +297,7 @@ async function ManagementAttendancePanel({
         >
           Filter
         </Button>
-      </form>
+      </Form>
 
       {mgmt.items.length === 0 ? (
         <EmptyState

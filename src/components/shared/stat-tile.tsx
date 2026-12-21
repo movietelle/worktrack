@@ -12,12 +12,12 @@ export function StatTile({
   size?: "default" | "lg";
 }) {
   return (
-    <div className="rounded-input bg-paper-2 px-3.5 py-2.5">
+    <div className="border-l-2 border-rule-2 pl-3 py-0.5">
       <dt className="text-xs text-muted">{label}</dt>
       <dd
         className={cn(
-          "mt-1 text-ink tabular-nums",
-          size === "lg" ? "text-xl font-semibold" : "font-medium",
+          "mt-0.5 text-ink tabular-nums",
+          size === "lg" ? "text-xl font-semibold" : "text-base font-medium",
         )}
       >
         {value}

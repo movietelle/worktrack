@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Form from "next/form";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StatTile } from "@/components/shared/stat-tile";
@@ -139,9 +140,11 @@ async function AnalyticsDataContent({
 
 async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
   await io();
-  const params = await searchParams;
-  const profile = await requireActiveProfileOrRedirect();
-  const timezone = await getOrganizationTimezone();
+  const [params, profile, timezone] = await Promise.all([
+    searchParams,
+    requireActiveProfileOrRedirect(),
+    getOrganizationTimezone(),
+  ]);
   const today = todayInTimezone(timezone);
   const { from, to } = parseAnalyticsDateRange(params, today);
   const orgScope = canAccessManagement(profile);
@@ -158,13 +161,15 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
       />
 
       <Card>
-        <form
-          method="get"
+        <Form
+          action="/analytics"
+          scroll={false}
           className="flex flex-wrap items-end gap-3 px-5 py-4 max-sm:flex-col max-sm:items-stretch"
         >
           <div>
             <Label htmlFor="from">From</Label>
             <Input
+              key={from}
               id="from"
               name="from"
               type="date"
@@ -174,7 +179,14 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
           </div>
           <div>
             <Label htmlFor="to">To</Label>
-            <Input id="to" name="to" type="date" defaultValue={to} required />
+            <Input
+              key={to}
+              id="to"
+              name="to"
+              type="date"
+              defaultValue={to}
+              required
+            />
           </div>
           <Button
             type="submit"
@@ -183,7 +195,7 @@ async function AnalyticsPageInner({ searchParams }: AnalyticsPageProps) {
           >
             Filter
           </Button>
-        </form>
+        </Form>
       </Card>
 
       <Suspense key={`${from}-${to}`} fallback={<AnalyticsDataFallback />}>
