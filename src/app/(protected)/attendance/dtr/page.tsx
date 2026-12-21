@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -131,7 +132,7 @@ async function DtrMonthSection({
             Print DTR
           </Button>
         ) : (
-          <form method="get" action="/attendance/dtr/print">
+          <Form action="/attendance/dtr/print">
             <input type="hidden" name="year" value={year} />
             <input type="hidden" name="month" value={month} />
             {isManagement ? (
@@ -140,7 +141,7 @@ async function DtrMonthSection({
             <Button type="submit" variant="secondary">
               Print DTR
             </Button>
-          </form>
+          </Form>
         )}
       </div>
       {printBlocked ? (
@@ -243,37 +244,25 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Daily Time Record" description={headerDescription}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <Link
-            href={navQs(prev)}
-            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
-          >
-            ← Previous
-          </Link>
-          <Link
-            href={navQs(next)}
-            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
-          >
-            Next →
-          </Link>
-          <Link
-            href="/attendance"
-            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
-          >
-            Today
-          </Link>
-        </div>
+        <Link
+          href="/attendance"
+          className="inline-flex min-h-9 items-center whitespace-nowrap text-sm font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
+        >
+          ← Back to attendance
+        </Link>
       </PageHeader>
 
       <Card>
-        <form
-          method="get"
+        <Form
+          action="/attendance/dtr"
+          scroll={false}
           className="flex flex-wrap items-end gap-3 px-5 py-4 max-sm:flex-col max-sm:items-stretch"
         >
           {isManagement ? (
             <div>
               <Label htmlFor="employee_id">Employee</Label>
               <Select
+                key={`emp-${monthKey}`}
                 id="employee_id"
                 name="employee_id"
                 defaultValue={employeeId}
@@ -288,7 +277,12 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
           ) : null}
           <div>
             <Label htmlFor="month">Month</Label>
-            <Select id="month" name="month" defaultValue={String(month)}>
+            <Select
+              key={`month-${monthKey}`}
+              id="month"
+              name="month"
+              defaultValue={String(month)}
+            >
               {MONTHS.map((name, i) => (
                 <option key={name} value={i + 1}>
                   {name}
@@ -296,17 +290,20 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
               ))}
             </Select>
           </div>
-          <div>
+          <div className="min-w-0">
             <Label htmlFor="year">Year</Label>
             <Input
+              key={`year-${monthKey}`}
               id="year"
               name="year"
-              type="number"
-              min={2000}
-              max={2100}
+              type="text"
+              inputMode="numeric"
+              pattern="\d{4}"
+              maxLength={4}
               defaultValue={year}
               required
-              className="w-28"
+              title="Enter a 4-digit year"
+              className="w-full tabular-nums sm:w-28"
             />
           </div>
           <Button
@@ -316,7 +313,21 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
           >
             View month
           </Button>
-        </form>
+          <div className="flex items-center justify-between gap-3 pt-1 text-sm sm:ml-auto sm:pt-0">
+            <Link
+              href={navQs(prev)}
+              className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
+            >
+              ← Prev month
+            </Link>
+            <Link
+              href={navQs(next)}
+              className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
+            >
+              Next month →
+            </Link>
+          </div>
+        </Form>
       </Card>
 
       <Suspense key={monthKey} fallback={<DtrMonthFallback />}>

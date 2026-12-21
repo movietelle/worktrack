@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Form from "next/form";
 import { Suspense } from "react";
 import {
   EmptyState,
@@ -119,14 +120,15 @@ async function GitHubActivityPageInner({
           }
         />
         {seesAll ? (
-          <form
-            method="get"
+          <Form
             action="/github/activity"
+            scroll={false}
             className="flex flex-wrap items-end gap-3 border-b border-rule px-5 py-4"
           >
             <div>
               <Label htmlFor="employee">Employee</Label>
               <Select
+                key={selectedEmployeeId ?? ""}
                 id="employee"
                 name="employee"
                 defaultValue={selectedEmployeeId ?? ""}
@@ -142,7 +144,7 @@ async function GitHubActivityPageInner({
             <Button type="submit" variant="secondary">
               Filter
             </Button>
-          </form>
+          </Form>
         ) : null}
         {activities.length === 0 ? (
           <EmptyState

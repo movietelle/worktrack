@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -124,8 +125,10 @@ async function AttendanceHistoryPageInner({
   searchParams,
 }: AttendanceHistoryPageProps) {
   await io();
-  const params = await searchParams;
-  const timezone = await getOrganizationTimezone();
+  const [params, timezone] = await Promise.all([
+    searchParams,
+    getOrganizationTimezone(),
+  ]);
   const today = todayInTimezone(timezone);
   const to = params.to ?? today;
   const from = params.from ?? shiftDate(today, -29);
@@ -147,13 +150,15 @@ async function AttendanceHistoryPageInner({
       </PageHeader>
 
       <Card>
-        <form
-          method="get"
+        <Form
+          action="/attendance/history"
+          scroll={false}
           className="flex flex-wrap items-end gap-3 px-5 py-4 max-sm:flex-col max-sm:items-stretch"
         >
           <div>
             <Label htmlFor="from">From</Label>
             <Input
+              key={`${from}|${page}`}
               id="from"
               name="from"
               type="date"
@@ -163,7 +168,14 @@ async function AttendanceHistoryPageInner({
           </div>
           <div>
             <Label htmlFor="to">To</Label>
-            <Input id="to" name="to" type="date" defaultValue={to} required />
+            <Input
+              key={`${to}|${page}`}
+              id="to"
+              name="to"
+              type="date"
+              defaultValue={to}
+              required
+            />
           </div>
           <Button
             type="submit"
@@ -172,7 +184,7 @@ async function AttendanceHistoryPageInner({
           >
             Filter
           </Button>
-        </form>
+        </Form>
       </Card>
 
       <Suspense key={tableKey} fallback={<HistoryTableFallback />}>

@@ -70,6 +70,12 @@ export function Select({
     options.find((opt) => opt.value === selectedValue) ?? options[0];
 
   useEffect(() => {
+    if (!isControlled && defaultValue !== undefined) {
+      setInternalValue(String(defaultValue));
+    }
+  }, [isControlled, defaultValue]);
+
+  useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent | TouchEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {

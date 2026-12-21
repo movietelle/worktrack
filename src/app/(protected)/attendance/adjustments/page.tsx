@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   EmptyState,
@@ -309,7 +310,14 @@ async function AttendanceAdjustmentsPageInner({
       <PageHeader
         title="Attendance corrections"
         description="Request a correction, or review pending requests."
-      />
+      >
+        <Link
+          href="/attendance"
+          className="inline-flex min-h-9 items-center text-sm font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
+        >
+          ← Back to attendance
+        </Link>
+      </PageHeader>
 
       <Suspense
         fallback={<AdjustmentsCardFallback title="Request a correction" />}

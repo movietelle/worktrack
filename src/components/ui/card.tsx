@@ -11,7 +11,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "rounded-card border border-rule bg-paper shadow-[0_1px_2px_0_rgb(0_0_0/0.03)]",
+        "rounded-card bg-paper shadow-[0_1px_2px_0_rgb(15_23_42/0.04)]",
         className,
       )}
     >
@@ -30,7 +30,7 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule px-5 py-4">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule/60 px-5 py-4">
       <div className="min-w-0 flex-1 basis-40">
         <h2 className="max-w-none font-display text-sm font-semibold text-ink">
           {title}
