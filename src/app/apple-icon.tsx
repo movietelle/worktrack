@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BrandMarkOg } from "@/lib/seo/brand-mark-og";
 
 export const size = {
   width: 180,
@@ -15,13 +16,9 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#2757a8",
-        color: "#f8fbfe",
-        fontSize: 120,
-        fontWeight: 600,
       }}
     >
-      W
+      <BrandMarkOg />
     </div>,
     { ...size },
   );

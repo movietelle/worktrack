@@ -42,6 +42,7 @@ describe("robots and sitemap", () => {
     expect(isMetadataPath("/robots.txt")).toBe(true);
     expect(isMetadataPath("/sitemap.xml")).toBe(true);
     expect(isMetadataPath("/manifest.webmanifest")).toBe(true);
+    expect(isMetadataPath("/icon")).toBe(true);
     expect(isMetadataPath("/dashboard")).toBe(false);
     expect(isMetadataPath("/login")).toBe(false);
   });

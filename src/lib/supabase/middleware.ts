@@ -24,7 +24,7 @@ const METADATA_PATHS = [
   "/opengraph-image",
   "/twitter-image",
   "/apple-icon",
-  "/favicon.ico",
+  "/icon",
 ] as const;
 
 export function isMetadataPath(pathname: string): boolean {

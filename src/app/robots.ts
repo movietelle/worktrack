@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: [
         "/login",
         "/sitemap.xml",
-        "/favicon.ico",
+        "/icon",
         "/manifest.webmanifest",
         "/opengraph-image",
         "/twitter-image",
