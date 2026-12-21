@@ -36,6 +36,8 @@ const jetbrains = JetBrains_Mono({
 export const viewport: Viewport = {
   colorScheme: "light",
   themeColor: "#f8fbfe",
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export const metadata: Metadata = {

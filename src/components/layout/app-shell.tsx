@@ -48,14 +48,14 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper-2 md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-paper-2 md:flex-row">
       <a
         href="#app-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-input focus:border focus:border-rule focus:bg-paper focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-[0_1px_2px_0_rgb(0_0_0/0.06)] focus:outline-2 focus:outline-offset-2 focus:outline-focus"
       >
         Skip to main content
       </a>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-rule bg-paper md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-rule bg-paper md:flex">
         <div className="flex items-center gap-2.5 border-b border-rule px-5 py-4">
           <BrandMark className="h-6 w-6 shrink-0" />
           <p className="font-display text-base font-semibold tracking-tight text-ink">
@@ -68,11 +68,11 @@ export function AppShell({
         {renderUserBlock()}
       </aside>
 
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <MobileMenu navItems={navItems} userBlock={renderUserBlock()} />
         <main
           id="app-main"
-          className="mx-auto w-full max-w-6xl px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6"
+          className="mx-auto w-full max-w-6xl py-5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6"
         >
           {children}
         </main>

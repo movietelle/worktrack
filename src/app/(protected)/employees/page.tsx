@@ -97,7 +97,7 @@ async function EmployeesPageInner() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <RoleBadge
                         role={employee.role}
                         label={roleLabel(employee.role)}
@@ -112,8 +112,8 @@ async function EmployeesPageInner() {
                   </div>
 
                   {editable ? (
-                    <details className="mt-3 pl-12">
-                      <summary className="inline-flex cursor-pointer items-center rounded-input text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                    <details className="mt-3 sm:pl-12">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-input py-2 text-xs font-medium text-muted underline decoration-rule-2 underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:min-h-0 sm:py-0 sm:no-underline">
                         Edit role &amp; status
                       </summary>
                       <div className="mt-3 rounded-card border border-rule bg-paper-2 p-4">

@@ -122,10 +122,10 @@ export function UnacknowledgedRow({
 
 export function ViewAllLink({ href, label }: { href: string; label: string }) {
   return (
-    <div className="border-t border-rule px-5 py-3">
+    <div className="border-t border-rule px-5 py-1">
       <Link
         href={href}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent sm:min-h-0 sm:py-2 sm:no-underline sm:hover:underline"
       >
         {label}
         <ArrowRightIcon className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function AccountDetailsLink() {
   return (
     <Link
       href="/profile"
-      className="text-sm font-medium text-accent underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent sm:min-h-0 sm:no-underline sm:hover:underline"
     >
       Account details
     </Link>

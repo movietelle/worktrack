@@ -243,22 +243,22 @@ async function DtrPageInner({ searchParams }: DtrPageProps) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Daily Time Record" description={headerDescription}>
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           <Link
             href={navQs(prev)}
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             ← Previous
           </Link>
           <Link
             href={navQs(next)}
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             Next →
           </Link>
           <Link
             href="/attendance"
-            className="font-medium text-ink-2 underline-offset-4 hover:underline"
+            className="inline-flex min-h-9 items-center whitespace-nowrap font-medium text-ink-2 underline decoration-rule-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:min-h-0 sm:no-underline sm:hover:underline"
           >
             Today
           </Link>

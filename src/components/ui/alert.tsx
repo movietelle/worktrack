@@ -23,7 +23,7 @@ export function Alert({
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-input border px-3 py-2.5 text-sm",
+        "min-w-0 rounded-input border px-3 py-2.5 text-sm [overflow-wrap:anywhere]",
         toneClasses[tone],
         className,
       )}

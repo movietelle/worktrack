@@ -17,7 +17,7 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs",
+  sm: "h-10 sm:h-8 px-3 text-xs",
   md: "h-10 px-4 text-sm",
 };
 
@@ -37,7 +37,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-input font-medium whitespace-nowrap transition-colors duration-[var(--dur-micro)] ease-[var(--ease-out)]",
+        "inline-flex max-w-full items-center justify-center gap-2 rounded-input font-medium whitespace-nowrap transition-colors duration-[var(--dur-micro)] ease-[var(--ease-out)]",
         "focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],

@@ -30,16 +30,18 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-rule px-5 py-4">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-rule px-5 py-4">
+      <div className="min-w-0 flex-1 basis-40">
         <h2 className="max-w-none font-display text-sm font-semibold text-ink">
           {title}
         </h2>
         {description ? (
-          <p className="mt-0.5 text-xs text-muted">{description}</p>
+          <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
+            {description}
+          </p>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="max-w-full shrink-0">{action}</div> : null}
     </div>
   );
 }

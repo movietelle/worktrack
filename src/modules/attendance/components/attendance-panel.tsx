@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,10 +52,11 @@ export function AttendancePanel({
   workHours: OrganizationWorkHours | null;
 }) {
   const asOfDate = new Date(asOf);
+  const [liveNow, setLiveNow] = useState<Date>(asOfDate);
   const hours: OrganizationWorkHours | null = workHours
     ? { ...workHours, timezone: workHours.timezone || timezone }
     : null;
-  const clockInAllowed = hours ? isClockInAllowed(asOfDate, hours) : true;
+  const clockInAllowed = hours ? isClockInAllowed(liveNow, hours) : true;
   const [inState, inAction, inPending] = useActionState(
     clockInAction,
     initialState,
@@ -75,8 +76,20 @@ export function AttendancePanel({
 
   const phase = getAttendancePhase(record, record?.breaks ?? [], todayWorkDate);
   const breaks = record?.breaks ?? [];
+  const isLive = phase === "in_progress" || phase === "on_break";
+
+  useEffect(() => {
+    setLiveNow(new Date(asOf));
+  }, [asOf]);
+
+  useEffect(() => {
+    if (!isLive) return;
+    const id = window.setInterval(() => setLiveNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, [isLive]);
+
   const { worked, breaks: breakTotal } = record
-    ? workedAndBreakMinutes(record, breaks, asOfDate)
+    ? workedAndBreakMinutes(record, breaks, liveNow)
     : { worked: null, breaks: 0 };
 
   const error =
@@ -126,11 +139,13 @@ export function AttendancePanel({
       </div>
 
       {record ? (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-3 text-sm *:min-w-0">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-muted">{label}</dt>
-              <dd className="mt-0.5 font-medium text-ink">{value}</dd>
+              <dt className="text-xs text-muted sm:text-sm">{label}</dt>
+              <dd className="mt-0.5 break-words font-medium text-ink tabular-nums">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -170,7 +185,10 @@ export function AttendancePanel({
               {outPending ? "Clocking out…" : "Clock out"}
             </Button>
           </form>
-          <form action={breakStartAction} className="flex items-center gap-2">
+          <form
+            action={breakStartAction}
+            className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+          >
             <label htmlFor="break-type" className="sr-only">
               Break type
             </label>
@@ -178,7 +196,7 @@ export function AttendancePanel({
               id="break-type"
               name="break_type"
               defaultValue="break"
-              className="w-auto min-w-[7.5rem] shrink-0"
+              className="min-w-0 flex-1 sm:w-auto sm:min-w-[7.5rem] sm:flex-none"
             >
               <option value="break">Break</option>
               <option value="lunch">Lunch</option>
