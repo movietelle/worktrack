@@ -8,20 +8,23 @@ import {
   type OrganizationWorkHours,
 } from "@/lib/dates/work-hours";
 import { canAccessManagement } from "@/lib/permissions/roles";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { isSlackConfigured } from "@/modules/slack/config";
 import { scheduleSlackNotification } from "@/modules/slack/schedule";
-import type {
-  AttendanceAdjustmentRow,
-  AttendanceBreakRow,
-  AttendanceRecordRow,
-} from "@/types/database";
+import { invalidatePastAttendanceRecordCache } from "./attendance-records-cache";
 import {
-  invalidatePastAttendanceRecordCache,
-  invalidatePastAttendanceRecordCachesByIds,
-} from "./attendance-records-cache";
-import { attendanceErrorMessage } from "./errors";
+  executeAcknowledgeAttendance,
+  executeApproveAdjustment,
+  executeClockIn,
+  executeClockOut,
+  executeEndBreak,
+  executeRejectAdjustment,
+  executeRequestAttendanceAdjustment,
+  executeStartBreak,
+  executeUpdateOrganizationWorkHours,
+  findEmployeeIdentity,
+  invalidateAttendanceCacheForIds,
+} from "./model";
 import { invalidateOrganizationSettingsCache } from "./organization-settings-cache";
 import { getOrganizationSettings, getOrganizationTimezone } from "./queries";
 import {
@@ -58,8 +61,6 @@ async function requireActiveActor() {
   return current.profile;
 }
 
-type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
-
 function profileDisplayName(profile: {
   first_name: string;
   last_name: string;
@@ -69,22 +70,6 @@ function profileDisplayName(profile: {
     [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
     profile.employee_number
   );
-}
-
-async function loadEmployeeIdentity(
-  supabase: SupabaseClient,
-  employeeId: string,
-): Promise<{ name: string; employeeNumber: string | null }> {
-  const { data } = await supabase
-    .from("employee_directory")
-    .select("first_name, last_name, employee_number")
-    .eq("id", employeeId)
-    .maybeSingle();
-  if (!data) return { name: "An employee", employeeNumber: null };
-  return {
-    name: profileDisplayName(data),
-    employeeNumber: data.employee_number,
-  };
 }
 
 function revalidateAttendance() {
@@ -103,12 +88,14 @@ export async function clockInAction(
   const actor = await requireActiveActor();
   if (!actor)
     return { error: "Your session is not active. Please sign in again." };
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
 
-  const { data, error } = await supabase.rpc("clock_in");
-  if (error) return { error: attendanceErrorMessage(error) };
-  const record = data as unknown as AttendanceRecordRow | null;
+  const result = await executeClockIn();
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const record = result.data;
   if (record && isSlackConfigured()) {
     scheduleSlackNotification({
       kind: "clock_in",
@@ -138,12 +125,14 @@ export async function clockOutAction(
   const actor = await requireActiveActor();
   if (!actor)
     return { error: "Your session is not active. Please sign in again." };
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
 
-  const { data, error } = await supabase.rpc("clock_out", {});
-  if (error) return { error: attendanceErrorMessage(error) };
-  const record = data as unknown as AttendanceRecordRow | null;
+  const result = await executeClockOut();
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const record = result.data;
   if (record && isSlackConfigured()) {
     scheduleSlackNotification({
       kind: "clock_out",
@@ -199,16 +188,18 @@ export async function updateOrganizationWorkHoursAction(
       error: parsed.error.issues[0]?.message ?? "Invalid work hours settings.",
     };
   }
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
 
-  const { error } = await supabase.rpc("update_organization_work_hours", {
-    p_workday_start_time: pgTimeFromInput(parsed.data.workday_start_time),
-    p_workday_end_time: pgTimeFromInput(parsed.data.workday_end_time),
-    p_work_hours_enforced: parsed.data.work_hours_enforced,
-    p_clock_in_early_minutes: parsed.data.clock_in_early_minutes,
+  const result = await executeUpdateOrganizationWorkHours({
+    workdayStartTime: pgTimeFromInput(parsed.data.workday_start_time),
+    workdayEndTime: pgTimeFromInput(parsed.data.workday_end_time),
+    workHoursEnforced: parsed.data.work_hours_enforced,
+    clockInEarlyMinutes: parsed.data.clock_in_early_minutes,
   });
-  if (error) return { error: attendanceErrorMessage(error) };
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
   await invalidateOrganizationSettingsCache();
   revalidateAttendance();
   revalidatePath("/attendance/work-hours");
@@ -231,14 +222,14 @@ export async function startBreakAction(
   )
     ? (rawType as string)
     : "break";
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
 
-  const { data, error } = await supabase.rpc("start_break", {
-    p_break_type: breakType,
-  });
-  if (error) return { error: attendanceErrorMessage(error) };
-  const record = data as unknown as AttendanceBreakRow | null;
+  const result = await executeStartBreak(breakType);
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const record = result.data;
   if (record && isSlackConfigured()) {
     scheduleSlackNotification({
       kind: "break_start",
@@ -250,9 +241,7 @@ export async function startBreakAction(
     });
   }
   if (record) {
-    await invalidatePastAttendanceRecordCachesByIds(supabase, [
-      record.attendance_id,
-    ]);
+    await invalidateAttendanceCacheForIds([record.attendance_id]);
   }
   revalidateAttendance();
   return { success: "Break started." };
@@ -267,12 +256,14 @@ export async function endBreakAction(
   const actor = await requireActiveActor();
   if (!actor)
     return { error: "Your session is not active. Please sign in again." };
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
 
-  const { data, error } = await supabase.rpc("end_break");
-  if (error) return { error: attendanceErrorMessage(error) };
-  const record = data as unknown as AttendanceBreakRow | null;
+  const result = await executeEndBreak();
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const record = result.data;
   if (record?.break_end_at && isSlackConfigured()) {
     scheduleSlackNotification({
       kind: "break_end",
@@ -285,9 +276,7 @@ export async function endBreakAction(
     });
   }
   if (record) {
-    await invalidatePastAttendanceRecordCachesByIds(supabase, [
-      record.attendance_id,
-    ]);
+    await invalidateAttendanceCacheForIds([record.attendance_id]);
   }
   revalidateAttendance();
   return { success: "Break ended." };
@@ -339,17 +328,18 @@ export async function requestAdjustmentAction(
     return { error: "Corrected clock-out is before corrected clock-in." };
   }
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-
-  const { data, error } = await supabase.rpc("request_attendance_adjustment", {
-    p_attendance_id: v.attendance_id,
-    p_requested_clock_in: requestedIn?.toISOString() ?? null,
-    p_requested_clock_out: requestedOut?.toISOString() ?? null,
-    p_reason: v.reason,
+  const result = await executeRequestAttendanceAdjustment({
+    attendanceId: v.attendance_id,
+    requestedClockIn: requestedIn?.toISOString() ?? null,
+    requestedClockOut: requestedOut?.toISOString() ?? null,
+    reason: v.reason,
   });
-  if (error) return { error: attendanceErrorMessage(error) };
-  const adjustment = data as unknown as AttendanceAdjustmentRow | null;
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const adjustment = result.data;
   if (adjustment && isSlackConfigured()) {
     scheduleSlackNotification({
       kind: "adjustment_requested",
@@ -364,7 +354,7 @@ export async function requestAdjustmentAction(
       originalClockOut: adjustment.original_clock_out,
     });
   }
-  await invalidatePastAttendanceRecordCachesByIds(supabase, [v.attendance_id]);
+  await invalidateAttendanceCacheForIds([v.attendance_id]);
   revalidateAttendance();
   return { success: "Correction request submitted for review." };
 }
@@ -385,15 +375,13 @@ export async function acknowledgeAttendanceAction(
   });
   if (!parsed.success) return { error: "Invalid attendance record." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { error } = await supabase.rpc("acknowledge_attendance", {
-    p_attendance_id: parsed.data.attendance_id,
-  });
-  if (error) return { error: attendanceErrorMessage(error) };
-  await invalidatePastAttendanceRecordCachesByIds(supabase, [
-    parsed.data.attendance_id,
-  ]);
+  const result = await executeAcknowledgeAttendance(parsed.data.attendance_id);
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  await invalidateAttendanceCacheForIds([parsed.data.attendance_id]);
   revalidateAttendance();
   return { success: "Hours acknowledged." };
 }
@@ -416,21 +404,20 @@ export async function approveAdjustmentAction(
   });
   if (!parsed.success) return { error: "Invalid correction request." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { data, error } = await supabase.rpc("approve_attendance_adjustment", {
-    p_adjustment_id: parsed.data.adjustment_id,
-    p_reviewer_comments: parsed.data.reviewer_comments?.trim()
+  const result = await executeApproveAdjustment({
+    adjustmentId: parsed.data.adjustment_id,
+    reviewerComments: parsed.data.reviewer_comments?.trim()
       ? parsed.data.reviewer_comments.trim()
       : null,
   });
-  if (error) return { error: attendanceErrorMessage(error) };
-  const adjustment = data as unknown as AttendanceAdjustmentRow | null;
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const adjustment = result.data;
   if (adjustment && isSlackConfigured()) {
-    const subject = await loadEmployeeIdentity(
-      supabase,
-      adjustment.requested_by,
-    );
+    const subject = await findEmployeeIdentity(adjustment.requested_by);
     scheduleSlackNotification({
       kind: "adjustment_approved",
       employeeName: subject.name,
@@ -448,9 +435,7 @@ export async function approveAdjustmentAction(
     });
   }
   if (adjustment) {
-    await invalidatePastAttendanceRecordCachesByIds(supabase, [
-      adjustment.attendance_id,
-    ]);
+    await invalidateAttendanceCacheForIds([adjustment.attendance_id]);
   }
   revalidateAttendance();
   return { success: "Correction approved and applied." };
@@ -474,21 +459,20 @@ export async function rejectAdjustmentAction(
   });
   if (!parsed.success) return { error: "Invalid correction request." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { data, error } = await supabase.rpc("reject_attendance_adjustment", {
-    p_adjustment_id: parsed.data.adjustment_id,
-    p_reviewer_comments: parsed.data.reviewer_comments?.trim()
+  const result = await executeRejectAdjustment({
+    adjustmentId: parsed.data.adjustment_id,
+    reviewerComments: parsed.data.reviewer_comments?.trim()
       ? parsed.data.reviewer_comments.trim()
       : null,
   });
-  if (error) return { error: attendanceErrorMessage(error) };
-  const adjustment = data as unknown as AttendanceAdjustmentRow | null;
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") return { error: result.message };
+
+  const adjustment = result.data;
   if (adjustment && isSlackConfigured()) {
-    const subject = await loadEmployeeIdentity(
-      supabase,
-      adjustment.requested_by,
-    );
+    const subject = await findEmployeeIdentity(adjustment.requested_by);
     scheduleSlackNotification({
       kind: "adjustment_rejected",
       employeeName: subject.name,
@@ -506,9 +490,7 @@ export async function rejectAdjustmentAction(
     });
   }
   if (adjustment) {
-    await invalidatePastAttendanceRecordCachesByIds(supabase, [
-      adjustment.attendance_id,
-    ]);
+    await invalidateAttendanceCacheForIds([adjustment.attendance_id]);
   }
   revalidateAttendance();
   return { success: "Correction rejected. The record was not changed." };

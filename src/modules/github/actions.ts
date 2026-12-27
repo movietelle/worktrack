@@ -2,11 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import type { ProfileRow } from "@/types/database";
 import { buildInstallationUrl } from "./config";
 import { generateInstallState } from "./install";
+import {
+  clearEmployeeGitHubIdentity,
+  findGitHubWebhookDeliveryForRetry,
+  queueGitHubWebhookDeliveryRetry,
+  recordGitHubInstallAudit,
+  setEmployeeGitHubIdentity,
+  setGitHubRepositorySyncEnabled,
+} from "./model";
 import { canConfigureGitHub } from "./permissions";
 import { processDelivery } from "./process";
 import { createGitHubServerDeps } from "./server";
@@ -53,14 +60,8 @@ export async function initiateGitHubInstallAction(): Promise<void> {
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await store.createInstallState(stateHash, actor.id, expiresAt);
 
-  const { error: auditError } = await service.from("audit_logs").insert({
-    actor_id: actor.id,
-    action: "github.install_initiated",
-    entity_type: "github_installations",
-    entity_id: null,
-    metadata: {},
-  });
-  if (auditError) {
+  const auditResult = await recordGitHubInstallAudit(service, actor.id);
+  if (auditResult.status === "error") {
     redirect("/admin/github?github_error=audit_failed");
   }
   redirect(installUrl);
@@ -113,13 +114,16 @@ export async function setRepositorySyncEnabledAction(
   });
   if (!parsed.success) return { error: "Invalid request." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { error } = await supabase.rpc("set_github_repository_sync_enabled", {
-    p_repository_id: parsed.data.repository_id,
-    p_sync_enabled: parsed.data.sync_enabled,
+  const result = await setGitHubRepositorySyncEnabled({
+    repositoryId: parsed.data.repository_id,
+    syncEnabled: parsed.data.sync_enabled,
   });
-  if (error) return { error: "Could not update repository synchronization." };
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") {
+    return { error: "Could not update repository synchronization." };
+  }
   revalidateGitHubPaths();
   return {
     success: parsed.data.sync_enabled
@@ -146,20 +150,21 @@ export async function linkGitHubIdentityAction(
     };
   }
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { error } = await supabase.rpc("set_employee_github_identity", {
-    p_employee_id: parsed.data.employee_id,
-    p_github_user_id: parsed.data.github_user_id,
-    p_github_username: parsed.data.github_username,
+  const result = await setEmployeeGitHubIdentity({
+    employeeId: parsed.data.employee_id,
+    githubUserId: parsed.data.github_user_id,
+    githubUsername: parsed.data.github_username,
   });
-  if (error) {
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "conflict") {
     return {
-      error:
-        error.code === "23505"
-          ? "This GitHub identity is already linked to another employee."
-          : "Could not link this GitHub identity.",
+      error: "This GitHub identity is already linked to another employee.",
     };
+  }
+  if (result.status === "error") {
+    return { error: "Could not link this GitHub identity." };
   }
   revalidateGitHubPaths();
   return { success: "GitHub identity linked." };
@@ -177,12 +182,13 @@ export async function unlinkGitHubIdentityAction(
   });
   if (!parsed.success) return { error: "Invalid request." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { error } = await supabase.rpc("clear_employee_github_identity", {
-    p_employee_id: parsed.data.employee_id,
-  });
-  if (error) return { error: "Could not unlink this GitHub identity." };
+  const result = await clearEmployeeGitHubIdentity(parsed.data.employee_id);
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") {
+    return { error: "Could not unlink this GitHub identity." };
+  }
   revalidateGitHubPaths();
   return { success: "GitHub identity unlinked." };
 }
@@ -199,24 +205,22 @@ export async function retryGitHubDeliveryAction(
   });
   if (!parsed.success) return { error: "Invalid request." };
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-  const { error } = await supabase.rpc("retry_github_webhook_delivery", {
-    p_delivery_uuid: parsed.data.delivery_uuid,
-  });
-  if (error) return { error: "This delivery cannot be retried." };
+  const queueResult = await queueGitHubWebhookDeliveryRetry(
+    parsed.data.delivery_uuid,
+  );
+  if (queueResult.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (queueResult.status === "error") {
+    return { error: "This delivery cannot be retried." };
+  }
 
   const { store } = createGitHubServerDeps();
   if (store) {
-    const { data } = await supabase
-      .from("github_webhook_deliveries")
-      .select(
-        "id, delivery_id, event_type, action, github_installation_id, github_repository_id, payload, payload_hash, attempts, status, received_at",
-      )
-      .eq("id", parsed.data.delivery_uuid)
-      .maybeSingle();
-    if (data) {
-      const row = data as Record<string, unknown>;
+    const row = await findGitHubWebhookDeliveryForRetry(
+      parsed.data.delivery_uuid,
+    );
+    if (row) {
       const outcome = await processDelivery(
         {
           id: String(row.id),

@@ -3,16 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { jobTitleForRole } from "@/lib/permissions/roles";
 import { getLoginRateLimiter } from "@/lib/ratelimit";
 import { safeNextPath } from "@/lib/supabase/middleware";
-import { createClient } from "@/lib/supabase/server";
 import { loginSchema, ownProfileUpdateSchema } from "@/lib/validation/auth";
 import { invalidateEmployeeListCaches } from "@/modules/employees/employee-directory-cache";
 import {
   isLoginRateLimitedForRequest,
   LOGIN_RATE_LIMIT_MESSAGE,
 } from "./login-rate-limit";
+import {
+  persistOwnProfileUpdate,
+  signInWithPassword,
+  signOutCurrentUser,
+} from "./model";
 import { getCurrentProfile } from "./queries";
 
 export interface LoginState {
@@ -43,16 +46,14 @@ export async function loginAction(
     return { error: LOGIN_RATE_LIMIT_MESSAGE, email: parsed.data.email };
   }
 
-  const supabase = await createClient();
-  if (!supabase) {
+  const result = await signInWithPassword(parsed.data);
+  if (result.status === "unconfigured") {
     return {
       error:
         "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example).",
     };
   }
-
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) {
+  if (result.status === "error") {
     // Generic message: never reveal whether the email or password was wrong.
     return { error: "Invalid email or password.", email: parsed.data.email };
   }
@@ -63,10 +64,7 @@ export async function loginAction(
 }
 
 export async function logoutAction(): Promise<void> {
-  const supabase = await createClient();
-  if (supabase) {
-    await supabase.auth.signOut();
-  }
+  await signOutCurrentUser();
   revalidatePath("/", "layout");
   redirect("/login");
 }
@@ -99,25 +97,23 @@ export async function updateOwnProfileAction(
     return { error: "Your session is not active. Please sign in again." };
   }
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-
   const v = parsed.data;
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      first_name: v.first_name,
-      last_name: v.last_name,
-      phone: v.phone?.trim() ? v.phone.trim() : null,
-      job_title: jobTitleForRole(current.profile.role),
-    })
-    .eq("id", current.profile.id);
-
-  if (error) {
+  const result = await persistOwnProfileUpdate({
+    profileId: current.profile.id,
+    role: current.profile.role,
+    firstName: v.first_name,
+    lastName: v.last_name,
+    phone: v.phone,
+  });
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") {
     return {
       error: "Could not save your profile. Some fields may not be editable.",
     };
   }
+
   await invalidateEmployeeListCaches();
   revalidatePath("/profile");
   revalidatePath("/", "layout");
@@ -150,25 +146,23 @@ export async function completeOnboardingAction(
     return { error: "Your session is not active. Please sign in again." };
   }
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
-
   const v = parsed.data;
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      first_name: v.first_name,
-      last_name: v.last_name,
-      phone: v.phone?.trim() ? v.phone.trim() : null,
-      job_title: jobTitleForRole(current.profile.role),
-    })
-    .eq("id", current.profile.id);
-
-  if (error) {
+  const result = await persistOwnProfileUpdate({
+    profileId: current.profile.id,
+    role: current.profile.role,
+    firstName: v.first_name,
+    lastName: v.last_name,
+    phone: v.phone,
+  });
+  if (result.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (result.status === "error") {
     return {
       error: "Could not save your profile. Some fields may not be editable.",
     };
   }
+
   await invalidateEmployeeListCaches();
   revalidatePath("/profile");
   revalidatePath("/", "layout");

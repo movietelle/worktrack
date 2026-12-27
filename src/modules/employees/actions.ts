@@ -1,16 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  canAdministrateProfile,
-  isAdmin,
-  jobTitleForRole,
-} from "@/lib/permissions/roles";
-import { createClient } from "@/lib/supabase/server";
+import { canAdministrateProfile, isAdmin } from "@/lib/permissions/roles";
 import { adminProfileUpdateSchema } from "@/lib/validation/employees";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { invalidateEmployeeListCaches } from "@/modules/employees/employee-directory-cache";
 import type { ProfileRow } from "@/types/database";
+import { findEmployeeForAdmin, persistEmployeeAdminUpdate } from "./model";
 
 export interface EmployeeAdminState {
   error?: string;
@@ -47,30 +43,30 @@ export async function updateEmployeeAction(
   }
   const v = parsed.data;
 
-  const supabase = await createClient();
-  if (!supabase) return { error: "Supabase is not configured." };
+  const targetResult = await findEmployeeForAdmin(v.profile_id);
+  if (targetResult.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (targetResult.status === "not_found") {
+    return { error: "Employee not found." };
+  }
 
-  const { data: target, error: targetError } = await supabase
-    .from("profiles")
-    .select("id, role, employment_status")
-    .eq("id", v.profile_id)
-    .maybeSingle();
-  if (targetError || !target) return { error: "Employee not found." };
-
-  if (!canAdministrateProfile(actor, target, v.role)) {
+  if (!canAdministrateProfile(actor, targetResult.profile, v.role)) {
     return { error: "You are not permitted to make this change." };
   }
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({
-      role: v.role,
-      employment_status: v.employment_status,
-      job_title: jobTitleForRole(v.role),
-    })
-    .eq("id", v.profile_id);
+  const updateResult = await persistEmployeeAdminUpdate({
+    profileId: v.profile_id,
+    role: v.role,
+    employmentStatus: v.employment_status,
+  });
+  if (updateResult.status === "unconfigured") {
+    return { error: "Supabase is not configured." };
+  }
+  if (updateResult.status === "error") {
+    return { error: "Could not update this employee." };
+  }
 
-  if (error) return { error: "Could not update this employee." };
   await invalidateEmployeeListCaches();
   revalidatePath("/employees");
   // Only self-edits change the shell (name/role/status); avoid
