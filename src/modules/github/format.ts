@@ -7,6 +7,20 @@ const MANILA_FORMATTER = new Intl.DateTimeFormat("en-PH", {
   minute: "2-digit",
 });
 
+export function githubHealthLabel(overview: {
+  appConfigured: boolean;
+  installation: { status: string; last_synced_at: string | null } | null;
+}): string {
+  if (!overview.appConfigured) return "Not configured";
+  if (!overview.installation) return "Not installed";
+  if (overview.installation.status !== "active") {
+    return `Installation ${overview.installation.status}`;
+  }
+  return overview.installation.last_synced_at
+    ? "Connected"
+    : "Connected — never synced";
+}
+
 export function formatManilaDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const date = new Date(value);

@@ -13,7 +13,10 @@ import {
   RetryDeliveryForm,
   UnlinkIdentityForm,
 } from "@/modules/github/components/github-forms";
-import { formatManilaDateTime } from "@/modules/github/format";
+import {
+  formatManilaDateTime,
+  githubHealthLabel as healthLabel,
+} from "@/modules/github/format";
 import type {
   getGitHubOverview,
   listEmployeeGitHubLinks,
@@ -39,20 +42,6 @@ type GitHubUnmappedActorItem = Awaited<
   ReturnType<typeof listUnmappedGitHubActors>
 >[number];
 type GitHubSyncRunItem = Awaited<ReturnType<typeof listGitHubSyncRuns>>[number];
-
-function healthLabel(overview: {
-  appConfigured: boolean;
-  installation: { status: string; last_synced_at: string | null } | null;
-}): string {
-  if (!overview.appConfigured) return "Not configured";
-  if (!overview.installation) return "Not installed";
-  if (overview.installation.status !== "active") {
-    return `Installation ${overview.installation.status}`;
-  }
-  return overview.installation.last_synced_at
-    ? "Connected"
-    : "Connected — never synced";
-}
 
 export function GitHubOverviewCard({
   overview,
