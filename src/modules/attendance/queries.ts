@@ -228,12 +228,15 @@ export async function listMyAttendancePage(opts: {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, opts.pageSize ?? 20));
   const empty: MyAttendancePage = { items: [], total: 0, page, pageSize };
-  const current = await getCurrentProfile();
+  const [current, timezone, supabase] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+    createClient(),
+  ]);
   if (!current.profile || current.status !== "active") return empty;
-  const supabase = await createClient();
   if (!supabase) return empty;
 
-  const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
+  const todayWorkDate = todayInTimezone(timezone);
 
   const start = (page - 1) * pageSize;
   const { data, count, error } = await supabase
@@ -371,11 +374,13 @@ export async function listAttendanceForManagement(
     totalPages: 1,
   };
 
-  const current = await getCurrentProfile();
+  const [current, supabase] = await Promise.all([
+    getCurrentProfile(),
+    createClient(),
+  ]);
   if (!current.profile || current.status !== "active") return empty;
   if (!["manager", "admin", "super_admin"].includes(current.profile.role))
     return empty;
-  const supabase = await createClient();
   if (!supabase) return empty;
 
   const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
@@ -489,9 +494,11 @@ async function loadAdjustmentItems(
 }
 
 export async function listMyAdjustments(): Promise<AdjustmentListItem[]> {
-  const current = await getCurrentProfile();
+  const [current, supabase] = await Promise.all([
+    getCurrentProfile(),
+    createClient(),
+  ]);
   if (!current.profile || current.status !== "active") return [];
-  const supabase = await createClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("attendance_adjustments")
@@ -509,11 +516,13 @@ export async function listReviewableAdjustments(opts?: {
   status?: AttendanceAdjustmentRow["status"];
   limit?: number;
 }): Promise<AdjustmentListItem[]> {
-  const current = await getCurrentProfile();
+  const [current, supabase] = await Promise.all([
+    getCurrentProfile(),
+    createClient(),
+  ]);
   if (!current.profile || current.status !== "active") return [];
   if (!["manager", "admin", "super_admin"].includes(current.profile.role))
     return [];
-  const supabase = await createClient();
   if (!supabase) return [];
   const limit = Math.min(100, Math.max(1, opts?.limit ?? 100));
   let query = supabase
@@ -561,7 +570,10 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
   if (!["manager", "admin", "super_admin"].includes(current.profile.role))
     return null;
 
-  const timezone = await getOrganizationTimezone();
+  const [timezone, supabase] = await Promise.all([
+    getOrganizationTimezone(),
+    createClient(),
+  ]);
   const todayWorkDate = todayInTimezone(timezone);
   const empty: ManagementDashboardData = {
     timezone,
@@ -573,7 +585,6 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
     activeEmployeeIds: [],
   };
 
-  const supabase = await createClient();
   if (!supabase) return empty;
 
   const columns =
@@ -637,9 +648,12 @@ export async function getManagementDashboardData(): Promise<ManagementDashboardD
 export async function listMyRecentAttendance(
   limit = 7,
 ): Promise<AttendanceWithBreaks[]> {
-  const current = await getCurrentProfile();
+  const [current, timezone, supabase] = await Promise.all([
+    getCurrentProfile(),
+    getOrganizationTimezone(),
+    createClient(),
+  ]);
   if (!current.profile || current.status !== "active") return [];
-  const supabase = await createClient();
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("attendance_records")
@@ -650,7 +664,7 @@ export async function listMyRecentAttendance(
     .order("work_date", { ascending: false })
     .limit(limit);
   if (error || !data) return [];
-  const todayWorkDate = todayInTimezone(await getOrganizationTimezone());
+  const todayWorkDate = todayInTimezone(timezone);
   return attachBreaksWithPastDayCache(
     data.map((r) => ({
       ...(r as unknown as AttendanceRecordRow),
