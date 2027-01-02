@@ -1,3 +1,4 @@
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import {
   Familjen_Grotesk,
@@ -85,7 +86,10 @@ export default function RootLayout({
       lang="en"
       className={`${familjen.variable} ${plex.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-body">{children}</body>
+      <body className="min-h-full flex flex-col font-body">
+        <SpeedInsights />
+        {children}
+      </body>
     </html>
   );
 }
