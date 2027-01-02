@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { normalizeTimezone, todayInTimezone } from "@/lib/dates/timezone";
 import { createClient } from "@/lib/supabase/server";
+import { displayName } from "@/lib/utils/display-name";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { loadActiveEmployeeIds } from "@/modules/employees/employee-directory-cache";
 import {
@@ -472,11 +473,7 @@ async function loadAdjustmentItems(
       .select("id, first_name, last_name, employee_number")
       .in("id", employeeIds);
     for (const p of profiles ?? []) {
-      nameById.set(
-        p.id,
-        [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
-          p.employee_number,
-      );
+      nameById.set(p.id, displayName(p) || p.employee_number);
     }
   }
 

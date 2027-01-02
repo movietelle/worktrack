@@ -5,6 +5,7 @@ import {
 } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
 import { createClient } from "@/lib/supabase/server";
+import { displayName } from "@/lib/utils/display-name";
 import {
   attachBreaksWithPastDayCache,
   getOrganizationTimezone,
@@ -287,9 +288,7 @@ export async function getAnalytics(
         .in("id", employeeIds);
       for (const p of directory ?? []) {
         names.set(p.id, {
-          name:
-            [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
-            p.employee_number,
+          name: displayName(p) || p.employee_number,
           employeeNumber: p.employee_number,
         });
       }

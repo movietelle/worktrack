@@ -21,7 +21,13 @@ interface OptionItem {
 function parseOptions(children: ReactNode): OptionItem[] {
   const items: OptionItem[] = [];
   Children.forEach(children, (child) => {
-    if (!isValidElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>(child)) {
+    if (
+      !isValidElement<{
+        value?: string | number;
+        children?: ReactNode;
+        disabled?: boolean;
+      }>(child)
+    ) {
       return;
     }
     if (child.type === "option") {
@@ -108,7 +114,10 @@ export function Select({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative w-full min-w-0 max-w-full", className)}>
+    <div
+      ref={rootRef}
+      className={cn("relative w-full min-w-0 max-w-full", className)}
+    >
       {name ? (
         <input
           type="hidden"
@@ -182,7 +191,8 @@ export function Select({
                   active
                     ? "bg-accent-wash font-medium text-accent-deep"
                     : "text-ink hover:bg-paper-2",
-                  opt.disabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
+                  opt.disabled &&
+                    "cursor-not-allowed opacity-50 hover:bg-transparent",
                 )}
               >
                 <span className="min-w-0 break-words">{opt.label}</span>

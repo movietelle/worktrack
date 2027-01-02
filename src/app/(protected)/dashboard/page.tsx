@@ -15,6 +15,7 @@ import {
   todayInTimezone,
 } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { displayName } from "@/lib/utils/display-name";
 import {
   formatDuration,
   getAttendancePhase,
@@ -65,10 +66,7 @@ export default function DashboardPage() {
 }
 
 function dashboardDisplayName(profile: ProfileRow): string {
-  return (
-    [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
-    profile.email
-  );
+  return displayName(profile) || profile.email;
 }
 
 async function EmployeeDashboardSection({ profile }: { profile: ProfileRow }) {
@@ -177,11 +175,7 @@ async function ManagementDashboardSection({
   const activeEmployees = mgmtData.activeEmployeeIds.length;
   const tz = mgmtData.timezone;
   const employeeNames = new Map(
-    visibleEmployees.map((e) => [
-      e.id,
-      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-        e.employee_number,
-    ]),
+    visibleEmployees.map((e) => [e.id, displayName(e) || e.employee_number]),
   );
   const nameOf = (id: string) => employeeNames.get(id) ?? id;
 

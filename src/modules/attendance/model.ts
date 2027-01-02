@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { displayName } from "@/lib/utils/display-name";
 import type {
   AttendanceAdjustmentRow,
   AttendanceBreakRow,
@@ -25,9 +26,7 @@ export async function findEmployeeIdentity(
     .maybeSingle();
   if (!data) return { name: "An employee", employeeNumber: null };
 
-  const name =
-    [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
-    data.employee_number;
+  const name = displayName(data) || data.employee_number;
   return { name, employeeNumber: data.employee_number };
 }
 

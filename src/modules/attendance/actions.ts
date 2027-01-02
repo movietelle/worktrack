@@ -8,6 +8,7 @@ import {
   type OrganizationWorkHours,
 } from "@/lib/dates/work-hours";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { displayName } from "@/lib/utils/display-name";
 import { getCurrentProfile } from "@/modules/auth/queries";
 import { isSlackConfigured } from "@/modules/slack/config";
 import { scheduleSlackNotification } from "@/modules/slack/schedule";
@@ -66,10 +67,7 @@ function profileDisplayName(profile: {
   last_name: string;
   employee_number: string;
 }): string {
-  return (
-    [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
-    profile.employee_number
-  );
+  return displayName(profile) || profile.employee_number;
 }
 
 function revalidateAttendance() {

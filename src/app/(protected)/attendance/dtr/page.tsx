@@ -14,6 +14,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
 import { todayInTimezone } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { displayName } from "@/lib/utils/display-name";
 import {
   canPrintDtr,
   formatDuration,
@@ -62,10 +63,7 @@ export default function DtrPage(props: DtrPageProps) {
 }
 
 function employeeDisplayName(e: ProfileRow): string {
-  return (
-    [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-    e.employee_number
-  );
+  return displayName(e) || e.employee_number;
 }
 
 function DtrMonthFallback() {

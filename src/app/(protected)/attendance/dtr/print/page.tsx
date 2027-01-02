@@ -10,6 +10,7 @@ import {
   todayInTimezone,
 } from "@/lib/dates/timezone";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { displayName } from "@/lib/utils/display-name";
 import {
   canPrintDtr,
   formatDuration,
@@ -88,11 +89,7 @@ async function DtrPrintPageInner({ searchParams }: DtrPrintPageProps) {
   ]);
 
   const acknowledgerNames = new Map(
-    visibleEmployees.map((e) => [
-      e.id,
-      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-        e.employee_number,
-    ]),
+    visibleEmployees.map((e) => [e.id, displayName(e) || e.employee_number]),
   );
   const backQs = `/attendance/dtr?year=${year}&month=${month}${
     isManagement ? `&employee_id=${employeeId}` : ""

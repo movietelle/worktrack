@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/ui/icons";
 import { roleLabel } from "@/lib/permissions/roles";
 import { initials } from "@/lib/utils/cn";
+import { displayName } from "@/lib/utils/display-name";
 import { logoutAction } from "@/modules/auth/actions";
 import type { ProfileRow } from "@/types/database";
 import { MobileMenu } from "./mobile-menu";
@@ -19,9 +20,7 @@ export function AppShell({
   navItems: NavItem[];
   children: ReactNode;
 }) {
-  const displayName =
-    [profile.first_name, profile.last_name].filter(Boolean).join(" ").trim() ||
-    profile.email;
+  const userDisplayName = displayName(profile) || profile.email;
 
   const renderUserBlock = () => (
     <div className="border-t border-rule px-3 py-4">
@@ -33,7 +32,9 @@ export function AppShell({
           {initials(profile.first_name, profile.last_name)}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-ink">{displayName}</p>
+          <p className="truncate text-sm font-medium text-ink">
+            {userDisplayName}
+          </p>
           <p className="truncate text-xs text-muted">
             {roleLabel(profile.role)} · {profile.employee_number}
           </p>

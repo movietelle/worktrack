@@ -65,7 +65,11 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={cn(base, toneClasses[statusTones[status]], "whitespace-nowrap")}
+      className={cn(
+        base,
+        toneClasses[statusTones[status]],
+        "whitespace-nowrap",
+      )}
     >
       {label}
     </span>

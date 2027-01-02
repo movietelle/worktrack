@@ -22,6 +22,7 @@ import {
 } from "@/lib/dates/timezone";
 import type { OrganizationWorkHours } from "@/lib/dates/work-hours";
 import { canAccessManagement } from "@/lib/permissions/roles";
+import { displayName } from "@/lib/utils/display-name";
 import {
   attendanceStatusLabel,
   formatDuration,
@@ -203,11 +204,7 @@ async function ManagementAttendancePanel({
   ]);
 
   const employeeNames = new Map(
-    visibleEmployees.map((e) => [
-      e.id,
-      [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-        e.employee_number,
-    ]),
+    visibleEmployees.map((e) => [e.id, displayName(e) || e.employee_number]),
   );
 
   const mgmtQs = (p: number) => {
@@ -250,8 +247,7 @@ async function ManagementAttendancePanel({
             <option value="">All employees</option>
             {visibleEmployees.map((e) => (
               <option key={e.id} value={e.id}>
-                {[e.first_name, e.last_name].filter(Boolean).join(" ") ||
-                  e.employee_number}
+                {displayName(e) || e.employee_number}
               </option>
             ))}
           </Select>
